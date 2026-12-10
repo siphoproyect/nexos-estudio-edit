@@ -208,11 +208,13 @@ jobs:
               echo '```'
             fi
           } > /tmp/cuerpo.md
+          # El mismo resumen queda en la página de la ejecución de Actions.
+          cat /tmp/cuerpo.md >> "$GITHUB_STEP_SUMMARY"
           estado=$(gh pr view "$RAMA_REVISION" --json state -q .state 2>/dev/null || true)
           if [ "$estado" = "OPEN" ]; then
             gh pr edit "$RAMA_REVISION" --title "$titulo" --body-file /tmp/cuerpo.md
           else
             gh pr create --base "$GITHUB_REF_NAME" --head "$RAMA_REVISION" \
               --title "$titulo" --body-file /tmp/cuerpo.md \
-              || echo "::warning::No se pudo abrir el Pull Request; los cambios quedaron en la rama $RAMA_REVISION."
+              || echo "::notice::GitHub no deja que Actions abra Pull Requests en este repositorio. Los cambios de Concat quedaron listos en la rama $RAMA_REVISION, sin tocar $GITHUB_REF_NAME."
           fi
