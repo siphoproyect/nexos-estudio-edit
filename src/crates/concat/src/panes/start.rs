@@ -190,7 +190,12 @@ fn default_location() -> String {
 /// and on Linux it is called what the desktop's language calls it.
 fn location_on(desktop: Option<PathBuf>, home: impl Fn(&str) -> String) -> String {
     desktop
-        .map(|desktop| desktop.join("Nexos Estudio Edit").to_string_lossy().into_owned())
+        .map(|desktop| {
+            desktop
+                .join("Nexos Estudio Edit")
+                .to_string_lossy()
+                .into_owned()
+        })
         .unwrap_or_else(|| home("Desktop/Nexos Estudio Edit"))
 }
 

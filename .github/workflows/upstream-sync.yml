@@ -122,6 +122,14 @@ jobs:
             fi
           done < /tmp/conflictos.txt
 
+          # El nombre largo de la marca alarga líneas de Rust: rustfmt las
+          # vuelve a partir, igual que exige el CI.
+          if [ ! -s /tmp/pendientes.txt ]; then
+            canal=$(sed -n 's/^channel = "\(.*\)"/\1/p' src/rust-toolchain.toml)
+            { rustup toolchain install "$canal" --profile minimal -c rustfmt >/dev/null \
+              && (cd src && cargo fmt --all); } || echo "::warning::cargo fmt no pudo formatear el código."
+          fi
+
           echo "$NUEVO" > "$ESTADO"
           git add -A
           git diff "$VIEJO" "$NUEVO" --stat -- .github/workflows > /tmp/workflows.txt

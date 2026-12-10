@@ -97,7 +97,9 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         }
         let served = concat_mcp::run(mode).map_err(|error| {
-            log::error!("api: the MCP server for an agent stopped: {error}; Nexos Estudio Edit exits");
+            log::error!(
+                "api: the MCP server for an agent stopped: {error}; Nexos Estudio Edit exits"
+            );
             slint::PlatformError::Other(error)
         });
         log::logger().flush();

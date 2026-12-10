@@ -80,10 +80,12 @@ impl Cause {
     /// language from the cause itself.
     pub fn describe(self) -> String {
         match self {
-            Cause::Blocked => "something on this computer blocked Nexos Estudio Edit from the network - \
+            Cause::Blocked => {
+                "something on this computer blocked Nexos Estudio Edit from the network - \
                                a firewall, an antivirus or a VPN; the browser may be allowed \
                                where Nexos Estudio Edit is not"
-                .to_owned(),
+                    .to_owned()
+            }
             Cause::Offline => "this computer is not connected to the internet".to_owned(),
             Cause::Dns => "the server's name could not be looked up".to_owned(),
             Cause::Proxy => "the proxy could not be used".to_owned(),
@@ -347,7 +349,9 @@ fn roots() -> rustls::RootCertStore {
         log::debug!("network: the system's root certificates were not all read: {error}");
     }
     let (added, _) = roots.add_parsable_certificates(system.certs);
-    log::debug!("network: {added} of the system's root certificates trusted beside Nexos Estudio Edit's");
+    log::debug!(
+        "network: {added} of the system's root certificates trusted beside Nexos Estudio Edit's"
+    );
     roots
 }
 

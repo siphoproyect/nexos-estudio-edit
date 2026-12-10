@@ -4012,7 +4012,9 @@ mod tests {
         let refused = err(api.dispatch(Request::ProjectOpen { path: path.clone() }));
         assert_eq!(refused.code, ErrorCode::Refused);
         assert!(
-            refused.message.contains("a Nexos Estudio Edit window (process"),
+            refused
+                .message
+                .contains("a Nexos Estudio Edit window (process"),
             "{}",
             refused.message
         );
@@ -4026,7 +4028,9 @@ mod tests {
 
         let refused = err(other.dispatch(Request::ProjectOpen { path: path.clone() }));
         assert!(
-            refused.message.contains("another Nexos Estudio Edit process"),
+            refused
+                .message
+                .contains("another Nexos Estudio Edit process"),
             "{}",
             refused.message
         );

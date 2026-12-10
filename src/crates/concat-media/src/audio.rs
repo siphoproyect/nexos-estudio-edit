@@ -2176,7 +2176,10 @@ mod tests {
             let mut decoder = AudioDecoder::open(&output, &AudioOptions::default())
                 .expect("Nexos Estudio Edit opens the saved WAV");
             let mut actual = Vec::new();
-            while let Some(samples) = decoder.next_i16().expect("Nexos Estudio Edit decodes the WAV") {
+            while let Some(samples) = decoder
+                .next_i16()
+                .expect("Nexos Estudio Edit decodes the WAV")
+            {
                 actual.extend(samples);
             }
             assert_eq!(actual.len(), 6007 * 2, "exact stereo sample count");
