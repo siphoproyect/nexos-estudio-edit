@@ -43,7 +43,7 @@ jobs:
       DEL_FORK: README.md NOTICE.md TRADEMARK.md LICENSING.md
     steps:
       - name: Clonar el fork
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
