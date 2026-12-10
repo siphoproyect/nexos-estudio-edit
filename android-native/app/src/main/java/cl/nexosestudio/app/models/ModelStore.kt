@@ -4,6 +4,10 @@
 package cl.nexosestudio.app.models
 
 import android.util.Log
+import android.content.Context
+import androidx.compose.runtime.Composable
+import cl.nexosestudio.app.R
+import androidx.compose.ui.res.stringResource
 import cl.nexosestudio.app.api.ConcatApi
 import cl.nexosestudio.app.api.ModelInfo
 import cl.nexosestudio.app.api.ModelsInfo
@@ -35,7 +39,7 @@ data class ModelsState(
  * `models.failed`. Lives in the application, so a download started on the
  * captions sheet carries on when it closes and shows in Settings.
  */
-class ModelStore(private val api: ConcatApi, private val scope: CoroutineScope) {
+class ModelStore(private val context: Context, private val api: ConcatApi, private val scope: CoroutineScope) {
     private val _state = MutableStateFlow(ModelsState())
     val state: StateFlow<ModelsState> = _state
 
@@ -53,7 +57,7 @@ class ModelStore(private val api: ConcatApi, private val scope: CoroutineScope) 
                 _state.update { it.copy(downloads = it.downloads - id) }
                 refresh()
             }
-            "models.failed" -> _state.update { it.copy(downloads = it.downloads - id, error = event.errorMessage()) }
+            "models.failed" -> _state.update { it.copy(downloads = it.downloads - id, error = event.errorMessage(context.getString(R.string.phoneJobs_didNotWork))) }
         }
     }
 
@@ -109,8 +113,9 @@ class ModelStore(private val api: ConcatApi, private val scope: CoroutineScope) 
 }
 
 /** "142 MB". */
+@Composable
 fun sizeLabel(bytes: Long): String = when {
-    bytes <= 0 -> "built in"
+    bytes <= 0 -> stringResource(R.string.phoneModels_builtIn)
     bytes >= 1_000_000_000 -> "%.1f GB".format(bytes / 1e9)
     else -> "${(bytes / 1_000_000).coerceAtLeast(1)} MB"
 }
