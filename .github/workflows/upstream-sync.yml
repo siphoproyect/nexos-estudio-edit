@@ -1,12 +1,21 @@
-# Sincroniza este fork con Concat (jub0t/Concat), el proyecto del que viene.
+# Sincroniza Nexos Estudio Edit con Concat (jub0t/Concat), el proyecto del que
+# viene.
 #
-# Corre todos los días: trae lo nuevo de upstream, lo mezcla sobre main y abre
-# un Pull Request. Si la mezcla es limpia y el CI pasa, el PR se integra solo.
-# Si hay conflictos, el PR queda abierto con la lista de archivos a resolver.
+# Corre todos los días. Toma la versión de Concat que ya está integrada (la
+# guarda .github/upstream-sync.sha) y la nueva, les aplica a las dos la marca
+# con scripts/nexos/rebrand.py y mezcla la diferencia sobre main. Como las dos
+# versiones llevan la misma marca, los cambios de nombre nunca chocan: solo
+# puede haber conflicto donde el fork tiene retoques propios.
 #
-# El rebrand vive en archivos y líneas concretas (README, NOTICE, assets/,
-# identificador, canal de updates), así que los conflictos habituales son pocos
-# y siempre en los mismos sitios.
+# - Mezcla limpia: sube un solo commit a main y listo.
+# - Con conflictos: deja la mezcla en la rama sync/upstream, abre un Pull
+#   Request con la lista de archivos y main no se toca.
+#
+# Por qué un solo commit y no un merge con la historia de Concat: el token del
+# workflow (GITHUB_TOKEN) no puede subir commits que cambien archivos de
+# .github/workflows, y la historia de Concat los cambia seguido. Por eso los
+# workflows siempre quedan como están en el fork, y si Concat cambió los suyos,
+# el aviso lo dice para aplicarlos aparte.
 name: Sincronizar con upstream
 
 on:
@@ -25,12 +34,18 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UPSTREAM: https://github.com/jub0t/Concat.git
+      ESTADO: .github/upstream-sync.sha
+      RAMA_CONFLICTOS: sync/upstream
+      # Si estos tienen conflicto, se queda la versión del fork.
+      DEL_FORK: README.md NOTICE.md TRADEMARK.md LICENSING.md
     steps:
       - name: Clonar el fork
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Identidad de git
         run: |
@@ -40,77 +55,126 @@ jobs:
       - name: Traer Concat
         id: fetch
         run: |
-          git remote add upstream https://github.com/jub0t/Concat.git || true
-          git fetch upstream --tags
-          upstream_head=$(git rev-parse upstream/main)
-          echo "head=$upstream_head" >> "$GITHUB_OUTPUT"
-          if git merge-base --is-ancestor "$upstream_head" HEAD; then
-            echo "nuevo=no" >> "$GITHUB_OUTPUT"
-            echo "Ya estamos al día con Concat."
+          git remote add upstream "$UPSTREAM"
+          git fetch --no-tags upstream main
+          nuevo=$(git rev-parse upstream/main)
+          viejo=$(tr -d '[:space:]' < "$ESTADO")
+          git cat-file -e "$viejo^{commit}"
+          echo "viejo=$viejo" >> "$GITHUB_OUTPUT"
+          echo "nuevo=$nuevo" >> "$GITHUB_OUTPUT"
+          if [ "$viejo" = "$nuevo" ] || git merge-base --is-ancestor "$nuevo" "$viejo"; then
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+            echo "Ya estamos al día con Concat ($nuevo)."
           else
-            echo "nuevo=si" >> "$GITHUB_OUTPUT"
-            echo "Hay cambios nuevos en Concat."
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+            echo "Concat tiene $(git rev-list --count "$viejo..$nuevo") commits nuevos."
           fi
 
-      - name: Mezclar sobre una rama
-        if: steps.fetch.outputs.nuevo == 'si'
+      - name: Mezclar con la marca aplicada
+        if: steps.fetch.outputs.hay == 'si'
         id: merge
+        env:
+          VIEJO: ${{ steps.fetch.outputs.viejo }}
+          NUEVO: ${{ steps.fetch.outputs.nuevo }}
         run: |
-          branch="sync/upstream-$(date +%Y%m%d)"
-          git checkout -B "$branch"
-          echo "branch=$branch" >> "$GITHUB_OUTPUT"
-          if git merge --no-edit upstream/main; then
-            echo "conflictos=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "conflictos=si" >> "$GITHUB_OUTPUT"
-            # Dejamos SIEMPRE nuestra versión en los archivos que definen la marca.
-            for f in README.md NOTICE.md TRADEMARK.md LICENSING.md \
-                     .github/workflows/upstream-sync.yml; do
-              git checkout --ours -- "$f" 2>/dev/null || true
-              git add "$f" 2>/dev/null || true
-            done
-            git checkout --ours -- assets/ 2>/dev/null || true
-            git add assets/ 2>/dev/null || true
-            # Lo que siga en conflicto se anota para resolver a mano.
-            git diff --name-only --diff-filter=U > /tmp/conflictos.txt || true
-            git -c core.editor=true merge --continue || git commit -am "merge upstream (con conflictos pendientes)"
-          fi
-          {
-            echo "pendientes<<EOF"
-            cat /tmp/conflictos.txt 2>/dev/null || true
-            echo EOF
-          } >> "$GITHUB_OUTPUT"
-          git push -u origin "$branch" --force
+          set -euo pipefail
+          base=$(git rev-parse HEAD)
+          rama="${GITHUB_REF_NAME}"
 
-      - name: Abrir el Pull Request
-        if: steps.fetch.outputs.nuevo == 'si'
+          # Un árbol de Concat con la marca de Nexos Estudio Edit aplicada.
+          con_marca() {
+            local dir idx
+            dir=$(mktemp -d); idx=$(mktemp -u)
+            GIT_INDEX_FILE="$idx" git read-tree "$1"
+            GIT_INDEX_FILE="$idx" git checkout-index -a --prefix="$dir/"
+            rm -f "$idx"
+            python3 -I scripts/nexos/rebrand.py "$dir"
+            GIT_INDEX_FILE="$idx" git --work-tree="$dir" add -A -f .
+            GIT_INDEX_FILE="$idx" git write-tree
+            rm -rf "$dir" "$idx"
+          }
+          c_viejo=$(git commit-tree -m "Concat ${VIEJO} con marca" "$(con_marca "$VIEJO")")
+          c_nuevo=$(git commit-tree -p "$c_viejo" -m "Concat ${NUEVO} con marca" "$(con_marca "$NUEVO")")
+
+          set +e
+          git merge-tree --write-tree --name-only --merge-base="$c_viejo" "$base" "$c_nuevo" > /tmp/mezcla.txt
+          estado=$?
+          set -e
+          [ "$estado" -le 1 ] || { cat /tmp/mezcla.txt; exit 1; }
+          arbol=$(head -n1 /tmp/mezcla.txt)
+          sed -n '2,/^$/p' /tmp/mezcla.txt | sed '/^$/d' | sort -u > /tmp/conflictos.txt
+
+          # El resultado, con los workflows del fork tal cual.
+          git read-tree -u --reset "$arbol"
+          git rm -r -q --cached .github/workflows
+          rm -rf .github/workflows
+          git checkout "$base" -- .github/workflows
+
+          # Los archivos de marca con conflicto quedan como en el fork.
+          : > /tmp/pendientes.txt
+          while read -r f; do
+            [ -n "$f" ] || continue
+            case "$f" in .github/workflows/*) continue ;; esac
+            if printf '%s\n' $DEL_FORK | grep -qxF "$f" || [[ "$f" == assets/brand/* || "$f" == assets/icons/* ]]; then
+              git checkout "$base" -- "$f" 2>/dev/null || git rm -q --cached "$f"
+            else
+              echo "$f" >> /tmp/pendientes.txt
+            fi
+          done < /tmp/conflictos.txt
+
+          echo "$NUEVO" > "$ESTADO"
+          git add -A
+          git diff "$VIEJO" "$NUEVO" --stat -- .github/workflows > /tmp/workflows.txt
+          n=$(git rev-list --count "$VIEJO..$NUEVO")
+          {
+            echo "Sincronizar con Concat (${NUEVO:0:12})"
+            echo
+            echo "Trae $n commits de jub0t/Concat, desde ${VIEJO:0:12} hasta ${NUEVO:0:12}."
+            if [ -s /tmp/pendientes.txt ]; then
+              echo
+              echo "Con conflictos por resolver:"
+              sed 's/^/- /' /tmp/pendientes.txt
+            fi
+          } > /tmp/mensaje.txt
+          git commit -q -F /tmp/mensaje.txt
+
+          if [ -s /tmp/pendientes.txt ]; then
+            git push --force origin "HEAD:refs/heads/$RAMA_CONFLICTOS"
+            echo "conflictos=si" >> "$GITHUB_OUTPUT"
+            echo "::warning::Concat cambió archivos que el fork también retocó: $(wc -l < /tmp/pendientes.txt) quedan por resolver en la rama $RAMA_CONFLICTOS."
+          else
+            git push origin "HEAD:refs/heads/$rama"
+            echo "conflictos=no" >> "$GITHUB_OUTPUT"
+            echo "Integrado en $rama sin conflictos."
+          fi
+          if [ -s /tmp/workflows.txt ]; then
+            echo "::notice::Concat también cambió sus workflows; no se copian solos: $(tail -n1 /tmp/workflows.txt)"
+          fi
+
+      - name: Pull Request con los conflictos
+        if: steps.merge.outputs.conflictos == 'si'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUEVO: ${{ steps.fetch.outputs.nuevo }}
         run: |
-          cuerpo=$(mktemp)
           {
-            echo "Cambios nuevos de [Concat](https://github.com/jub0t/Concat), traídos automáticamente."
+            echo "Cambios nuevos de [Concat](https://github.com/jub0t/Concat) hasta \`${NUEVO}\`."
             echo
-            echo "Upstream: \`${{ steps.fetch.outputs.head }}\`"
+            echo "Estos archivos los cambió Concat y también el fork, y quedaron con marcas de conflicto (\`<<<<<<<\`). Hay que resolverlos antes de integrar:"
             echo
-            if [ "${{ steps.merge.outputs.conflictos }}" = "si" ]; then
-              echo "⚠️ **Hubo conflictos.** Los archivos de marca se resolvieron a favor de este fork."
+            sed 's/^/- `/; s/$/`/' /tmp/pendientes.txt
+            if [ -s /tmp/workflows.txt ]; then
               echo
-              echo "Quedan por revisar a mano:"
+              echo "Concat también cambió sus workflows, que no se copian solos:"
               echo '```'
-              echo "${{ steps.merge.outputs.pendientes }}"
+              cat /tmp/workflows.txt
               echo '```'
-            else
-              echo "✅ Mezcla limpia. Si el CI pasa, se integra solo."
             fi
-          } > "$cuerpo"
-
-          gh pr create \
-            --title "Sincronizar con Concat (${{ steps.fetch.outputs.head }})" \
-            --body-file "$cuerpo" \
-            --base main \
-            --head "${{ steps.merge.outputs.branch }}" || true
-
-          if [ "${{ steps.merge.outputs.conflictos }}" = "no" ]; then
-            gh pr merge "${{ steps.merge.outputs.branch }}" --squash --auto || true
+          } > /tmp/cuerpo.md
+          if gh pr view "$RAMA_CONFLICTOS" --json state -q .state 2>/dev/null | grep -qx OPEN; then
+            gh pr edit "$RAMA_CONFLICTOS" --title "Sincronizar con Concat (${NUEVO:0:12})" --body-file /tmp/cuerpo.md
+          else
+            gh pr create --base "$GITHUB_REF_NAME" --head "$RAMA_CONFLICTOS" \
+              --title "Sincronizar con Concat (${NUEVO:0:12})" --body-file /tmp/cuerpo.md \
+              || echo "::warning::No se pudo abrir el Pull Request; la mezcla quedó en la rama $RAMA_CONFLICTOS."
           fi
