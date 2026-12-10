@@ -1,21 +1,24 @@
-# Sincroniza Nexos Estudio Edit con Concat (jub0t/Concat), el proyecto del que
-# viene.
+# Revisa cada día si Concat (jub0t/Concat), el proyecto del que viene Nexos
+# Estudio Edit, publicó cambios nuevos, y los deja preparados para decidir.
+# Nada se integra solo: main cambia únicamente cuando se acepta el Pull Request.
 #
-# Corre todos los días. Toma la versión de Concat que ya está integrada (la
-# guarda .github/upstream-sync.sha) y la nueva, les aplica a las dos la marca
-# con scripts/nexos/rebrand.py y mezcla la diferencia sobre main. Como las dos
-# versiones llevan la misma marca, los cambios de nombre nunca chocan: solo
-# puede haber conflicto donde el fork tiene retoques propios.
+# Toma la versión de Concat ya integrada (la guarda .github/upstream-sync.sha)
+# y la nueva, les aplica a las dos la marca con scripts/nexos/rebrand.py y
+# mezcla la diferencia sobre main. Como las dos versiones llevan la misma
+# marca, los cambios de nombre nunca chocan: solo puede haber conflicto donde
+# el fork tiene retoques propios.
 #
-# - Mezcla limpia: sube un solo commit a main y listo.
-# - Con conflictos: deja la mezcla en la rama sync/upstream, abre un Pull
-#   Request con la lista de archivos y main no se toca.
+# El resultado queda en la rama sync/upstream con un Pull Request dentro de
+# este repositorio, con la lista de cambios de Concat. Integrarlo es aceptar
+# ese Pull Request. Si se cierra sin integrar, vuelve a aparecer cuando Concat
+# publique algo más, con todo lo pendiente. Este workflow solo lee de Concat:
+# nunca le envía nada ni abre nada allá.
 #
-# Por qué un solo commit y no un merge con la historia de Concat: el token del
+# Es un solo commit y no un merge con la historia de Concat porque el token del
 # workflow (GITHUB_TOKEN) no puede subir commits que cambien archivos de
 # .github/workflows, y la historia de Concat los cambia seguido. Por eso los
-# workflows siempre quedan como están en el fork, y si Concat cambió los suyos,
-# el aviso lo dice para aplicarlos aparte.
+# workflows quedan como están en el fork, y si Concat cambió los suyos, el
+# Pull Request lo dice para aplicarlos aparte.
 name: Sincronizar con upstream
 
 on:
@@ -38,7 +41,8 @@ jobs:
     env:
       UPSTREAM: https://github.com/jub0t/Concat.git
       ESTADO: .github/upstream-sync.sha
-      RAMA_CONFLICTOS: sync/upstream
+      # Rama donde quedan los cambios de Concat para revisar.
+      RAMA_REVISION: ${{ github.ref_name == 'main' && 'sync/upstream' || format('sync/upstream-{0}', github.ref_name) }}
       # Si estos tienen conflicto, se queda la versión del fork.
       DEL_FORK: README.md NOTICE.md TRADEMARK.md LICENSING.md
     steps:
@@ -133,7 +137,7 @@ jobs:
           echo "$NUEVO" > "$ESTADO"
           git add -A
           git diff "$VIEJO" "$NUEVO" --stat -- .github/workflows > /tmp/workflows.txt
-          n=$(git rev-list --count "$VIEJO..$NUEVO")
+          n=$(git rev-list --no-merges --count "$VIEJO..$NUEVO")
           {
             echo "Sincronizar con Concat (${NUEVO:0:12})"
             echo
@@ -146,31 +150,56 @@ jobs:
           } > /tmp/mensaje.txt
           git commit -q -F /tmp/mensaje.txt
 
-          if [ -s /tmp/pendientes.txt ]; then
-            git push --force origin "HEAD:refs/heads/$RAMA_CONFLICTOS"
-            echo "conflictos=si" >> "$GITHUB_OUTPUT"
-            echo "::warning::Concat cambió archivos que el fork también retocó: $(wc -l < /tmp/pendientes.txt) quedan por resolver en la rama $RAMA_CONFLICTOS."
-          else
-            git push origin "HEAD:refs/heads/$rama"
-            echo "conflictos=no" >> "$GITHUB_OUTPUT"
-            echo "Integrado en $rama sin conflictos."
-          fi
-          if [ -s /tmp/workflows.txt ]; then
-            echo "::notice::Concat también cambió sus workflows; no se copian solos: $(tail -n1 /tmp/workflows.txt)"
-          fi
+          git log --no-merges --format='- %s' "$VIEJO..$NUEVO" > /tmp/cambios.txt
 
-      - name: Pull Request con los conflictos
-        if: steps.merge.outputs.conflictos == 'si'
+          # Si la rama de revisión ya tiene exactamente esto, no hay nada que
+          # actualizar.
+          if git fetch -q origin "refs/heads/$RAMA_REVISION" 2>/dev/null \
+             && [ "$(git rev-parse FETCH_HEAD^{tree})" = "$(git rev-parse HEAD^{tree})" ]; then
+            echo "actualizar=no" >> "$GITHUB_OUTPUT"
+            echo "La rama $RAMA_REVISION ya tiene estos cambios."
+          else
+            git push --force origin "HEAD:refs/heads/$RAMA_REVISION"
+            echo "actualizar=si" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -s /tmp/pendientes.txt ]; then
+            echo "conflictos=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "conflictos=no" >> "$GITHUB_OUTPUT"
+          fi
+          echo "::notice::Concat tiene $n cambios nuevos, listos para revisar en la rama $RAMA_REVISION."
+
+      - name: Pull Request para revisar
+        if: steps.merge.outputs.actualizar == 'si'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NUEVO: ${{ steps.fetch.outputs.nuevo }}
+          VIEJO: ${{ steps.fetch.outputs.viejo }}
+          CONFLICTOS: ${{ steps.merge.outputs.conflictos }}
         run: |
+          set -euo pipefail
+          n=$(git rev-list --no-merges --count "$VIEJO..$NUEVO")
+          titulo="Cambios nuevos de Concat ($n, hasta ${NUEVO:0:12})"
+          # La lista va en un bloque de código para que GitHub no enlace
+          # nada: así ninguna mención llega a los issues o PRs de Concat.
           {
-            echo "Cambios nuevos de [Concat](https://github.com/jub0t/Concat) hasta \`${NUEVO}\`."
+            echo "Concat (jub0t/Concat) publicó $n cambios desde la última vez que se integró, de \`${VIEJO:0:12}\` a \`${NUEVO:0:12}\`. Están mezclados con la marca de Nexos Estudio Edit y **no se integran hasta aceptar este Pull Request**."
             echo
-            echo "Estos archivos los cambió Concat y también el fork, y quedaron con marcas de conflicto (\`<<<<<<<\`). Hay que resolverlos antes de integrar:"
+            if [ "$CONFLICTOS" = "si" ]; then
+              echo "⚠️ Estos archivos los cambió Concat y también el fork, y quedaron con marcas de conflicto (\`<<<<<<<\`). Hay que resolverlos antes de integrar:"
+              echo
+              sed 's/^/- `/; s/$/`/' /tmp/pendientes.txt
+              echo
+            else
+              echo "✅ Sin conflictos con los cambios propios del fork."
+              echo
+            fi
+            echo "Cambios de Concat:"
             echo
-            sed 's/^/- `/; s/$/`/' /tmp/pendientes.txt
+            echo '```'
+            head -n 150 /tmp/cambios.txt
+            if [ "$(wc -l < /tmp/cambios.txt)" -gt 150 ]; then echo "… y $(( $(wc -l < /tmp/cambios.txt) - 150 )) más"; fi
+            echo '```'
             if [ -s /tmp/workflows.txt ]; then
               echo
               echo "Concat también cambió sus workflows, que no se copian solos:"
@@ -179,10 +208,11 @@ jobs:
               echo '```'
             fi
           } > /tmp/cuerpo.md
-          if gh pr view "$RAMA_CONFLICTOS" --json state -q .state 2>/dev/null | grep -qx OPEN; then
-            gh pr edit "$RAMA_CONFLICTOS" --title "Sincronizar con Concat (${NUEVO:0:12})" --body-file /tmp/cuerpo.md
+          estado=$(gh pr view "$RAMA_REVISION" --json state -q .state 2>/dev/null || true)
+          if [ "$estado" = "OPEN" ]; then
+            gh pr edit "$RAMA_REVISION" --title "$titulo" --body-file /tmp/cuerpo.md
           else
-            gh pr create --base "$GITHUB_REF_NAME" --head "$RAMA_CONFLICTOS" \
-              --title "Sincronizar con Concat (${NUEVO:0:12})" --body-file /tmp/cuerpo.md \
-              || echo "::warning::No se pudo abrir el Pull Request; la mezcla quedó en la rama $RAMA_CONFLICTOS."
+            gh pr create --base "$GITHUB_REF_NAME" --head "$RAMA_REVISION" \
+              --title "$titulo" --body-file /tmp/cuerpo.md \
+              || echo "::warning::No se pudo abrir el Pull Request; los cambios quedaron en la rama $RAMA_REVISION."
           fi
