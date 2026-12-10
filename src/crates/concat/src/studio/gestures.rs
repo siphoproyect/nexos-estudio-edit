@@ -300,10 +300,14 @@ impl Studio {
                     (TrimEdge::Tail, at - (start + duration))
                 };
                 let items: Vec<ItemId> = std::iter::once(item)
+<<<<<<< 8ed98efebe960c03c36e92b55cb76dede002112c
                     .chain(
                         with.iter()
                             .filter_map(|other| doc_view::parse::<ItemId>(other)),
                     )
+=======
+                    .chain(with.iter().filter_map(|other| doc_view::parse::<ItemId>(other)))
+>>>>>>> 5343809638b83dc10c9c9ec008e4a98d4ec7bf96
                     .collect();
                 let trims = items
                     .iter()
