@@ -28,7 +28,11 @@ use concat_media::{EncodeOptions, Encoder, FrameSink, ReaderPool};
 use concat_render::{Compositor, WgpuCompositor, plan_frame};
 
 #[derive(Parser)]
-#[command(name = "concat-cli", version, about = "Nexos Estudio Edit engine command line")]
+#[command(
+    name = "concat-cli",
+    version,
+    about = "Nexos Estudio Edit engine command line"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -150,7 +154,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     if args.next().as_deref() == Some(concat_worker::FLAG) {
         let job = args.next().unwrap_or_default();
         let table = [concat_worker::entry::<concat_host::export_apart::Export>()];
-        std::process::exit(concat_worker::serve(&table, &job));
+        let status = concat_worker::serve(&table, &job);
+        // Its last lines, out to its caller before the process goes: the
+        // console writes them from a thread of its own.
+        log::logger().flush();
+        std::process::exit(status);
     }
     let command = Cli::parse().command;
     if matches!(command, Command::Api { .. } | Command::Serve { .. })
@@ -168,7 +176,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             log::warn!("effects: an imported package was not loaded: {error}");
         }
     }
-    match command {
+    let ran = match command {
         Command::Probe { path } => probe(&path),
         Command::Render {
             input,
@@ -202,7 +210,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             &set,
         ),
         Command::Check { path } => check(&path),
-    }
+    };
+    log::logger().flush();
+    ran
 }
 
 /// The stdin transport. Every line in is one call; every line out is one

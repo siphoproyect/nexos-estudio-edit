@@ -8,9 +8,9 @@
   Group Policy, Intune, winget - and it installs for the machine, into
   Program Files, with a Start menu entry and a clean uninstall. Handed in:
 
-    wix build -arch x64 -d Version=0.2.13 -d Root=C:\...\Nexos Estudio Edit
-              -d Stage=C:\...\stage\Nexos Estudio Edit-0.2.13-windows-x86_64
-              -o stage\Nexos Estudio Edit-0.2.13-windows-x86_64.msi assets\windows\nexosestudio.wxs
+    wix build -arch x64 -d Version=0.2.14 -d Root=C:\...\Nexos Estudio Edit
+              -d Stage=C:\...\stage\Nexos Estudio Edit-0.2.14-windows-x86_64
+              -o stage\Nexos Estudio Edit-0.2.14-windows-x86_64.msi assets\windows\nexosestudio.wxs
 
   Root is the repository: WiX resolves a source path against where it is
   run from, not against this file.

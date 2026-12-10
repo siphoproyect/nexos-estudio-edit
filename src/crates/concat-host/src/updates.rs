@@ -44,7 +44,8 @@ pub const FIRST_SWITCHABLE: Version = Version::new(0, 2, 5);
 
 /// GitHub's list of the repository's releases, newest first. A hundred
 /// covers years of releases at this pace.
-const RELEASES_URL: &str = "https://api.github.com/repos/siphoproyect/nexos-estudio-edit/releases?per_page=100";
+const RELEASES_URL: &str =
+    "https://api.github.com/repos/siphoproyect/nexos-estudio-edit/releases?per_page=100";
 
 /// A release's number: `0.2.5`. A tag carries a `v` in front of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -154,7 +155,7 @@ pub fn releases_from_json(json: &str) -> Result<Vec<Release>, String> {
             })
         })
         .collect();
-    releases.sort_by(|a, b| b.version.cmp(&a.version));
+    releases.sort_by_key(|r| std::cmp::Reverse(r.version));
     releases.dedup_by(|a, b| a.version == b.version);
     Ok(releases)
 }

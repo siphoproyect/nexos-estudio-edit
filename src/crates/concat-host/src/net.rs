@@ -80,10 +80,12 @@ impl Cause {
     /// language from the cause itself.
     pub fn describe(self) -> String {
         match self {
-            Cause::Blocked => "something on this computer blocked Nexos Estudio Edit from the network - \
+            Cause::Blocked => {
+                "something on this computer blocked Nexos Estudio Edit from the network - \
                                a firewall, an antivirus or a VPN; the browser may be allowed \
                                where Nexos Estudio Edit is not"
-                .to_owned(),
+                    .to_owned()
+            }
             Cause::Offline => "this computer is not connected to the internet".to_owned(),
             Cause::Dns => "the server's name could not be looked up".to_owned(),
             Cause::Proxy => "the proxy could not be used".to_owned(),
@@ -161,17 +163,44 @@ pub fn get(
     trust: Trust,
     prepare: &dyn Fn(ureq::Request) -> ureq::Request,
 ) -> Result<ureq::Response, Box<Failure>> {
+    through(url, &|route| {
+        prepare(agent(route, connect, read, trust).get(url)).call()
+    })
+}
+
+/// A POST of `body` as JSON to `url`, routed and retried as [`get`] is. A
+/// request sent twice, once through a proxy that dropped it and once
+/// directly, has to be one the server can take twice.
+pub fn post_json(
+    url: &str,
+    connect: Duration,
+    read: Duration,
+    trust: Trust,
+    prepare: &dyn Fn(ureq::Request) -> ureq::Request,
+    body: &str,
+) -> Result<ureq::Response, Box<Failure>> {
+    through(url, &|route| {
+        prepare(agent(route, connect, read, trust).post(url))
+            .set("Content-Type", "application/json")
+            .send_string(body)
+    })
+}
+
+/// `send` through the proxy named for `url`, and directly when there is
+/// none or it cannot carry the request.
+fn through(
+    url: &str,
+    send: &dyn Fn(Option<&Route>) -> Result<ureq::Response, ureq::Error>,
+) -> Result<ureq::Response, Box<Failure>> {
     let send = |route: Option<&Route>| {
-        prepare(agent(route, connect, read, trust).get(url))
-            .call()
-            .map_err(|error| {
-                let cause = classify(&error, route.is_some());
-                Box::new(Failure {
-                    error,
-                    cause,
-                    proxy: route.map(|route| route.shown.clone()),
-                })
+        send(route).map_err(|error| {
+            let cause = classify(&error, route.is_some());
+            Box::new(Failure {
+                error,
+                cause,
+                proxy: route.map(|route| route.shown.clone()),
             })
+        })
     };
     let Some(route) = crate::route::for_url(url) else {
         return send(None);
@@ -320,7 +349,9 @@ fn roots() -> rustls::RootCertStore {
         log::debug!("network: the system's root certificates were not all read: {error}");
     }
     let (added, _) = roots.add_parsable_certificates(system.certs);
-    log::debug!("network: {added} of the system's root certificates trusted beside Nexos Estudio Edit's");
+    log::debug!(
+        "network: {added} of the system's root certificates trusted beside Nexos Estudio Edit's"
+    );
     roots
 }
 

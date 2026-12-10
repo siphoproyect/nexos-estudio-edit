@@ -3,6 +3,7 @@
 
 package cl.nexosestudio.app
 
+import android.content.Context
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -22,11 +23,14 @@ import cl.nexosestudio.app.ui.EngineFailedScreen
 import cl.nexosestudio.app.ui.editor.EditorScreen
 import cl.nexosestudio.app.ui.projects.ProjectsScreen
 import cl.nexosestudio.app.ui.settings.SettingsScreen
+import cl.nexosestudio.app.ui.settings.AppLanguage
 import cl.nexosestudio.app.ui.theme.ConcatTheme
 import kotlinx.coroutines.launch
 
 /** Three screens: the projects, the editor on one of them, and settings. */
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Light bar icons over the dark theme, whatever the phone's own setting.
         enableEdgeToEdge(

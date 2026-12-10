@@ -287,55 +287,74 @@ impl Studio {
     /// when nothing is in reach. A drag used to snap only the dragged
     /// clip's start, so an end never met the next clip (reported on
     /// Reddit), and a group could snap to where its own clips had been.
-    pub fn snap_shift(&self, edges: &[f32], threshold: f32, moving: &[&str]) -> f32 {
+    ///
+    /// Each edge says the lane its clip lands on, and an edge of a clip on
+    /// that lane is taken before anything else in reach: a clip pushed up
+    /// to its neighbour meets it, rather than stopping short on a nearer
+    /// edge on another lane and leaving a gap that plays as silence
+    /// (#985). In seconds of double precision, so a snap on an hour-long
+    /// timeline lands on the neighbour's tick, not a sample beside it.
+    pub fn snap_shift(&self, edges: &[(f64, LaneId)], threshold: f64, moving: &[&str]) -> f64 {
         if !self.lanes.snap {
             return 0.0;
         }
-        let mut targets = vec![0.0, self.playhead];
+        let mut targets: Vec<(f64, Option<LaneId>)> =
+            vec![(0.0, None), (f64::from(self.playhead), None)];
         let moving: Vec<ItemId> = moving.iter().filter_map(|id| doc_view::parse(id)).collect();
         for (id, item) in doc_view::items(self.doc()) {
             if moving.contains(&id) {
                 continue;
             }
-            targets.push(doc_view::start_s(item) as f32);
-            targets.push(doc_view::end_s(item) as f32);
+            targets.push((doc_view::start_s(item), Some(item.lane)));
+            targets.push((doc_view::end_s(item), Some(item.lane)));
         }
-        let mut best = 0.0;
-        let mut best_distance = threshold;
-        for &edge in edges {
-            for &target in &targets {
-                let distance = (target - edge).abs();
-                if distance < best_distance {
-                    best = target - edge;
-                    best_distance = distance;
+        let nearest = |same_lane: bool| {
+            let mut best = None;
+            let mut best_distance = threshold;
+            for &(edge, lane) in edges {
+                for &(target, on) in &targets {
+                    if same_lane && on != Some(lane) {
+                        continue;
+                    }
+                    let distance = (target - edge).abs();
+                    if distance < best_distance {
+                        best = Some(target - edge);
+                        best_distance = distance;
+                    }
                 }
             }
-        }
-        best
+            best
+        };
+        nearest(true).or_else(|| nearest(false)).unwrap_or(0.0)
     }
 
-    /// Where a scrub asked for `time` lands: on the timeline's start, a
-    /// clip's edge, a shown beat or a key of the selected clip when one is
-    /// within eight pixels, and at `time` when none is or the toolbar's
-    /// playhead snap is off. Not the playhead itself, which [`Self::snapped`]
-    /// also pulls towards: a playhead that snapped to where it is would
-    /// never leave. Nor on a phone's lanes, which slide under a playhead
-    /// held at their middle - a pull there would jerk the whole cut.
+    /// Where a scrub asked for `time` lands while the toolbar's playhead
+    /// snap is on: on the timeline's start, a clip's edge, a shown beat or
+    /// a key of the selected clip when one is within eight pixels, and
+    /// otherwise on the nearest step of Settings' playhead steps, a frame
+    /// of the timeline's rate until it is changed. A stepped scrub, then,
+    /// rather than a smooth one; with the steps set to Smooth, only the
+    /// targets pull. At `time` when the toolbar's snap is off. Not the
+    /// playhead itself, which [`Self::snapped`] also pulls towards: a
+    /// playhead that snapped to where it is would never leave.
     pub fn playhead_snapped(&self, time: f32) -> f32 {
-        if !self.prefs.playhead_snaps() || self.lanes.centred {
+        if !self.prefs.playhead_snaps() {
             return time;
         }
         let edges = doc_view::items(self.doc())
             .into_iter()
             .flat_map(|(_, item)| [doc_view::start_s(item) as f32, doc_view::end_s(item) as f32]);
         let beats = self.timeline_beats().into_iter().map(|beat| beat as f32);
-        pulled(
+        scrub_lands(
             time,
-            8.0 * self.lanes.seconds_per_pixel,
+            PLAYHEAD_PULL_PIXELS * self.lanes.seconds_per_pixel,
             std::iter::once(0.0)
                 .chain(edges)
                 .chain(beats)
                 .chain(self.key_marks()),
+            self.prefs
+                .playhead_step()
+                .grid(doc_view::frame_rate(self.doc())),
         )
     }
 
@@ -422,6 +441,38 @@ impl Studio {
         // commit path sets `last_commit` again right after calling here.
         self.last_commit = None;
         self.apply_as(None, command, words)
+    }
+
+    /// Whether an edit of `key` now is a move of the gesture the last
+    /// commit belongs to: the same thing changed, while the pointer that
+    /// drags it is down, or within a moment of the last move when no
+    /// pointer says when a gesture ends (a wheel, the arrow keys). Starts
+    /// a new gesture when it is not.
+    pub(super) fn continue_gesture(&mut self, key: &str, now: std::time::Instant) -> bool {
+        let continues = self.last_commit.as_ref().is_some_and(|(last, at)| {
+            last == key && (self.held || now.duration_since(*at).as_millis() < 900)
+        });
+        if !continues && let Some(session) = self.session.as_mut() {
+            session.end_gesture();
+        }
+        continues
+    }
+
+    /// A control's pointer went down or came up. Either way the gesture
+    /// before it is over: a press starts the drag's own step, and a
+    /// release ends it, so the next drag of the same knob is another
+    /// (#968).
+    pub fn pointer_held(&mut self, on: bool) {
+        // A commit still waiting on its timer is the last move of what
+        // came before, and lands in that step first.
+        self.flush_commit();
+        if on || self.held {
+            self.last_commit = None;
+            if let Some(session) = self.session.as_mut() {
+                session.end_gesture();
+            }
+        }
+        self.held = on;
     }
 
     /// [`Studio::apply`] as one move of an inspector gesture: the same
@@ -665,17 +716,70 @@ impl Studio {
     }
 }
 
-/// The nearest of `targets` to `time` that is closer than `threshold`, or
-/// `time` itself when none is.
-pub(crate) fn pulled(time: f32, threshold: f32, targets: impl IntoIterator<Item = f32>) -> f32 {
-    let mut best = time;
+/// How near, in pixels of the lanes, a scrubbed playhead comes to a snap
+/// target before it lands on it.
+const PLAYHEAD_PULL_PIXELS: f32 = 8.0;
+
+/// The nearest of `targets` to `time` that is closer than `threshold`, if
+/// one is.
+fn nearest_within(
+    time: f32,
+    threshold: f32,
+    targets: impl IntoIterator<Item = f32>,
+) -> Option<f32> {
+    let mut best = None;
     let mut best_distance = threshold;
     for target in targets {
         let distance = (target - time).abs();
         if distance < best_distance {
-            best = target;
+            best = Some(target);
             best_distance = distance;
         }
     }
     best
+}
+
+/// Where a stepped scrub asked for `time` lands: on the nearest of
+/// `targets` closer than `reach`, and when none is, on the nearest step of
+/// `grid` - `every` frames of a rate, counted from the timeline's start -
+/// or at `time` itself for no grid. The step is found in ticks, the
+/// document's own frame maths, so frame N of a rate the tick does not
+/// divide is frame N exactly and not a sum of rounded frame lengths; a
+/// place halfway between two steps goes to the later.
+pub(crate) fn scrub_lands(
+    time: f32,
+    reach: f32,
+    targets: impl IntoIterator<Item = f32>,
+    grid: Option<(concat_doc::Rate, i64)>,
+) -> f32 {
+    if let Some(target) = nearest_within(time, reach, targets) {
+        return target;
+    }
+    let Some((rate, every)) = grid else {
+        return time;
+    };
+    on_step(time, rate, every.max(1)).unwrap_or(time)
+}
+
+/// The nearest step of `every` frames of `rate` to `time`; `None` where
+/// the answer does not fit. In seconds, rounded up to the nearest `f32` at
+/// or after the step's first tick: rounded down, the playhead would sit a
+/// hair before the frame it stepped to, and show the one before it.
+fn on_step(time: f32, rate: concat_doc::Rate, every: i64) -> Option<f32> {
+    let at = doc_view::tick(f64::from(time.max(0.0)));
+    let step = rate.frame_at(at)?.div_euclid(every);
+    let before = rate.frame_start(step.checked_mul(every)?)?;
+    let after = rate.frame_start(step.checked_add(1)?.checked_mul(every)?)?;
+    let nearer = if at.checked_since(before)? < after.checked_since(at)? {
+        before
+    } else {
+        after
+    };
+    let seconds = doc_view::secs(nearer);
+    let shown = seconds as f32;
+    Some(if f64::from(shown) < seconds {
+        shown.next_up()
+    } else {
+        shown
+    })
 }
