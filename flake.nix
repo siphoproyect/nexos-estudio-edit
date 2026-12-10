@@ -173,7 +173,7 @@
           ];
 
           postInstall = ''
-            install -Dm644 assets/concat_logo_512.png \
+            install -Dm644 assets/brand/nexosestudio-mark-square.png \
               $out/share/icons/hicolor/512x512/apps/concat.png
           '';
 
