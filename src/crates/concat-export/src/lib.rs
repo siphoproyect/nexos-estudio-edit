@@ -23,6 +23,8 @@
 mod ahead;
 pub mod chains;
 pub mod flatten;
+#[cfg(test)]
+mod handle_tests;
 pub mod parts;
 mod resolve;
 pub mod rgba;
