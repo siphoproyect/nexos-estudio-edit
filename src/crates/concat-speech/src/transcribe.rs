@@ -374,6 +374,13 @@ fn whisper_gpu() -> Result<String, String> {
     use whisper_rs::whisper_rs_sys as sys;
 
     fn ask() -> Result<String, String> {
+        // Drawing in software - the person's choice, or a start after the
+        // GPU hung or killed a launch - keeps every GPU out of the app,
+        // whisper's too: the device that froze the machine is the one it
+        // would run on.
+        if std::env::var("CONCAT_GPU").is_ok_and(|v| v.trim().eq_ignore_ascii_case("software")) {
+            return Err("Concat draws in software, which keeps the GPU out of it".to_owned());
+        }
         // SAFETY: lookups in ggml's registry of devices, which ggml guards
         // itself; descriptions are C strings ggml owns for the life of the
         // process.
@@ -505,6 +512,20 @@ fn speech_spans(dirs: &AppDirs, samples: &[f32], threads: usize) -> Option<Vec<(
             log::warn!("transcribe: whisper hears all of the sound, and times it: {error}");
         })
         .ok()
+}
+
+/// Where somebody speaks in `samples`, 16 kHz mono: stretches in seconds
+/// from their start, in order. What the footage store keeps of a file.
+pub fn speech_in(dirs: &AppDirs, samples: &[f32]) -> Result<Vec<(f64, f64)>, String> {
+    cpu_backend()?;
+    speech_spans(dirs, samples, voice_threads())
+        .ok_or_else(|| "the voice detector did not run; the log says why".to_owned())
+}
+
+/// Threads the voice detector is given: it hears a thirtieth of a second
+/// at a time, and more threads than a few only wait for one another.
+fn voice_threads() -> usize {
+    std::thread::available_parallelism().map_or(2, |count| count.get().clamp(1, 4))
 }
 
 /// What whisper is given to hear: the speech of the sound, cut out and
@@ -890,6 +911,10 @@ pub struct TranscribeRequest {
     /// English-only model hears English whatever this says.
     #[serde(default)]
     pub language: Option<String>,
+    /// Where somebody speaks in the window, in seconds from its start, when
+    /// that was found before: it is then not looked for again.
+    #[serde(default)]
+    pub speech: Option<Vec<(f64, f64)>>,
 }
 
 struct LoadedModel {
@@ -1176,7 +1201,14 @@ impl Transcriber {
         // whisper hears the whole of the sound. A clip that is silence
         // throughout has nothing to caption: whisper given silence alone is
         // where "thanks for watching" came from.
-        let (reel, speech) = hear(&samples, speech_spans(dirs, &samples, threads), recipe);
+        let (reel, speech) = hear(
+            &samples,
+            request
+                .speech
+                .clone()
+                .or_else(|| speech_spans(dirs, &samples, threads)),
+            recipe,
+        );
         if reel.samples.is_empty() {
             return Ok(Vec::new());
         }
@@ -1545,6 +1577,21 @@ fn fast_hears(dirs: &AppDirs, fast_chosen: bool, language: Option<&str>) -> bool
         let _ = (dirs, fast_chosen, language);
         false
     }
+}
+
+/// Which model will hear a run that asks for `model` in `language`, and
+/// whether its words are timed well enough to cut by: the fast model times
+/// each word to a few hundredths of a second. Whisper times a line well
+/// and its words roughly - on a test line it gave four words no length at
+/// all - which a caption forgives and a cut does not.
+pub fn hearing(dirs: &AppDirs, model: &str, language: Option<&str>) -> (String, bool) {
+    let language = language.filter(|code| !code.is_empty() && *code != "auto");
+    #[cfg(feature = "parakeet")]
+    if fast_hears(dirs, is_fast(model), language) {
+        return (crate::parakeet::ID.to_owned(), true);
+    }
+    let _ = (dirs, language);
+    (model.to_owned(), false)
 }
 
 /// The fast model's row in Settings, where the build has it.
@@ -2047,6 +2094,7 @@ mod tests {
                     window,
                     model_id,
                     language: std::env::var("CONCAT_CAPTION_LANGUAGE").ok(),
+                    speech: None,
                 },
                 |_| {},
             )
@@ -2154,6 +2202,7 @@ mod tests {
             window: 1.0,
             model_id: model.to_owned(),
             language: None,
+            speech: None,
         };
         (scratch, dirs, request)
     }
@@ -2612,6 +2661,7 @@ mod accuracy {
                         window: 3600.0,
                         model_id: model.to_owned(),
                         language,
+                        speech: None,
                     };
                     // The model's load is timed apart from the work: it is
                     // paid once per session, not per run.
@@ -2628,7 +2678,7 @@ mod accuracy {
                                         *end = Some(Instant::now());
                                     }
                                 }
-                                JobStage::Reading => {}
+                                JobStage::Reading | JobStage::Fetching { .. } => {}
                             }
                         })
                         .expect("transcribes");
@@ -2711,6 +2761,7 @@ mod real_audio {
             model_id: std::env::var("CONCAT_TRANSCRIBE_MODEL")
                 .unwrap_or_else(|_| "tiny.en".to_owned()),
             language: None,
+            speech: None,
         };
         let started = std::time::Instant::now();
         // CONCAT_TRANSCRIBE_CPU keeps whisper off the GPU, as it runs on

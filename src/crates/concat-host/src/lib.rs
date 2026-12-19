@@ -25,6 +25,7 @@ pub mod capcut;
 pub mod caption_styles;
 pub mod captions;
 pub mod cards;
+pub mod carried;
 pub mod consolidate;
 #[cfg(test)]
 mod consolidate_tests;
@@ -36,6 +37,8 @@ mod earlier_project_tests;
 pub mod enhance;
 pub mod export;
 pub mod export_apart;
+pub mod gpu_hang;
+pub mod interrupt;
 pub mod jobs;
 pub mod lock;
 pub mod logs;
@@ -44,6 +47,7 @@ pub mod media;
 pub mod memory;
 pub mod models;
 pub mod net;
+pub mod packs;
 pub mod playback;
 pub mod preview;
 #[cfg(test)]

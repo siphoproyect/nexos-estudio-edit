@@ -7,7 +7,7 @@
 
 use concat_doc::commands::{
     Applied, ClipMove, Command, CommandError, Cue, Edge, Framing, ItemPatch, KeyProperty, LaneFlag,
-    MaskNumber, RunStyle, placeholder, run, speed_from_decimal, speed_graph,
+    MaskNumber, Piece, RunStyle, placeholder, run, speed_from_decimal, speed_graph,
 };
 use concat_doc::model::{
     Background, BeatMarks, CaptionLook, Color, ColorRange, Content, Cover, Crop, Cutout,
@@ -854,6 +854,99 @@ fn a_caption_keeps_its_timed_words_through_an_edit_and_a_restyle() {
     };
     assert_eq!(t.words.len(), 3, "a restyle keeps the words' times");
     assert!(t.word_looks.is_some(), "and gives the words' looks");
+}
+
+/// A look read off a caption is the lane's own when nothing about the
+/// look changed, whatever words the caption carries; and a restyle that
+/// leaves the lane's place alone moves no caption, one set apart from the
+/// rest included.
+#[test]
+fn a_restyle_moves_no_caption_and_a_look_is_told_by_the_look_alone() {
+    use concat_doc::model::TimedWord;
+    let mut h = project();
+    let look = CaptionLook {
+        offset_y: 0.35,
+        ..CaptionLook::default()
+    };
+    let cue = |start: f64, words: &str| Cue {
+        start: secs(start),
+        len: len(1.0),
+        words: words.into(),
+        times: vec![TimedWord {
+            start: 0.0,
+            end: 0.3,
+            from: 0,
+            to: 3,
+            ..TimedWord::default()
+        }],
+        heard: None,
+    };
+    let lane: LaneId = created(&exec(
+        &mut h,
+        Command::PlaceCaptions {
+            cues: vec![cue(0.0, "one"), cue(2.0, "two")],
+            look,
+            lane: None,
+        },
+    ));
+    let on: Vec<ItemId> = m(&h)
+        .items
+        .index()
+        .on_lane(lane)
+        .map(|(id, _, _)| id)
+        .collect();
+    let held = m(&h).lanes.get(lane).unwrap().captions.clone().unwrap();
+    let Content::Title(worn) = &item(&h, on[0]).content else {
+        panic!()
+    };
+    assert!(!worn.words.is_empty(), "the caption keeps when it is said");
+    assert_eq!(
+        CaptionLook::of(worn, 0.35),
+        held,
+        "and its look is still the lane's"
+    );
+
+    exec(
+        &mut h,
+        Command::SetClipTransform {
+            item: on[1],
+            scale: None,
+            offset_x: None,
+            offset_y: Some(-0.06),
+            rotation: None,
+            stretch_x: None,
+            stretch_y: None,
+        },
+    );
+    let mut bold = held.clone();
+    bold.title.color = Color::rgb(255, 0, 0);
+    exec(
+        &mut h,
+        Command::SetCaptionLook {
+            lane,
+            look: Some(bold.clone()),
+        },
+    );
+    assert_eq!(item(&h, on[0]).picture.offset_y.value, 0.35);
+    assert_eq!(
+        item(&h, on[1]).picture.offset_y.value,
+        -0.06,
+        "the one set apart stays apart"
+    );
+    bold.offset_y = -0.2;
+    exec(
+        &mut h,
+        Command::SetCaptionLook {
+            lane,
+            look: Some(bold),
+        },
+    );
+    assert_eq!(item(&h, on[0]).picture.offset_y.value, -0.2);
+    assert_eq!(
+        item(&h, on[1]).picture.offset_y.value,
+        -0.2,
+        "a new place for the lane is every caption's"
+    );
 }
 
 // ----- Moving and cutting -----
@@ -2408,6 +2501,166 @@ fn the_main_lane_ripples_the_others_when_linked() {
     assert_eq!(item(&h, title).start, secs(1.5), "it follows the main lane");
 }
 
+// ----- Cutting stretches out -----
+
+/// A title on a lane of its own, over the rest.
+fn title_at(h: &mut Hist, start: f64, seconds: f64) -> ItemId {
+    created(&exec(
+        h,
+        Command::AddTextClip {
+            start: secs(start),
+            len: Some(len(seconds)),
+            lane: None,
+            above: true,
+            offset_y: None,
+            title: None,
+        },
+    ))
+}
+
+fn cut_out(h: &mut Hist, items: Vec<ItemId>, spans: &[(f64, f64)]) -> Vec<ItemId> {
+    let spans = spans.iter().map(|(a, b)| (secs(*a), secs(*b))).collect();
+    exec(h, Command::CutOut { items, spans })
+        .selection
+        .unwrap_or_default()
+}
+
+/// Where an item is and where in its file it starts, in seconds.
+fn at(h: &Hist, id: ItemId) -> (f64, f64, f64) {
+    let item = item(h, id);
+    let s = |t: i64| (t as f64 / TICKS_PER_SECOND as f64 * 1000.0).round() / 1000.0;
+    (
+        s(item.start.get()),
+        s(end(&item).get()),
+        s(item.offset.get()),
+    )
+}
+
+#[test]
+fn stretches_cut_out_close_up_and_the_first_piece_keeps_its_id() {
+    let mut h = project();
+    let a = add_media(&mut h, video("a", 10.0));
+    let talk = clip_at(&mut h, a, 0.0);
+    let next = clip_at(&mut h, a, 10.0);
+    // Out of order, two touching, one past the clip's end.
+    let pieces = cut_out(
+        &mut h,
+        vec![talk],
+        &[(6.0, 7.0), (2.0, 2.5), (2.5, 3.0), (9.5, 12.0)],
+    );
+    assert_eq!(pieces.len(), 3);
+    assert_eq!(pieces[0], talk);
+    assert_eq!(at(&h, pieces[0]), (0.0, 2.0, 0.0));
+    assert_eq!(at(&h, pieces[1]), (2.0, 5.0, 3.0));
+    assert_eq!(at(&h, pieces[2]), (5.0, 7.5, 7.0));
+    assert_eq!(
+        at(&h, next),
+        (7.5, 17.5, 0.0),
+        "what no clip named covers is not cut"
+    );
+}
+
+#[test]
+fn a_beginning_cut_out_keeps_the_clip_and_a_clip_cut_whole_goes() {
+    let mut h = project();
+    let a = add_media(&mut h, video("a", 10.0));
+    let talk = clip_at(&mut h, a, 0.0);
+    let next = clip_at(&mut h, a, 10.0);
+    assert_eq!(
+        cut_out(&mut h, vec![talk], &[(0.0, 1.5)]),
+        vec![talk],
+        "its id is kept"
+    );
+    assert_eq!(at(&h, talk), (0.0, 8.5, 1.5));
+    cut_out(&mut h, vec![talk], &[(0.0, 8.5)]);
+    assert!(!m(&h).items.contains(talk));
+    assert_eq!(at(&h, next), (0.0, 10.0, 0.0));
+}
+
+#[test]
+fn other_lanes_keep_to_the_moments_they_were_over() {
+    let mut h = project();
+    let a = add_media(&mut h, video("a", 10.0));
+    let talk = clip_at(&mut h, a, 0.0);
+    let over = title_at(&mut h, 1.0, 3.0);
+    let right_after = title_at(&mut h, 4.0, 1.0);
+    let inside = title_at(&mut h, 6.1, 0.5);
+    let begins_inside = title_at(&mut h, 6.8, 2.0);
+    cut_out(&mut h, vec![talk], &[(2.0, 3.0), (6.0, 7.0)]);
+    assert_eq!(at(&h, over), (1.0, 3.0, 0.0), "over a cut: shorter by it");
+    assert_eq!(at(&h, right_after), (3.0, 4.0, 0.0), "still right after");
+    assert!(!m(&h).items.contains(inside), "gone with what it was over");
+    assert_eq!(at(&h, begins_inside), (5.0, 6.8, 0.0));
+}
+
+#[test]
+fn other_lanes_stay_with_linkage_off() {
+    let mut h = project();
+    let a = add_media(&mut h, video("a", 10.0));
+    let talk = clip_at(&mut h, a, 0.0);
+    let title = title_at(&mut h, 4.0, 1.0);
+    let sequence = showing(&h);
+    exec(
+        &mut h,
+        Command::SetTimelineLinkage {
+            sequence,
+            on: false,
+        },
+    );
+    cut_out(&mut h, vec![talk], &[(2.0, 3.0)]);
+    assert_eq!(at(&h, title), (4.0, 5.0, 0.0));
+}
+
+#[test]
+fn a_detached_sound_is_cut_with_its_picture() {
+    let mut h = project();
+    let a = add_media(&mut h, video("a", 10.0));
+    let talk = clip_at(&mut h, a, 0.0);
+    let sound: ItemId = created(&exec(&mut h, Command::DetachAudio { item: talk }));
+    assert_eq!(cut_out(&mut h, vec![talk], &[(2.0, 3.0)]).len(), 4);
+    let on = |id: ItemId| {
+        let lane = item(&h, id).lane;
+        let there: Vec<ItemId> = m(&h).items.index().on_lane(lane).map(|(i, ..)| i).collect();
+        there.into_iter().map(|id| at(&h, id)).collect::<Vec<_>>()
+    };
+    assert_eq!(on(talk), vec![(0.0, 2.0, 0.0), (2.0, 9.0, 3.0)]);
+    assert_eq!(on(sound), on(talk));
+}
+
+#[test]
+fn a_fast_clips_pieces_play_on_from_the_right_moment() {
+    let mut h = project();
+    let a = add_media(&mut h, video("a", 10.0));
+    let talk = clip_at(&mut h, a, 0.0);
+    exec(
+        &mut h,
+        Command::SetClipSpeed {
+            item: talk,
+            speed: speed_from_decimal(2.0).unwrap(),
+            ripple: true,
+        },
+    );
+    let whole = item(&h, talk);
+    let pieces = cut_out(&mut h, vec![talk], &[(1.0, 2.0)]);
+    let tail = item(&h, pieces[1]);
+    let source = |i: &Item, t: Tick| match &i.content {
+        Content::Media(cut) => cut.time.source_of(i.offset + (t - i.start)).unwrap(),
+        _ => panic!("a file"),
+    };
+    assert_eq!(source(&tail, tail.start), source(&whole, secs(2.0)));
+}
+
+#[test]
+fn nothing_to_cut_out_is_no_step() {
+    let mut h = project();
+    let a = add_media(&mut h, video("a", 2.0));
+    let talk = clip_at(&mut h, a, 0.0);
+    let steps = h.undo_len();
+    cut_out(&mut h, vec![talk], &[(3.0, 4.0), (1.0, 1.0)]);
+    cut_out(&mut h, vec![placeholder()], &[(0.0, 1.0)]);
+    assert_eq!(h.undo_len(), steps);
+}
+
 #[test]
 fn a_batch_is_one_step() {
     let mut h = project();
@@ -2463,4 +2716,160 @@ fn labels_are_plain_words() {
         .label(),
         "Split clip"
     );
+}
+
+/// A batch of one kind of edit is called what each is; a mix, or nothing,
+/// is an edit.
+#[test]
+fn a_batch_is_called_what_its_edits_all_are() {
+    let split = || Command::SplitClips {
+        items: vec![],
+        at: Tick::ZERO,
+    };
+    let mark = || Command::SetMediaBeats {
+        media: "m1".parse().expect("a media id"),
+        marks: None,
+    };
+    let batch = |commands| Command::Batch { commands };
+    assert_eq!(batch(vec![split()]).label(), "Split clip");
+    assert_eq!(batch(vec![split(), split()]).label(), "Split clip");
+    assert_eq!(batch(vec![split(), mark()]).label(), "Edit");
+    assert_eq!(batch(vec![]).label(), "Edit");
+}
+
+#[test]
+fn a_stretch_becomes_a_timeline_of_its_own_and_the_first_is_not_touched() {
+    let mut h = project();
+    let a = add_media(&mut h, video("a", 20.0));
+    let talk = clip_at(&mut h, a, 0.0);
+    let title = title_at(&mut h, 6.0, 4.0);
+    title_at(&mut h, 15.0, 2.0);
+    let sound = exec(&mut h, Command::DetachAudio { item: talk });
+    let sound: ItemId = sound.created.unwrap().typed().unwrap();
+    let before = h.current().clone();
+    let first = showing(&h);
+    let made = exec(
+        &mut h,
+        Command::ExcerptTimeline {
+            sequence: first,
+            span: Some((secs(5.0), secs(8.0))),
+            name: " Short ".into(),
+            size: Some((
+                std::num::NonZeroU32::new(1080).unwrap(),
+                std::num::NonZeroU32::new(1920).unwrap(),
+            )),
+            captions: Some((
+                [(4.5, 1.0), (6.0, 1.0), (9.0, 1.0)]
+                    .map(|(start, long)| Cue {
+                        start: secs(start),
+                        len: len(long),
+                        words: "said".into(),
+                        times: Vec::new(),
+                        heard: Some(talk),
+                    })
+                    .into(),
+                CaptionLook {
+                    title: Title::default(),
+                    offset_y: 0.2,
+                },
+            )),
+        },
+    );
+    let short: SequenceId = made.created.unwrap().typed().unwrap();
+    assert_eq!(showing(&h), short);
+    let sequence = m(&h).sequences.get(short).unwrap();
+    assert_eq!(sequence.name, "Short");
+    assert_eq!(sequence.frame.height.get(), 1920);
+    for id in [talk, title, sound] {
+        assert_eq!(m(&h).items.get(id), before.tables().items.get(id));
+    }
+    let copies: Vec<(ItemId, Item)> = m(&h)
+        .lanes
+        .index()
+        .of(short)
+        .flat_map(|(lane, _)| m(&h).items.index().on_lane(lane))
+        .map(|(id, _, _)| (id, item(&h, id)))
+        .collect();
+    let (said, copies): (Vec<_>, Vec<_>) = copies.into_iter().partition(|(_, i)| i.heard.is_some());
+    let picture = copies.iter().find(|(_, i)| i.name == "a").unwrap().0;
+    let heard: Vec<_> = said
+        .iter()
+        .map(|(id, i)| (at(&h, *id), i.heard.unwrap().clip))
+        .collect();
+    assert_eq!(
+        heard,
+        [((0.0, 0.5, 0.0), picture), ((1.0, 2.0, 0.0), picture)],
+        "captions of the stretch alone, heard in the copy"
+    );
+    assert_eq!(copies.len(), 3, "the picture, its sound and one title");
+    let words = copies
+        .iter()
+        .find_map(|(_, i)| match &i.content {
+            Content::Title(title) => Some(title),
+            _ => None,
+        })
+        .unwrap();
+    assert!(
+        (words.font_size - 0.09 * 0.5625).abs() < 1e-9,
+        "as large on screen"
+    );
+    assert_eq!(words.max_width, 0.9);
+    let places: Vec<_> = copies.iter().map(|(id, _)| at(&h, *id)).collect();
+    assert_eq!(places.iter().filter(|p| **p == (0.0, 3.0, 5.0)).count(), 2);
+    assert!(places.contains(&(1.0, 3.0, 0.0)), "{places:?}");
+    let tied = copies.iter().find_map(|(_, i)| i.link.clone()).unwrap();
+    let (_, picture) = copies.iter().find(|(id, _)| *id == tied.to).unwrap();
+    // 1920 x 1080 over 1080 x 1920: as tall as the frame, from as wide.
+    let scale = picture.picture.scale.value;
+    assert!(
+        (scale - 1920.0 / (1080.0 * 1080.0 / 1920.0)).abs() < 1e-3,
+        "{scale}"
+    );
+    let refused = try_exec(
+        &mut h,
+        Command::ExcerptTimeline {
+            sequence: first,
+            span: Some((secs(30.0), secs(40.0))),
+            name: String::new(),
+            size: None,
+            captions: None,
+        },
+    );
+    assert!(refused.is_err(), "nothing plays there");
+}
+
+#[test]
+fn clips_are_laid_out_in_pieces_with_their_sound() {
+    let mut h = project();
+    let a = add_media(&mut h, video("a", 10.0));
+    let first = clip_at(&mut h, a, 0.0);
+    let second = clip_at(&mut h, a, 10.0);
+    let sound = exec(&mut h, Command::DetachAudio { item: first });
+    let sound: ItemId = created(&sound);
+    let piece = |item, from, start, long| Piece {
+        item,
+        from: dur(from),
+        start: secs(start),
+        len: len(long),
+    };
+    let pieces = vec![
+        piece(first, 2.0, 0.0, 1.0),
+        piece(first, 6.0, 1.0, 1.5),
+        piece(second, 4.0, 2.5, 2.0),
+    ];
+    let made = exec(&mut h, Command::LayPieces { pieces });
+    let laid = made.selection.unwrap();
+    let places: Vec<_> = laid.iter().map(|id| at(&h, *id)).collect();
+    assert_eq!(places, [(0.0, 1.0, 2.0), (1.0, 2.5, 6.0), (2.5, 4.5, 4.0)]);
+    assert_eq!((laid[0], laid[2]), (first, second), "ids are kept");
+    assert_eq!(at(&h, sound), (0.0, 1.0, 2.0));
+    let tied: Vec<ItemId> = m(&h).items.index().tied_to(laid[1]).collect();
+    assert_eq!(tied.len(), 1, "the second piece has its own sound");
+    assert_eq!(at(&h, tied[0]), (1.0, 2.5, 6.0));
+    for pieces in [
+        vec![piece(second, 1.5, 5.0, 1.0)],
+        vec![piece(second, 0.0, 0.5, 1.0)],
+    ] {
+        assert!(try_exec(&mut h, Command::LayPieces { pieces }).is_err());
+    }
 }

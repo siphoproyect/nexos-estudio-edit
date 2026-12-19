@@ -1159,6 +1159,7 @@ dependencies = [
  "concat-doc",
  "concat-effects",
  "concat-export",
+ "concat-footage",
  "concat-host",
  "concat-log",
  "concat-mcp",
@@ -1264,6 +1265,7 @@ dependencies = [
  "naga",
  "proptest",
  "serde",
+ "tempfile",
  "thiserror 2.0.20",
  "toml",
 ]
@@ -1285,9 +1287,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "concat-footage"
+version = "0.2.14"
+dependencies = [
+ "concat-core",
+ "concat-doc",
+ "concat-host",
+ "concat-log",
+ "concat-media",
+ "concat-speech",
+ "concat-vision",
+ "log",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "concat-host"
 version = "0.2.14"
 dependencies = [
+ "base64 0.22.1",
  "concat-core",
  "concat-doc",
  "concat-effects",
@@ -1305,6 +1324,7 @@ dependencies = [
  "log",
  "memmap2",
  "png 0.17.16",
+ "ring",
  "rustls",
  "rustls-native-certs",
  "schemars",

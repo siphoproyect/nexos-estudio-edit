@@ -1222,6 +1222,7 @@ impl Api {
                     .then_some(language)
                     .flatten(),
                 model_id: model,
+                speech: None,
             };
             (request, session.path().to_owned())
         };
@@ -1241,7 +1242,8 @@ impl Api {
                 move |stage: concat_speech::JobStage| {
                     let (stage, fraction) = match stage {
                         concat_speech::JobStage::Reading => ("reading", 0.0),
-                        concat_speech::JobStage::Loading => ("loading", 0.0),
+                        concat_speech::JobStage::Loading
+                        | concat_speech::JobStage::Fetching { .. } => ("loading", 0.0),
                         concat_speech::JobStage::Working { done, .. } => ("hearing", done),
                     };
                     events(Event::CaptionsProgress {
@@ -1459,7 +1461,7 @@ impl Api {
         let look = caption_look(placement, size)?;
         let bytes = std::fs::read(file)
             .map_err(|error| ApiError::invalid(format!("could not read the subtitles: {error}")))?;
-        let cues = concat_host::srt::parse(&String::from_utf8_lossy(&bytes));
+        let cues = concat_host::srt::parse(&concat_host::srt::decode(&bytes));
         let Some(command) =
             concat_host::captions::place_captions(concat_host::srt::to_captions(cues), look, None)
         else {
@@ -1475,6 +1477,7 @@ impl Api {
             concat_speech::tts::Family::Chatterbox => "chatterbox".to_owned(),
             concat_speech::tts::Family::Kokoro => "kokoro".to_owned(),
             concat_speech::tts::Family::System => "system".to_owned(),
+            concat_speech::tts::Family::Pocket => "pocket".to_owned(),
         };
         Ok(ModelsInfo {
             transcribers: heard
@@ -1641,9 +1644,9 @@ impl Api {
                 let (job, path, events) = (job.clone(), project.clone(), Arc::clone(&events));
                 move |stage: concat_speech::JobStage| {
                     let (stage, fraction) = match stage {
-                        concat_speech::JobStage::Reading | concat_speech::JobStage::Loading => {
-                            ("loading", 0.0)
-                        }
+                        concat_speech::JobStage::Reading
+                        | concat_speech::JobStage::Loading
+                        | concat_speech::JobStage::Fetching { .. } => ("loading", 0.0),
                         concat_speech::JobStage::Working { done, .. } => ("reading", done),
                     };
                     events(Event::SpeechProgress {
