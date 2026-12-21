@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Llavero de Nexos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Llavero">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --fondo:#0d1117; --panel:#161b22; --panel2:#1c2330; --linea:#2a3240;
+    --texto:#e8edf4; --suave:#9aa6b6; --oro:#f0b429; --oro2:#ffd166;
+    --mal:#ff6b6b; --ok:#3ddc97;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--fondo); color:var(--texto);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    width:100%; max-width:560px; margin:0 auto;
+    padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
+            calc(26px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    font-size:15px; line-height:1.45;
+    -webkit-tap-highlight-color:transparent;
+  }
+  h1{font-size:18px;margin:0;letter-spacing:.2px}
+  h1 span{color:var(--oro)}
+  .cabecera{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .llave{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,var(--oro),#c98a0b);
+    display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+  .marca{display:flex;align-items:center;gap:9px}
+  #fallo{background:#3a1416;border:1px solid #803034;color:#ffd4d4;padding:9px 11px;border-radius:9px;
+    margin-bottom:10px;font-size:13px}
+  .aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;padding:9px 14px;border-radius:999px;
+    font-size:13px;font-weight:600;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .aviso.ok{background:#12372a;color:var(--ok);border:1px solid #1f6b4f}
+  .aviso.mal{background:#3a1416;color:#ffc9c9;border:1px solid #803034}
+  .caja{background:var(--panel);border:1px solid var(--linea);border-radius:14px;padding:16px}
+  p.texto{color:var(--suave);margin:6px 0 14px;font-size:13px}
+  label{display:block;font-size:12px;color:var(--suave);margin:10px 0 5px;font-weight:600}
+  input,textarea{
+    width:100%;background:var(--panel2);border:1px solid var(--linea);color:var(--texto);
+    border-radius:10px;padding:12px 12px;font-size:16px;font-family:inherit
+  }
+  input:focus,textarea:focus{outline:none;border-color:var(--oro)}
+  textarea{min-height:60px;resize:vertical}
+  .conInput{display:flex;gap:8px}
+  button{
+    background:var(--panel2);border:1px solid var(--linea);color:var(--texto);
+    border-radius:10px;padding:12px 14px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;
+    min-height:44px
+  }
+  button:hover{border-color:var(--oro)}
+  button:disabled{opacity:.5;cursor:default}
+  .principal{background:linear-gradient(145deg,var(--oro),#d99a10);border:none;color:#1a1205;width:100%;
+    padding:12px;font-size:15px;margin-top:16px}
+  .mini{padding:9px 12px;font-size:13px;min-height:38px}
+  .barra{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  .barra input{flex:1}
+  .tarjeta{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:11px 12px;margin-bottom:9px}
+  .tarjeta.pendiente{border-left:3px solid var(--oro)}
+  .fila{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .txt{min-width:0}
+  .txt h3{margin:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+  .txt p{margin:2px 0 0;font-size:12px;color:var(--suave);overflow-wrap:anywhere}
+  .acciones{display:flex;gap:6px;flex:none}
+  .clave{margin-top:9px;background:#0a0f16;border:1px dashed var(--linea);border-radius:9px;padding:9px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;color:var(--oro2);overflow-wrap:anywhere}
+  .url{display:block;margin-top:7px;font-size:12px;color:#7fb4ff;text-decoration:none;overflow-wrap:anywhere}
+  .notas{margin:7px 0 0;font-size:12px;color:var(--suave);overflow-wrap:anywhere}
+  .vacio{color:var(--suave);text-align:center;padding:22px 10px;font-size:13px}
+  .pie{display:flex;gap:8px;justify-content:center;margin-top:14px}
+  .pie button{font-size:12px;padding:7px 11px}
+  .conteo{font-size:12px;color:var(--suave);margin:0 0 10px}
+  #editor{position:fixed;inset:0;background:rgba(5,8,12,.72);display:flex;align-items:flex-start;
+    justify-content:center;padding:16px;overflow:auto;z-index:50}
+  #editor .caja{width:100%;max-width:420px}
+  .botonera{display:flex;gap:8px;margin-top:16px}
+  .botonera button{flex:1}
+  .borrar{color:#ffb4b4;border-color:#5c2a2e}
+  #pendientes{margin-bottom:12px}
+  .tituloPend{margin:0 0 7px;font-size:12px;font-weight:700;color:var(--oro)}
+  .tarjeta.pend2{border:1px solid var(--oro);background:#1e1a0f}
+  #instalar{background:#1e1a0f;border:1px solid var(--oro);border-radius:12px;padding:12px 13px;margin-bottom:12px}
+  #instalar b{display:block;color:var(--oro);font-size:13px;margin-bottom:5px}
+  #instalar p{margin:0;font-size:13px;color:#d7cdb8}
+  #instalar .paso{display:block;margin-top:7px;color:var(--texto);font-size:13px}
+  #pegar{position:fixed;inset:0;background:rgba(5,8,12,.78);display:flex;align-items:flex-start;
+    justify-content:center;padding:16px;overflow:auto;z-index:55}
+  #pegar .caja{width:100%;max-width:420px}
+  #pg_texto{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+
+<div id="fallo" hidden></div>
+<div id="aviso" class="aviso ok" hidden></div>
+
+<div class="cabecera">
+  <div class="marca">
+    <div class="llave">&#128273;</div>
+    <h1>Llavero de <span>Nexos</span></h1>
+  </div>
+  <button id="b_bloquear" class="mini">Bloquear</button>
+</div>
+
+<!-- PUERTA -->
+<section id="puerta">
+  <div id="instalar" hidden>
+    <b>&#9888;&#65039; Primero agrégalo a la pantalla de inicio</b>
+    <p>Lo que guardes aquí dentro de Safari no pasa a la app instalada: son dos memorias distintas.</p>
+    <span class="paso">1. Toca <b style="display:inline">Compartir</b> (el cuadrito con la flecha hacia arriba).</span>
+    <span class="paso">2. Baja y toca <b style="display:inline">Agregar a inicio</b>.</span>
+    <span class="paso">3. Abre el llavero desde el icono nuevo y recién ahí crea tu contraseña maestra.</span>
+  </div>
+  <div class="caja">
+    <h2 id="p_titulo" style="margin:0;font-size:16px">Entra a tu llavero</h2>
+    <p id="p_texto" class="texto"></p>
+    <label for="maestra">Contraseña maestra</label>
+    <div class="conInput">
+      <input id="maestra" type="password" autocomplete="off" spellcheck="false">
+      <button id="b_ojo" class="mini">Ver</button>
+    </div>
+    <div id="fila2">
+      <label for="maestra2">Repítela</label>
+      <input id="maestra2" type="password" autocomplete="off" spellcheck="false">
+    </div>
+    <button id="b_entrar" class="principal">Entrar</button>
+  </div>
+  <div class="pie">
+    <button id="b_importar">Cargar respaldo</button>
+    <button id="b_pegar">Pegar respaldo</button>
+  </div>
+  <input id="archivo" type="file" accept=".json,application/json" hidden>
+</section>
+
+<!-- APP -->
+<section id="app" hidden>
+  <div class="barra">
+    <input id="buscar" type="search" placeholder="Buscar cuenta..." autocomplete="off">
+    <button id="b_nueva" class="mini">+ Nueva</button>
+  </div>
+  <div id="pendientes" hidden></div>
+  <p id="conteo" class="conteo"></p>
+  <div id="lista"></div>
+  <div class="pie">
+    <button id="b_csv">Importar las de Chrome</button>
+    <button id="b_exportar">Descargar respaldo</button>
+  </div>
+  <input id="archivocsv" type="file" accept=".csv,text/csv" hidden>
+</section>
+
+<!-- EDITOR -->
+<div id="editor" hidden>
+  <div class="caja">
+    <h2 id="e_titulo" style="margin:0 0 4px;font-size:16px">Nueva cuenta</h2>
+    <label for="e_nombre">Nombre (de qué es)</label>
+    <input id="e_nombre" autocomplete="off">
+    <label for="e_usuario">Usuario o correo</label>
+    <input id="e_usuario" autocomplete="off" spellcheck="false">
+    <label for="e_pass">Contraseña</label>
+    <div class="conInput">
+      <input id="e_pass" type="password" autocomplete="off" spellcheck="false">
+      <button id="e_ojo" class="mini">Ver</button>
+      <button id="e_generar" class="mini">Generar</button>
+    </div>
+    <label for="e_url">Enlace del sitio o panel</label>
+    <input id="e_url" autocomplete="off" spellcheck="false" placeholder="https://...">
+    <label for="e_notas">Notas</label>
+    <textarea id="e_notas"></textarea>
+    <div class="botonera">
+      <button id="e_cancelar">Cancelar</button>
+      <button id="e_guardar" class="principal" style="margin-top:0">Guardar</button>
+    </div>
+    <div class="botonera">
+      <button id="e_borrar" class="borrar">Borrar esta cuenta</button>
+    </div>
+  </div>
+</div>
+
+<div id="pegar" hidden>
+  <div class="caja">
+    <h2 style="margin:0 0 4px;font-size:16px">Pegar el respaldo</h2>
+    <p class="texto">Pega aquí el texto del archivo de respaldo que sacaste del llavero del computador.</p>
+    <textarea id="pg_texto" placeholder='{"v":1,"salt":"...","ct":"..."}'></textarea>
+    <button id="pg_portapapeles" style="width:100%;margin-top:10px">Pegar lo que tengo copiado</button>
+    <div class="botonera">
+      <button id="pg_cancelar">Cancelar</button>
+      <button id="pg_cargar" class="principal" style="margin-top:0">Cargar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'llavero_nexos_v1';
+  var ITER = 250000;
+  var AUTOLOCK_MS = 10 * 60 * 1000;
+
+  var SUGERENCIAS = [
+    { nombre: 'GitHub', url: 'https://github.com' },
+    { nombre: 'Gmail (correo principal)', url: 'https://mail.google.com' },
+    { nombre: 'Gmail (correo de la empresa)', url: 'https://mail.google.com' },
+    { nombre: 'Cloudflare', url: 'https://dash.cloudflare.com' },
+    { nombre: 'Nexos Estudio - superadmin', url: 'https://nexosestudio.cl' },
+    { nombre: 'Nexos Estudio - panel del negocio', url: 'https://nexosestudio.cl' },
+    { nombre: 'SIPHO - servicios.sipho.cl', url: 'https://servicios.sipho.cl' },
+    { nombre: 'Servidor de la oficina (sipho.click)', url: 'https://sipho.click' },
+    { nombre: 'n8n', url: '' },
+    { nombre: 'Plex', url: '' },
+    { nombre: 'Shopify - Genbeauty', url: 'https://admin.shopify.com' },
+    { nombre: 'Whop', url: 'https://whop.com' },
+    { nombre: 'Supabase', url: 'https://supabase.com/dashboard' },
+    { nombre: 'ElevenLabs', url: 'https://elevenlabs.io' },
+    { nombre: 'Buffer', url: 'https://buffer.com' },
+    { nombre: 'Binance', url: 'https://www.binance.com' }
+  ];
+
+  var boveda = null;
+  var clave = null;
+  var datos = null;
+  var editando = null;
+  var temporizador = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function aviso(msg, tipo) {
+    var n = $('aviso');
+    n.textContent = msg;
+    n.className = 'aviso ' + (tipo || 'ok');
+    n.hidden = false;
+    clearTimeout(n._t);
+    n._t = setTimeout(function () { n.hidden = true; }, 3200);
+  }
+
+  function fallo(msg) {
+    var n = $('fallo');
+    n.textContent = 'Error: ' + msg;
+    n.hidden = false;
+  }
+
+  window.addEventListener('error', function (e) {
+    fallo((e && e.message) || 'algo falló al cargar la app');
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    fallo((e && e.reason && e.reason.message) || 'una operación no terminó');
+  });
+
+  /* ---------- guardado (extensión o archivo suelto) ---------- */
+
+  var usaChrome = (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local);
+
+  function leerBoveda() {
+    return new Promise(function (res) {
+      if (usaChrome) {
+        chrome.storage.local.get(KEY, function (r) { res(r && r[KEY] ? r[KEY] : null); });
+      } else {
+        var raw = null;
+        try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
+        res(raw ? JSON.parse(raw) : null);
+      }
+    });
+  }
+
+  function escribirBoveda(v) {
+    return new Promise(function (res, rej) {
+      try {
+        if (usaChrome) {
+          var o = {}; o[KEY] = v;
+          chrome.storage.local.set(o, function () { res(); });
+        } else {
+          localStorage.setItem(KEY, JSON.stringify(v));
+          res();
+        }
+      } catch (e) { rej(e); }
+    });
+  }
+
+  /* ---------- puente con la extensión ---------- */
+
+  var hayExt = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id);
+  var miUltimo = '';
+  var pendientes = [];
+
+  function alSW(msg) {
+    return new Promise(function (res) {
+      if (!hayExt) { res(null); return; }
+      try {
+        chrome.runtime.sendMessage(msg, function (r) {
+          if (chrome.runtime.lastError) { res(null); return; }
+          res(r || null);
+        });
+      } catch (e) { res(null); }
+    });
+  }
+
+  function mandarClave() {
+    if (!hayExt || !clave) return Promise.resolve();
+    return crypto.subtle.exportKey('raw', clave).then(function (raw) {
+      return alSW({ t: 'desbloquear', k: aB64(raw) });
+    }).catch(function () {});
+  }
+
+  function cargarPendientes() {
+    return alSW({ t: 'pendientes' }).then(function (r) {
+      pendientes = (r && r.lista) || [];
+      pintarPendientes();
+    });
+  }
+
+  function pintarPendientes() {
+    var cont = $('pendientes');
+    cont.textContent = '';
+    cont.hidden = !pendientes.length;
+    if (!pendientes.length) return;
+
+    var t = document.createElement('p');
+    t.className = 'tituloPend';
+    t.textContent = pendientes.length === 1
+      ? 'Hay 1 contraseña esperando para entrar al llavero'
+      : 'Hay ' + pendientes.length + ' contraseñas esperando para entrar al llavero';
+    cont.appendChild(t);
+
+    pendientes.forEach(function (p, idx) {
+      var c = document.createElement('div');
+      c.className = 'tarjeta pend2';
+      var fila = document.createElement('div');
+      fila.className = 'fila';
+      var txt = document.createElement('div');
+      txt.className = 'txt';
+      var h = document.createElement('h3');
+      h.textContent = p.nombre;
+      var sub = document.createElement('p');
+      sub.textContent = p.usuario || 'sin usuario';
+      txt.appendChild(h); txt.appendChild(sub);
+      var acc = document.createElement('div');
+      acc.className = 'acciones';
+      var bG = document.createElement('button');
+      bG.className = 'mini';
+      bG.textContent = 'Guardar';
+      bG.addEventListener('click', function () { guardarPendiente(idx); });
+      var bD = document.createElement('button');
+      bD.className = 'mini';
+      bD.textContent = 'Descartar';
+      bD.addEventListener('click', function () { descartarPendiente(idx); });
+      acc.appendChild(bG); acc.appendChild(bD);
+      fila.appendChild(txt); fila.appendChild(acc);
+      c.appendChild(fila);
+      cont.appendChild(c);
+    });
+  }
+
+  function guardarPendiente(idx) {
+    var p = pendientes[idx];
+    if (!p) return;
+    var r = fusionar(p);
+    if (r === 'repetida') {
+      alSW({ t: 'quitar', id: p.id }).then(cargarPendientes);
+      aviso('Esa ya estaba en el llavero');
+      return;
+    }
+    cifrar().then(function () {
+      return alSW({ t: 'quitar', id: p.id });
+    }).then(function () {
+      return cargarPendientes();
+    }).then(function () {
+      pintar();
+      aviso(r === 'nueva' ? 'Guardada como cuenta nueva' : r === 'actualizada' ? 'Contraseña actualizada' : 'Guardada');
+    }, function (e) { fallo('no se pudo guardar (' + e.message + ')'); });
+  }
+
+  function descartarPendiente(idx) {
+    var p = pendientes[idx];
+    if (!p) return;
+    alSW({ t: 'quitar', id: p.id }).then(cargarPendientes);
+  }
+
+  /* ---------- cifrado ---------- */
+
+  function aB64(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s);
+  }
+
+  function deB64(str) {
+    var s = atob(str), b = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return b;
+  }
+
+  function derivar(pass, salt, iter) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey'])
+      .then(function (base) {
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' },
+          base,
+          { name: 'AES-GCM', length: 256 },
+          true,
+          ['encrypt', 'decrypt']
+        );
+      });
+  }
+
+  function cifrar() {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var txt = new TextEncoder().encode(JSON.stringify(datos));
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, clave, txt).then(function (ct) {
+      boveda.iv = aB64(iv);
+      boveda.ct = aB64(ct);
+      boveda.actualizado = new Date().toISOString();
+      miUltimo = boveda.actualizado;
+      return escribirBoveda(boveda);
+    });
+  }
+
+  function descifrar(v, k) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(v.iv) }, k, deB64(v.ct))
+      .then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); });
+  }
+
+  /* ---------- pantallas ---------- */
+
+  function ver(cual) {
+    $('puerta').hidden = (cual !== 'puerta');
+    $('app').hidden = (cual !== 'app');
+  }
+
+  function reiniciarAutobloqueo() {
+    clearTimeout(temporizador);
+    temporizador = setTimeout(bloquear, AUTOLOCK_MS);
+  }
+
+  function bloquear() {
+    clave = null; datos = null; editando = null;
+    $('maestra').value = '';
+    $('maestra2').value = '';
+    $('maestra').type = 'password';
+    $('maestra2').type = 'password';
+    $('b_ojo').textContent = 'Ver';
+    $('buscar').value = '';
+    $('lista').textContent = '';
+    $('editor').hidden = true;
+    clearTimeout(temporizador);
+    pendientes = [];
+    $('pendientes').hidden = true;
+    alSW({ t: 'bloquear' });
+    arrancarPuerta();
+  }
+
+  function nuevoId() {
+    return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function generarClave(largo) {
+    var abc = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*?-_';
+    var b = crypto.getRandomValues(new Uint8Array(largo || 18)), s = '';
+    for (var i = 0; i < b.length; i++) s += abc[b[i] % abc.length];
+    return s;
+  }
+
+  function copiar(txt, etiqueta) {
+    function viejo() {
+      var t = document.createElement('textarea');
+      t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(t);
+      aviso(etiqueta + ' copiado');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { aviso(etiqueta + ' copiado'); }, viejo);
+    } else { viejo(); }
+  }
+
+  /* ---------- lista ---------- */
+
+  function pintar() {
+    var cont = $('lista');
+    var q = $('buscar').value.trim().toLowerCase();
+    var items = datos.items.slice().sort(function (a, b) {
+      return a.nombre.localeCompare(b.nombre, 'es');
+    });
+    if (q) {
+      items = items.filter(function (it) {
+        return (it.nombre + ' ' + (it.usuario || '') + ' ' + (it.url || '') + ' ' + (it.notas || ''))
+          .toLowerCase().indexOf(q) !== -1;
+      });
+    }
+    $('conteo').textContent = datos.items.length + (datos.items.length === 1 ? ' cuenta' : ' cuentas');
+    cont.textContent = '';
+    if (!items.length) {
+      var vac = document.createElement('p');
+      vac.className = 'vacio';
+      vac.textContent = q ? 'No hay nada con esa búsqueda.' : 'Todavía no hay cuentas. Toca «+ Nueva cuenta».';
+      cont.appendChild(vac);
+      return;
+    }
+    items.forEach(function (it) {
+      var card = document.createElement('div');
+      card.className = 'tarjeta' + (it.password ? '' : ' pendiente');
+
+      var fila = document.createElement('div');
+      fila.className = 'fila';
+
+      var txt = document.createElement('div');
+      txt.className = 'txt';
+      var h = document.createElement('h3');
+      h.textContent = it.nombre;
+      var sub = document.createElement('p');
+      sub.textContent = it.usuario || (it.password ? '' : 'sin contraseña todavía');
+      txt.appendChild(h);
+      txt.appendChild(sub);
+
+      var acc = document.createElement('div');
+      acc.className = 'acciones';
+
+      if (it.password) {
+        var bVer = document.createElement('button');
+        bVer.className = 'mini';
+        bVer.textContent = 'Ver';
+        bVer.addEventListener('click', function () {
+          var abierto = pass.hidden === false;
+          pass.hidden = abierto;
+          bVer.textContent = abierto ? 'Ver' : 'Ocultar';
+        });
+        var bCop = document.createElement('button');
+        bCop.className = 'mini';
+        bCop.textContent = 'Copiar';
+        bCop.addEventListener('click', function () { copiar(it.password, 'Contraseña'); });
+        acc.appendChild(bVer);
+        acc.appendChild(bCop);
+      }
+      var bEd = document.createElement('button');
+      bEd.className = 'mini';
+      bEd.textContent = it.password ? 'Editar' : 'Poner clave';
+      bEd.addEventListener('click', function () { abrirEditor(it); });
+      acc.appendChild(bEd);
+
+      fila.appendChild(txt);
+      fila.appendChild(acc);
+
+      var pass = document.createElement('div');
+      pass.className = 'clave';
+      pass.hidden = true;
+      pass.textContent = it.password || '';
+
+      card.appendChild(fila);
+      card.appendChild(pass);
+      if (it.url) {
+        var a = document.createElement('a');
+        a.className = 'url';
+        a.href = it.url; a.target = '_blank'; a.rel = 'noreferrer';
+        a.textContent = it.url;
+        card.appendChild(a);
+      }
+      if (it.notas) {
+        var n = document.createElement('p');
+        n.className = 'notas';
+        n.textContent = it.notas;
+        card.appendChild(n);
+      }
+      cont.appendChild(card);
+    });
+  }
+
+  /* ---------- editor ---------- */
+
+  function abrirEditor(it) {
+    editando = it || null;
+    $('e_titulo').textContent = it ? 'Editar cuenta' : 'Nueva cuenta';
+    $('e_nombre').value = it ? it.nombre : '';
+    $('e_usuario').value = it ? (it.usuario || '') : '';
+    $('e_pass').value = it ? (it.password || '') : '';
+    $('e_url').value = it ? (it.url || '') : '';
+    $('e_notas').value = it ? (it.notas || '') : '';
+    $('e_borrar').hidden = !it;
+    $('editor').hidden = false;
+    $('e_nombre').focus();
+  }
+
+  function cerrarEditor() {
+    $('editor').hidden = true;
+    editando = null;
+  }
+
+  function guardarEditor() {
+    var nombre = $('e_nombre').value.trim();
+    if (!nombre) { aviso('Ponle un nombre a la cuenta', 'mal'); return; }
+    var obj = editando || { id: nuevoId() };
+    obj.nombre = nombre;
+    obj.usuario = $('e_usuario').value.trim();
+    obj.password = $('e_pass').value;
+    obj.url = $('e_url').value.trim();
+    obj.notas = $('e_notas').value.trim();
+    if (!editando) datos.items.push(obj);
+    cifrar().then(function () {
+      cerrarEditor();
+      pintar();
+      aviso('Guardado');
+    }, function (e) { fallo('no se pudo guardar (' + e.message + ')'); });
+  }
+
+  function borrarEditor() {
+    if (!editando) return;
+    if (!confirm('¿Borrar «' + editando.nombre + '» del llavero?')) return;
+    datos.items = datos.items.filter(function (x) { return x.id !== editando.id; });
+    cifrar().then(function () {
+      cerrarEditor();
+      pintar();
+      aviso('Borrado');
+    }, function (e) { fallo('no se pudo borrar (' + e.message + ')'); });
+  }
+
+  /* ---------- entrar / crear ---------- */
+
+  function crear() {
+    var p1 = $('maestra').value, p2 = $('maestra2').value;
+    if (p1.length < 8) { aviso('La contraseña maestra necesita al menos 8 caracteres', 'mal'); return; }
+    if (p1 !== p2) { aviso('Las dos contraseñas no son iguales', 'mal'); return; }
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    $('b_entrar').disabled = true;
+    derivar(p1, salt, ITER).then(function (k) {
+      clave = k;
+      boveda = { v: 1, salt: aB64(salt), iter: ITER, iv: '', ct: '' };
+      datos = { items: SUGERENCIAS.map(function (s) {
+        return { id: nuevoId(), nombre: s.nombre, usuario: '', password: '', url: s.url || '', notas: '' };
+      }) };
+      return cifrar();
+    }).then(function () {
+      $('b_entrar').disabled = false;
+      ver('app');
+      pintar();
+      reiniciarAutobloqueo();
+      mandarClave();
+      aviso('Llavero creado. Ya puedes ir rellenando las contraseñas.');
+    }, function (e) {
+      $('b_entrar').disabled = false;
+      fallo('no se pudo crear el llavero (' + e.message + ')');
+    });
+  }
+
+  function entrar() {
+    var p = $('maestra').value;
+    if (!p) { aviso('Escribe tu contraseña maestra', 'mal'); return; }
+    $('b_entrar').disabled = true;
+    derivar(p, deB64(boveda.salt), boveda.iter || ITER).then(function (k) {
+      return descifrar(boveda, k).then(function (d) {
+        clave = k; datos = d;
+        if (!datos.items) datos.items = [];
+        $('b_entrar').disabled = false;
+        $('maestra').value = '';
+        ver('app');
+        pintar();
+        reiniciarAutobloqueo();
+        mandarClave().then(cargarPendientes);
+      });
+    }).catch(function () {
+      $('b_entrar').disabled = false;
+      aviso('Contraseña maestra incorrecta', 'mal');
+    });
+  }
+
+  /* ---------- respaldo ---------- */
+
+  function exportar() {
+    var blob = new Blob([JSON.stringify(boveda, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'respaldo-llavero-de-nexos.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    aviso('Respaldo descargado (va cifrado)');
+  }
+
+  function importar(file) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var v = JSON.parse(fr.result);
+        if (!v.salt || !v.ct) throw new Error('el archivo no es un respaldo del llavero');
+        escribirBoveda(v).then(function () {
+          boveda = v;
+          bloquear();
+          arrancarPuerta();
+          aviso('Respaldo cargado. Entra con la contraseña maestra de ese respaldo.');
+        });
+      } catch (e) { fallo(e.message); }
+    };
+    fr.readAsText(file);
+  }
+
+
+  /* ---------- importar contraseñas de Chrome / Safari (CSV) ---------- */
+
+  function leerCSV(txt) {
+    var filas = [], fila = [], cur = '', dentro = false;
+    for (var i = 0; i < txt.length; i++) {
+      var c = txt.charAt(i);
+      if (dentro) {
+        if (c === '"') {
+          if (txt.charAt(i + 1) === '"') { cur += '"'; i++; } else { dentro = false; }
+        } else { cur += c; }
+      } else if (c === '"') { dentro = true; }
+      else if (c === ',') { fila.push(cur); cur = ''; }
+      else if (c === '\n') { fila.push(cur); cur = ''; filas.push(fila); fila = []; }
+      else if (c !== '\r') { cur += c; }
+    }
+    if (cur !== '' || fila.length) { fila.push(cur); filas.push(fila); }
+    return filas.filter(function (f) { return f.join('').trim() !== ''; });
+  }
+
+  function indiceDe(cab, nombres) {
+    for (var i = 0; i < cab.length; i++) {
+      var h = cab[i].trim().toLowerCase().replace(/^\ufeff/, '');
+      if (nombres.indexOf(h) !== -1) return i;
+    }
+    return -1;
+  }
+
+  function dominio(u) {
+    if (!u) return '';
+    try {
+      return new URL(u.indexOf('://') === -1 ? 'https://' + u : u).hostname.replace(/^www\./, '').toLowerCase();
+    } catch (e) { return u.toLowerCase(); }
+  }
+
+  var GENERICOS = ['www', 'admin', 'dash', 'dashboard', 'accounts', 'account', 'login', 'signin',
+    'app', 'apps', 'my', 'secure', 'portal', 'mail', 'id', 'auth', 'panel', 'console', 'manage', 'web', 'cuenta'];
+
+  function marca(u) {
+    var d = dominio(u);
+    if (!d) return '';
+    var p = d.split('.');
+    while (p.length > 2 && GENERICOS.indexOf(p[0]) !== -1) p.shift();
+    var base = p[0];
+    if (GENERICOS.indexOf(base) !== -1 && p.length > 1) base = p[1];
+    return base;
+  }
+
+  function fusionar(reg) {
+    var pass = String(reg.password || '');
+    if (!pass) return 'repetida';
+    var usuario = String(reg.usuario || '').trim();
+    var url = String(reg.url || '').trim();
+    var nombre = String(reg.nombre || '').trim() || dominio(url) || 'Sin nombre';
+    var nota = String(reg.notas || '').trim();
+    var m = marca(url);
+    var nomBajo = nombre.toLowerCase();
+
+    var ya = datos.items.filter(function (it) {
+      return it.password === pass && (it.usuario || '') === usuario;
+    });
+    if (ya.length) return 'repetida';
+
+    if (usuario && m) {
+      var mismo = datos.items.filter(function (it) {
+        return it.password && (it.usuario || '') === usuario && marca(it.url) === m;
+      })[0];
+      if (mismo) { mismo.password = pass; return 'actualizada'; }
+    }
+
+    var hueco = datos.items.filter(function (it) {
+      if (it.password) return false;
+      var mi = marca(it.url);
+      if (m && mi && m === mi) return true;
+      if (m && m.length >= 4 && it.nombre.toLowerCase().indexOf(m) !== -1) return true;
+      return it.nombre.toLowerCase() === nomBajo;
+    })[0];
+
+    if (hueco) {
+      hueco.password = pass;
+      if (!hueco.usuario) hueco.usuario = usuario;
+      if (!hueco.url && url) hueco.url = url;
+      if (nota && !hueco.notas) hueco.notas = nota;
+      return 'completada';
+    }
+
+    datos.items.push({
+      id: nuevoId(), nombre: nombre, usuario: usuario,
+      password: pass, url: url, notas: nota
+    });
+    return 'nueva';
+  }
+
+  function importarCSV(file) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var filas = leerCSV(String(fr.result));
+        if (filas.length < 2) throw new Error('el archivo no trae contraseñas');
+        var cab = filas[0];
+        var iN = indiceDe(cab, ['name', 'nombre', 'title', 'título', 'titulo']);
+        var iU = indiceDe(cab, ['url', 'website', 'sitio', 'web', 'login_uri']);
+        var iUs = indiceDe(cab, ['username', 'usuario', 'user', 'login', 'login_username', 'email', 'correo']);
+        var iP = indiceDe(cab, ['password', 'contraseña', 'contrasena', 'clave', 'login_password']);
+        var iNo = indiceDe(cab, ['note', 'notes', 'nota', 'notas', 'comment']);
+        if (iP === -1) throw new Error('no encontré la columna de contraseñas en ese archivo');
+
+        var cuenta = { nueva: 0, completada: 0, actualizada: 0, repetida: 0 };
+
+        for (var f = 1; f < filas.length; f++) {
+          var r = filas[f];
+          if (!(r[iP] || '').trim()) continue;
+          cuenta[fusionar({
+            nombre: iN > -1 ? r[iN] : '',
+            url: iU > -1 ? r[iU] : '',
+            usuario: iUs > -1 ? r[iUs] : '',
+            password: (r[iP] || '').trim(),
+            notas: iNo > -1 ? r[iNo] : ''
+          })]++;
+        }
+
+        if (!cuenta.nueva && !cuenta.completada && !cuenta.actualizada) {
+          aviso('No había nada nuevo que importar', 'mal'); return;
+        }
+        cifrar().then(function () {
+          pintar();
+          var partes = [];
+          if (cuenta.completada) partes.push(cuenta.completada + ' completadas');
+          if (cuenta.nueva) partes.push(cuenta.nueva + ' nuevas');
+          if (cuenta.actualizada) partes.push(cuenta.actualizada + ' actualizadas');
+          if (cuenta.repetida) partes.push(cuenta.repetida + ' repetidas');
+          aviso(partes.join(', '));
+        }, function (e) { fallo('no se pudo guardar lo importado (' + e.message + ')'); });
+      } catch (e) { fallo(e.message); }
+    };
+    fr.readAsText(file);
+  }
+
+  function cargarTexto(txt) {
+    try {
+      var v = JSON.parse(String(txt).trim());
+      if (!v.salt || !v.ct) throw new Error('eso no es un respaldo del llavero');
+      escribirBoveda(v).then(function () {
+        boveda = v;
+        $('pegar').hidden = true;
+        $('pg_texto').value = '';
+        bloquear();
+        aviso('Respaldo cargado. Entra con la contraseña maestra de ese respaldo.');
+      });
+    } catch (e) { fallo(e.message); }
+  }
+
+  /* ---------- arranque ---------- */
+
+  var esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var instalado = (window.navigator.standalone === true) ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+  function avisoInstalar() {
+    var caja = $('instalar');
+    if (!caja) return;
+    if (instalado || !esIOS) { caja.hidden = true; return; }
+    caja.hidden = false;
+  }
+
+  function arrancarPuerta() {
+    var hay = !!(boveda && boveda.ct);
+    $('p_titulo').textContent = hay ? 'Entra a tu llavero' : 'Crea tu contraseña maestra';
+    $('p_texto').textContent = hay
+      ? 'Escribe tu contraseña maestra para ver todas tus cuentas.'
+      : 'Es la única contraseña que vas a tener que recordar. Si la pierdes, no hay forma de recuperar lo guardado.';
+    $('fila2').hidden = hay;
+    $('b_entrar').textContent = hay ? 'Entrar' : 'Crear llavero';
+    ver('puerta');
+    avisoInstalar();
+    if (!esIOS) $('maestra').focus();
+  }
+
+  function iniciar() {
+    if (!window.crypto || !crypto.subtle) {
+      fallo('este navegador no permite cifrar en esta página. Abre el archivo con Chrome o Safari directamente.');
+      return;
+    }
+
+    $('b_entrar').addEventListener('click', function () {
+      if (boveda && boveda.ct) entrar(); else crear();
+    });
+    $('maestra').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('b_entrar').click(); });
+    $('maestra2').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('b_entrar').click(); });
+    $('b_ojo').addEventListener('click', function () {
+      var t = $('maestra').type === 'password' ? 'text' : 'password';
+      $('maestra').type = t; $('maestra2').type = t;
+      $('b_ojo').textContent = t === 'password' ? 'Ver' : 'Ocultar';
+    });
+
+    $('b_nueva').addEventListener('click', function () { abrirEditor(null); });
+    $('b_bloquear').addEventListener('click', bloquear);
+    $('buscar').addEventListener('input', pintar);
+    $('e_guardar').addEventListener('click', guardarEditor);
+    $('e_cancelar').addEventListener('click', cerrarEditor);
+    $('e_borrar').addEventListener('click', borrarEditor);
+    $('e_generar').addEventListener('click', function () {
+      $('e_pass').value = generarClave(18);
+      $('e_pass').type = 'text';
+      aviso('Contraseña segura generada');
+    });
+    $('e_ojo').addEventListener('click', function () {
+      $('e_pass').type = $('e_pass').type === 'password' ? 'text' : 'password';
+    });
+    $('b_exportar').addEventListener('click', exportar);
+    $('b_csv').addEventListener('click', function () { $('archivocsv').click(); });
+    $('archivocsv').addEventListener('change', function (e) {
+      if (e.target.files && e.target.files[0]) importarCSV(e.target.files[0]);
+      e.target.value = '';
+    });
+    $('b_importar').addEventListener('click', function () { $('archivo').click(); });
+    $('b_pegar').addEventListener('click', function () {
+      $('pegar').hidden = false;
+      $('pg_texto').focus();
+    });
+    $('pg_cancelar').addEventListener('click', function () { $('pegar').hidden = true; });
+    $('pg_cargar').addEventListener('click', function () {
+      var t = $('pg_texto').value.trim();
+      if (!t) { aviso('Pega primero el texto del respaldo', 'mal'); return; }
+      cargarTexto(t);
+    });
+    $('pg_portapapeles').addEventListener('click', function () {
+      if (!navigator.clipboard || !navigator.clipboard.readText) {
+        aviso('Pega el texto a mano con un toque largo', 'mal'); return;
+      }
+      navigator.clipboard.readText().then(function (t) {
+        if (t && t.trim()) cargarTexto(t); else aviso('No hay nada copiado', 'mal');
+      }, function () { aviso('Pega el texto a mano con un toque largo', 'mal'); });
+    });
+    $('archivo').addEventListener('change', function (e) {
+      if (e.target.files && e.target.files[0]) importar(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    ['click', 'keydown'].forEach(function (ev) {
+      document.addEventListener(ev, function () { if (clave) reiniciarAutobloqueo(); });
+    });
+
+    if (usaChrome && chrome.storage.onChanged) {
+      chrome.storage.onChanged.addListener(function (cambios, area) {
+        if (area !== 'local' || !cambios[KEY] || !clave) return;
+        var nueva = cambios[KEY].newValue;
+        if (!nueva || !nueva.ct || nueva.actualizado === miUltimo) return;
+        descifrar(nueva, clave).then(function (d) {
+          boveda = nueva; datos = d; miUltimo = nueva.actualizado;
+          pintar(); cargarPendientes();
+          aviso('Se guardó una contraseña nueva');
+        }, function () {});
+      });
+    }
+
+    leerBoveda().then(function (v) {
+      boveda = v;
+      arrancarPuerta();
+    }, function (e) { fallo('no se pudo leer lo guardado (' + e.message + ')'); });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', iniciar);
+  } else {
+    iniciar();
+  }
+})();
+
+</script>
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {});
+}
+</script>
+</body>
+</html>
