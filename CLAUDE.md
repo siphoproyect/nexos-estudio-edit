@@ -1,0 +1,22 @@
+# Nexos Estudio Edit — guía para Claude
+
+Copia propia del editor Concat (`jub0t/Concat`), en Rust + Slint, más una app Android en `android-native/`. El dueño no programa: háblale en español simple.
+
+**Este repositorio es público.** Nada de claves, datos personales ni información del negocio en código, commits, PR o issues.
+
+## Reglas
+
+- **Nunca envíes nada a `jub0t/Concat`**: ni PR, ni issues, ni comentarios, ni menciones que enlacen allá. Solo se lee.
+- Los cambios de Concat llegan cada día a la rama `sync/upstream` con un PR en este repositorio. No se integran hasta que el dueño diga «agrégalos». No trabajes en esa rama: se sobrescribe.
+- Los paquetes internos siguen llamándose `concat*` a propósito; no los renombres, porque cada sincronización chocaría. El programa sí se llama `nexosestudio`. Los cambios de marca repetidos van en `scripts/nexos/rebrand.py`.
+- Mantén los cambios propios pequeños y en archivos propios cuando se pueda: menos conflictos con Concat.
+- `CONTRIBUTING.md` y `src/README.md` vienen de Concat. Sirven para lo técnico; sus trámites (firma, CLA, Discord) son para contribuir a Concat, no aquí.
+- Subir una etiqueta `v*` compila todas las plataformas y crea un borrador de versión. Solo cuando el dueño lo pida.
+
+## Compilar y probar
+
+- Todo `cargo` se ejecuta desde `src/`, no desde la raíz.
+- Requiere FFmpeg 7+ de desarrollo (`FFMPEG_DIR`), ONNX Runtime y paquetes del sistema. La receta exacta para Linux está en `.github/workflows/ci.yml`, pasos «System libraries» a «ONNX Runtime».
+- **La ventana (`-p concat`) es enorme:** unos 7,5 GB de memoria y 17 minutos por compilación en CI. No la compiles dos veces a la vez ni uses `--all-targets` con ella. En una sesión en la nube, prueba solo los paquetes que tocaste (`cargo test -p concat-doc`) y deja la ventana al CI.
+- Si cambiaste textos de la interfaz: `python3 scripts/locales.py`. Si cambiaste modelos: `python3 scripts/models.py --check`.
+- No se puede ver la ventana desde la nube: di qué revisar en pantalla en vez de afirmar que se ve bien.
