@@ -63,6 +63,7 @@ import cl.nexosestudio.app.export.ExportQuality
 import cl.nexosestudio.app.models.sizeLabel
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import cl.nexosestudio.app.export.ExportState
 import cl.nexosestudio.app.ui.Palette
 
@@ -89,8 +90,12 @@ fun ExportSheet(model: EditorViewModel, onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    ModalBottomSheet(onDismissRequest = { if (state !is ExportState.Running) close() else onDismiss() }) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    ModalBottomSheet(
+        onDismissRequest = { if (state !is ExportState.Running) close() else onDismiss() },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        // Scrolls: a phone on its side is shorter than the choices.
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (val now = state) {
                 ExportState.Idle -> {
                     Text(stringResource(R.string.common_export), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)

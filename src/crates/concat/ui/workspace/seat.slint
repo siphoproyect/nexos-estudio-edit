@@ -133,8 +133,8 @@ export component Seat inherits Rectangle {
             captions-split-changed(index) => { Editor.captions-split-changed(index); }
             captions-begin => { Editor.captions-begin(); }
             captions-cancel => { Editor.captions-cancel(); }
-            captions-import-srt => { Editor.captions-import-srt(); }
-            captions-export-srt => { Editor.captions-export-srt(); }
+            captions-subtitles-in => { Editor.captions-subtitles-in(); }
+            captions-subtitles-out => { Editor.captions-subtitles-out(); }
 
             import-media => { Editor.import-media(); }
             filter-changed(filter) => { Editor.media-filter-changed(filter); }
@@ -200,6 +200,13 @@ export component Seat inherits Rectangle {
             pane-removed => { root.removed(); }
             full: Editor.preview-full;
             full-toggled => { Editor.shortcut("preview-full"); }
+            cropping: Editor.stage-cropping;
+        trim-held <=> Editor.command-held;
+            croppable: Editor.stage-croppable;
+            crop-toggled => { Editor.shortcut("crop"); }
+            crop-shape <=> Editor.stage-crop-shape;
+            crop-shape-changed(index) => { Editor.crop-shape-changed(index); }
+            crop-reset => { Editor.crop-reset(); }
 
             previewing: Editor.library-audition != "";
             preview-ended => { Editor.library-audition-filter(Editor.library-audition); }
@@ -250,6 +257,7 @@ export component Seat inherits Rectangle {
                 Editor.stage-pressed(x, y, additive);
             }
             stage-double-pressed(x, y) => { Editor.stage-double-pressed(x, y); }
+            stage-hit(x, y) => { return Editor.stage-hit(x, y); }
             stage-grip-pressed(id, grip, x, y) => {
                 Editor.blur();
                 Editor.stage-grip-pressed(id, grip, x, y);
@@ -285,6 +293,7 @@ export component Seat inherits Rectangle {
             beats-on-changed(on) => { Editor.beats-on-changed(on); }
             beats-marks-changed(index) => { Editor.beats-marks-changed(index); }
             beats-cut => { Editor.beats-cut(); }
+            beats-arrange => { Editor.beats-arrange(); }
 
             catalogue-effects: Editor.catalogue-effects;
             catalogue-audio: Editor.catalogue-audio;

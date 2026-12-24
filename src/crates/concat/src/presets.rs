@@ -52,6 +52,10 @@ use serde::Deserialize;
 
 use crate::doc_view;
 
+/// The id of the plain title, the Text page's first card. The window gives
+/// it the interface's words and the kept look; see `add_title`.
+pub const PLAIN_TITLE: &str = "default";
+
 /// One look a title can be given.
 pub struct TextPreset {
     /// Stable for ever; "default" is the plain title.
@@ -104,9 +108,9 @@ struct PresetStyle {
     font_size: Option<f64>,
     font_weight: Option<f64>,
     italic: Option<bool>,
-    text_case: Option<PresetCase>,
     underline: Option<bool>,
     strikethrough: Option<bool>,
+    text_case: Option<PresetCase>,
     color: Option<String>,
     align: Option<String>,
     opacity: Option<f64>,
@@ -224,9 +228,11 @@ impl PresetStyle {
                 .unwrap_or(base.font_weight)
                 .clamp(100.0, 900.0),
             italic: self.italic.unwrap_or(false),
-            case: self.text_case.map_or(TextCase::Original, TextCase::from),
+            // Off unless the file says, whatever look the person saved for
+            // new titles: a preset lays over the built-in default.
             underline: self.underline.unwrap_or(false),
             strikethrough: self.strikethrough.unwrap_or(false),
+            case: self.text_case.map_or(TextCase::Original, TextCase::from),
             color: colour(self.color, base.color),
             align: match self.align.as_deref() {
                 Some("left") => TextAlign::Left,

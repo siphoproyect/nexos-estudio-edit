@@ -38,6 +38,8 @@ impl Studio {
             // of the playhead.
             "delete-left" => self.delete_to_playhead(PlayheadSide::Left),
             "delete-right" => self.delete_to_playhead(PlayheadSide::Right),
+            // C: the picture selected is cropped on the monitor, or let go.
+            "crop" => self.toggle_crop(),
             "select-all" => self.select_all(),
             // The phone's way out of the clip tools: nothing selected, the
             // way a press on an empty lane leaves it.
@@ -183,6 +185,9 @@ impl Studio {
                 self.split_at(at, true);
             }
             "freeze" => self.freeze_at_playhead(),
+            // The selection, as the tray's button takes it: a merge is of
+            // two clips or more, never of the one right-clicked alone.
+            "merge" => self.merge(),
             // The clip right-clicked, or the selection when it is one of
             // it, as Delete takes it.
             "delete-left" | "delete-right" => {
@@ -199,7 +204,6 @@ impl Studio {
                 };
                 self.delete_clips_to_playhead(&ids, side);
             }
-            "merge" => self.merge(),
             // On the clip that was right-clicked, which becomes the
             // selection, as Enhance's row makes it.
             "fit" | "fill" => {

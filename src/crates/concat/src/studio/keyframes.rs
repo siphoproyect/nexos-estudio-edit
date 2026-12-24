@@ -46,13 +46,13 @@ impl Studio {
     /// the playhead crosses it. Points are synced row by row, so a point
     /// under the pointer is not dropped when the graph is published again.
     pub(super) fn publish_speed_ramp(&self, app: &App, models: &Models) {
-        let ramp = app.global::<SpeedRamp>();
         let id = self.speed_clip();
         let clip = id.as_deref().and_then(|id| self.clip(id));
         let points = id
             .as_deref()
             .and_then(|id| self.speed_points(id))
             .unwrap_or_default();
+        let ramp = app.global::<SpeedRamp>();
         ramp.set_usable(clip.is_some());
         ramp.set_has_curve(!points.is_empty());
         // No curve shows as smooth: a curve begins smooth.
@@ -1121,13 +1121,15 @@ impl Studio {
     }
 
     pub(super) fn selected(&self) -> SelectedClipData {
-        // Titles share their styling controls; a sound batch exposes volume
-        // alone, using the first unlocked clip as the displayed reference.
-        let mut targets = self.edit_targets();
-        let batch_volume = targets.is_empty();
-        if batch_volume {
-            targets = self.volume_targets();
-        }
+        // The knobs' own targets first; only when there are none, a batch
+        // of sounds of different kinds, whose level alone the panel shows.
+        let own = self.edit_targets();
+        let level_only = own.is_empty();
+        let targets = if level_only {
+            self.volume_targets()
+        } else {
+            own
+        };
         let Some(id) = targets.first() else {
             return SelectedClipData::default();
         };
@@ -1213,7 +1215,7 @@ impl Studio {
         SelectedClipData {
             present: true,
             batch: targets.len() as i32,
-            batch_volume,
+            level_only,
             treatments: ModelRc::new(VecModel::from(self.treatment_states())),
             has_sound: self.clip_has_sound(clip),
             frame_width: self.output_size().0 as i32,
@@ -1315,12 +1317,7 @@ impl Studio {
             strikethrough: look.strikethrough.unwrap_or(text.strikethrough),
             styling_words: words.is_some(),
             words_styled,
-            text_case: match text.case {
-                model::TextCase::Upper => 1,
-                model::TextCase::Lower => 2,
-                model::TextCase::Sentence => 3,
-                model::TextCase::Original | model::TextCase::Unknown(_) => 0,
-            },
+            text_case: inspector::case_number(&text.case),
             fill,
             fill_hex: hex_of(fill).into(),
             align: align_of(&text.align),
@@ -1831,24 +1828,25 @@ impl Studio {
                 .into_iter()
                 .map(|recent| {
                     let project = &recent.info;
+                    let facts = self.cards.get(&project.path);
                     RecentProjectData {
                         path: project.path.as_str().into(),
                         name: project.name.as_str().into(),
-                        frame: format!("{} × {}", project.width, project.height).into(),
+                        size: facts
+                            .and_then(|facts| facts.bytes)
+                            .map(|count| crate::format::bytes(count as f32))
+                            .unwrap_or_default()
+                            .into(),
                         // When it was last worked on, which is what a
                         // person means by recent; when it was last opened
                         // where the file keeps no time.
                         when: when_phrase(recent.edited_at.unwrap_or(project.opened_at)).into(),
-                        length: self
-                            .lengths
-                            .get(&project.path)
-                            .copied()
-                            .flatten()
+                        length: facts
+                            .and_then(|facts| facts.seconds)
                             .filter(|seconds| *seconds > 0.0)
                             .map(running_time)
                             .unwrap_or_default()
                             .into(),
-                        ratio: project.width as f32 / project.height.max(1) as f32,
                         missing: !recent.present,
                         poster: self.posters.get(&project.path).cloned().unwrap_or_default(),
                     }
@@ -2016,6 +2014,7 @@ impl Studio {
                 list.set_on_caption(on_caption);
             }
         }
+        self.publish_transcript(app, models);
         // The captions' look: the caption styles as cards, built-in and
         // installed, the same list the phone offers.
         let styles = concat_host::caption_styles::all(&self.host.dirs);
@@ -2117,7 +2116,7 @@ impl Studio {
     /// missing. Separate from `publish` because it mutates.
     pub fn refresh_art(&mut self) {
         // Called after every callback, the pointer stream included. The
-        // scan over every media item - stats for proxies, JPEGs read back,
+        // scan over every media item - JPEGs read back,
         // decodes queued - runs when the document, the screen or what is
         // pending changed, and is one comparison otherwise. The lanes'
         // cell strips follow the view, which moves on that stream, so
@@ -2127,8 +2126,6 @@ impl Studio {
             self.revision,
             self.on_start,
             self.art_pending.len() + self.posters_pending.len(),
-            // Scrub copies switched on in Settings are seen to at once.
-            self.prefs.scrub_copies(),
         );
         if self.art_stamp == Some(stamp) {
             if !self.on_start {
@@ -2755,6 +2752,8 @@ impl Studio {
                     checked: self.preview_full(),
                 },
                 rule(),
+                // The bin's order, by its sort number: when added, by name,
+                // by type.
                 check("sort-added", &t("studio.sortAdded"), self.media.sort == 0),
                 check("sort-name", &t("studio.sortName"), self.media.sort == 1),
                 check("sort-kind", &t("studio.sortType"), self.media.sort == 2),
