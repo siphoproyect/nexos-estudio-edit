@@ -44,11 +44,17 @@
 mod captions;
 mod clips;
 pub mod consolidation;
+mod cut_out;
+mod excerpt;
 mod heard;
 mod look;
+mod pieces;
 mod place;
 mod project;
 mod speed;
+
+pub use clips::SHORTFALL;
+pub use heard::{plays, shows};
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -65,6 +71,7 @@ use crate::table::TableError;
 use crate::time::{Tick, TickDur, TickLen};
 
 pub use captions::{CaptionEdit, caption_matches};
+pub use pieces::Piece;
 pub use speed::{speed_from_decimal, speed_graph};
 
 /// The shortest a trim, a split or a speed change leaves a clip: a
@@ -678,6 +685,14 @@ pub enum Command {
         /// The cut, on the timeline.
         at: Tick,
     },
+    /// `layPieces`: clips cut into pieces and laid out afresh on their own
+    /// lanes. A clip's first piece keeps its id; sound detached from the
+    /// whole of a clip is cut and laid with it. Refused where a piece would
+    /// land on something else. See [`Piece`].
+    LayPieces {
+        /// The pieces. A clip named in none is left as it is.
+        pieces: Vec<Piece>,
+    },
     /// `duplicateClips`: each clip copied whole and laid after its own
     /// end, or in the first gap from there, the latest first. A copy has
     /// no transition in and no tie. Answers with the earliest's copy.
@@ -744,6 +759,16 @@ pub enum Command {
         items: Vec<ItemId>,
         /// Close up.
         ripple: bool,
+    },
+    /// `cutOut`: stretches of the timeline taken out of clips, and of any
+    /// sound detached from them, and the timeline closed over each. A
+    /// clip's first piece keeps its id. See [`cut_out`].
+    CutOut {
+        /// The clips.
+        items: Vec<ItemId>,
+        /// What goes, from and to, in any order; what no clip named
+        /// covers is left alone.
+        spans: Vec<(Tick, Tick)>,
     },
     /// `updateClip`: some of a clip's settings.
     UpdateClip {
@@ -871,6 +896,23 @@ pub enum Command {
     /// highest in use, in the frame of the one showing, shown in a tab
     /// of its own. Answers with the sequence.
     AddTimeline,
+    /// `excerptTimeline`: a copy of a sequence, or of a stretch of it, as
+    /// a sequence of its own, shown in a tab of its own. Answers with the
+    /// sequence. See [`excerpt`].
+    ExcerptTimeline {
+        /// The sequence copied.
+        sequence: SequenceId,
+        /// From and to; none for the whole of it.
+        span: Option<(Tick, Tick)>,
+        /// What it is called; blank for the name of the one copied.
+        name: String,
+        /// The frame's width and height; none for the one copied's.
+        size: Option<(std::num::NonZeroU32, std::num::NonZeroU32)>,
+        /// Captions to put on the copy, and their look: timed, and heard
+        /// in clips, as on the sequence copied. Those outside the stretch
+        /// are left out.
+        captions: Option<(Vec<Cue>, CaptionLook)>,
+    },
     /// `removeTimeline`: a sequence with its lanes and clips; the tab
     /// showing moves to a neighbour. A project keeps one, and a sequence
     /// placed inside another is not taken out.
@@ -954,9 +996,17 @@ impl Command {
             Command::UpdateMediaPath { .. } => "Relink file",
             Command::SetMediaColorRange { .. } => "Set colour range",
             Command::SetMediaBeats { .. } => "Mark beats",
+            // A batch of one kind of edit is called what each is: several
+            // subtitle files placed at once read "Add captions".
             Command::Batch { commands } => match commands.as_slice() {
-                [one] => return one.label(),
-                _ => "Edit",
+                [first, rest @ ..] => {
+                    let label = first.label();
+                    if rest.iter().all(|other| other.label() == label) {
+                        return label;
+                    }
+                    "Edit"
+                }
+                [] => "Edit",
             },
             Command::AddClip { .. } | Command::AddClipAtFirstFree { .. } => "Add clip",
             Command::AddClipsInSequence { .. } => "Add clips",
@@ -990,6 +1040,7 @@ impl Command {
             Command::MergeClips { .. } => "Merge clips",
             Command::ConsolidateClips { .. } => "Consolidate clips",
             Command::RemoveClips { .. } => "Delete",
+            Command::CutOut { .. } => "Cut out",
             Command::UpdateClip { .. } => "Edit clip",
             Command::StyleTextRange { .. } | Command::ClearTextStyles { .. } => "Style words",
             Command::SetClipSpeed { .. } => "Change speed",
@@ -1016,7 +1067,9 @@ impl Command {
                 flag: LaneFlag::Muted,
                 ..
             } => "Mute lane",
+            Command::LayPieces { .. } => "Lay out in pieces",
             Command::AddTimeline => "New timeline",
+            Command::ExcerptTimeline { .. } => "Copy to a new timeline",
             Command::RemoveTimeline { .. } => "Delete timeline",
             Command::SetTimelineVideo { .. } => "Timeline format",
             Command::SetTimelineBackground { .. } => "Timeline background",
@@ -1370,6 +1423,7 @@ impl Ed<'_> {
             C::MergeClips { items } => self.merge(items),
             C::ConsolidateClips { items, file } => self.consolidate(items, file),
             C::RemoveClips { items, ripple } => self.remove_clips(items, *ripple),
+            C::CutOut { items, spans } => self.cut_out(items, spans),
             C::UpdateClip { item, patch } => self.update_clip(*item, patch),
             C::StyleTextRange {
                 item,
@@ -1418,7 +1472,15 @@ impl Ed<'_> {
             }
             C::RemoveTrack { lane } => self.remove_lane(*lane),
             C::SetTrackFlag { lane, flag, value } => self.set_lane_flag(*lane, *flag, *value),
+            C::LayPieces { pieces } => self.lay_pieces(pieces),
             C::AddTimeline => self.add_timeline(),
+            C::ExcerptTimeline {
+                sequence,
+                span,
+                name,
+                size,
+                captions,
+            } => self.excerpt(*sequence, *span, name, *size, captions.as_ref()),
             C::RemoveTimeline { sequence } => self.remove_timeline(*sequence),
             C::SetTimelineVideo { sequence, frame } => {
                 self.sequence_mut(*sequence, |s| s.frame = frame.clone())

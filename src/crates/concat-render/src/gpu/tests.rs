@@ -1390,11 +1390,12 @@ fn the_pool_budget_follows_what_the_textures_cost() {
     assert_eq!(large, 512 * MB);
     let tiny = pool_budget_for(wgpu::DeviceType::DiscreteGpu, Some(100 * MB));
     assert_eq!(tiny, POOL_FLOOR);
-    // Integrated graphics keep theirs: the card figure is system memory.
-    assert_eq!(
-        pool_budget_for(wgpu::DeviceType::IntegratedGpu, Some(100 * MB)),
-        integrated
-    );
+    // Integrated graphics too, 256 MB at most: #1104's Intel chip in a
+    // 4 GB machine, and one in a machine with memory to spare.
+    let shared = pool_budget_for(wgpu::DeviceType::IntegratedGpu, Some(609 * MB));
+    assert_eq!(shared, 609 * MB / 5);
+    let roomy = pool_budget_for(wgpu::DeviceType::IntegratedGpu, Some(8000 * MB));
+    assert_eq!(roomy, integrated);
 }
 
 /// A device of the process that runs out of memory halves the layer pool
@@ -2553,6 +2554,92 @@ fn no_wait_on_the_device_is_unbounded() {
     );
     assert!(DEVICE_WAIT >= std::time::Duration::from_secs(10));
     assert!(DEVICE_WAIT <= std::time::Duration::from_secs(60));
+}
+
+/// A wait that runs out of its time while another thread takes up the last
+/// of the device's work comes back as a wait that ran out. As published,
+/// wgpu 30 ended the process there: it read how far the device had got, the
+/// other thread emptied the queue, and it took the two for a contradiction.
+/// Every wait here is made in short looks (see `wait_for`), and the monitor,
+/// the cards and an export share a device, so that was one slow frame from
+/// happening at any time (patches/wgpu-core).
+#[test]
+fn a_wait_that_runs_out_beside_another_thread_does_not_end_the_process() {
+    let Some(gpu) = gpu() else { return };
+    let (device, queue) = (gpu.device.clone(), gpu.queue.clone());
+    let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    // Each both waits too short a time and takes up what is done.
+    let others: Vec<_> = (0..4)
+        .map(|_| {
+            let (device, done) = (device.clone(), std::sync::Arc::clone(&done));
+            std::thread::spawn(move || {
+                while !done.load(std::sync::atomic::Ordering::Relaxed) {
+                    let _ = device.poll(wgpu::PollType::Wait {
+                        submission_index: None,
+                        timeout: Some(std::time::Duration::ZERO),
+                    });
+                }
+            })
+        })
+        .collect();
+    let buffer = || {
+        device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: 1 << 12,
+            usage: wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        })
+    };
+    let (from, to) = (buffer(), buffer());
+    let began = std::time::Instant::now();
+    while began.elapsed() < std::time::Duration::from_secs(3) {
+        let mut encoder = device.create_command_encoder(&Default::default());
+        encoder.copy_buffer_to_buffer(&from, 0, &to, 0, 1 << 12);
+        let submission = queue.submit([encoder.finish()]);
+        while let Err(error) = device.poll(wgpu::PollType::Wait {
+            submission_index: Some(submission.clone()),
+            timeout: Some(std::time::Duration::ZERO),
+        }) {
+            assert!(matches!(error, wgpu::PollError::Timeout), "{error}");
+        }
+    }
+    done.store(true, std::sync::atomic::Ordering::Relaxed);
+    for other in others {
+        other.join().expect("polled to the end");
+    }
+}
+
+/// Every wait on the device is made in short looks, by `wait_for`: one
+/// long wait holds the device's lock, which presenting the window's frame
+/// needs, and a card frame that never finished froze the window with it
+/// for thirty seconds at a time (#994).
+#[test]
+fn no_wait_holds_the_device_for_long() {
+    let source = include_str!("../gpu.rs");
+    assert_eq!(
+        source.matches(concat!("PollType::", "Wait {")).count(),
+        1,
+        "the one wait is wait_for's"
+    );
+    assert!(WAIT_SLICE <= std::time::Duration::from_millis(10));
+    assert!(OVERDUE < DEVICE_WAIT);
+}
+
+/// A frame one compositor never finished gives the device up for every
+/// compositor on it: the cards' and an export's are siblings of the
+/// monitor's, and each went on waiting thirty seconds a frame on a card
+/// that had stopped (#994).
+#[test]
+fn a_frame_that_never_finished_gives_up_the_device_for_its_siblings() {
+    let Some(first) = gpu() else { return };
+    let mut second = first.sibling();
+    assert!(!second.hung());
+    first.mark_hung();
+    assert!(first.hung() && second.hung());
+    let plan = plan(16, 16, vec![layer(solid(16, 16, [255, 0, 0, 255]))]);
+    let frame = second.render(&plan);
+    assert!(second.lost(), "the sibling says it is lost");
+    assert_eq!(frame.pixel(8, 8), Some([0, 0, 0, 255]));
 }
 
 /// Compositors that share a device draw at once, each on its own thread,
