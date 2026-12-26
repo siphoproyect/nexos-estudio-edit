@@ -86,6 +86,9 @@
   .botonera{display:flex;gap:8px;margin-top:16px}
   .botonera button{flex:1}
   .borrar{color:#ffb4b4;border-color:#5c2a2e}
+  .cara{width:100%;background:#1e2a3a;border:1px solid #39506d;color:#cfe3ff;margin-bottom:14px;
+    font-size:15px;min-height:48px}
+  .cara:hover{border-color:#7fb4ff}
   #pendientes{margin-bottom:12px}
   .tituloPend{margin:0 0 7px;font-size:12px;font-weight:700;color:var(--oro)}
   .tarjeta.pend2{border:1px solid var(--oro);background:#1e1a0f}
@@ -125,6 +128,7 @@
   <div class="caja">
     <h2 id="p_titulo" style="margin:0;font-size:16px">Entra a tu llavero</h2>
     <p id="p_texto" class="texto"></p>
+    <button id="b_bio" class="cara" hidden>Entrar con Face ID</button>
     <label for="maestra">Contraseña maestra</label>
     <div class="conInput">
       <input id="maestra" type="password" autocomplete="off" spellcheck="false">
@@ -153,6 +157,7 @@
   <p id="conteo" class="conteo"></p>
   <div id="lista"></div>
   <div class="pie">
+    <button id="b_bioact" hidden>Activar Face ID</button>
     <button id="b_csv">Importar las de Chrome</button>
     <button id="b_exportar">Descargar respaldo</button>
   </div>
@@ -630,6 +635,7 @@
     if (p1.length < 8) { aviso('La contraseña maestra necesita al menos 8 caracteres', 'mal'); return; }
     if (p1 !== p2) { aviso('Las dos contraseñas no son iguales', 'mal'); return; }
     var salt = crypto.getRandomValues(new Uint8Array(16));
+    bioBorrar();
     $('b_entrar').disabled = true;
     derivar(p1, salt, ITER).then(function (k) {
       clave = k;
@@ -693,6 +699,7 @@
         if (!v.salt || !v.ct) throw new Error('el archivo no es un respaldo del llavero');
         escribirBoveda(v).then(function () {
           boveda = v;
+          bioBorrar();
           bloquear();
           arrancarPuerta();
           aviso('Respaldo cargado. Entra con la contraseña maestra de ese respaldo.');
@@ -846,12 +853,156 @@
       if (!v.salt || !v.ct) throw new Error('eso no es un respaldo del llavero');
       escribirBoveda(v).then(function () {
         boveda = v;
+        bioBorrar();
         $('pegar').hidden = true;
         $('pg_texto').value = '';
         bloquear();
         aviso('Respaldo cargado. Entra con la contraseña maestra de ese respaldo.');
       });
     } catch (e) { fallo(e.message); }
+  }
+
+  /* ---------- Face ID / huella ---------- */
+
+  var BIO = 'llavero_nexos_bio_v1';
+
+  function bioGuardado() {
+    try { return JSON.parse(localStorage.getItem(BIO) || 'null'); } catch (e) { return null; }
+  }
+  function bioEscribir(o) { try { localStorage.setItem(BIO, JSON.stringify(o)); } catch (e) {} }
+  function bioBorrar() { try { localStorage.removeItem(BIO); } catch (e) {} }
+
+  function bioNombre() {
+    if (esIOS) return 'Face ID';
+    if (/Android/i.test(navigator.userAgent)) return 'tu huella';
+    return 'el desbloqueo del equipo';
+  }
+
+  function bioPosible() {
+    return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create &&
+      (location.protocol === 'https:' || location.hostname === 'localhost'));
+  }
+
+  function secretoPRF(res) {
+    var e = res && res.prf && res.prf.results && res.prf.results.first;
+    return e ? new Uint8Array(e) : null;
+  }
+
+  function envoltorioDe(secreto) {
+    return crypto.subtle.importKey('raw', secreto, 'HKDF', false, ['deriveKey']).then(function (base) {
+      return crypto.subtle.deriveKey(
+        { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0),
+          info: new TextEncoder().encode('llavero-de-nexos') },
+        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    });
+  }
+
+  function bioActivar() {
+    if (!clave) { aviso('Entra primero con tu contraseña maestra', 'mal'); return; }
+    var sal = crypto.getRandomValues(new Uint8Array(32));
+    var credId = '';
+    $('b_bioact').disabled = true;
+
+    navigator.credentials.create({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: 'Llavero de Nexos', id: location.hostname },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'llavero', displayName: 'Llavero de Nexos' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+        timeout: 60000,
+        extensions: { prf: { eval: { first: sal } } }
+      }
+    }).then(function (cred) {
+      credId = aB64(cred.rawId);
+      var s = secretoPRF(cred.getClientExtensionResults ? cred.getClientExtensionResults() : null);
+      if (s) return s;
+      return navigator.credentials.get({
+        publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          allowCredentials: [{ type: 'public-key', id: deB64(credId) }],
+          userVerification: 'required', timeout: 60000,
+          extensions: { prf: { eval: { first: sal } } }
+        }
+      }).then(function (as) { return secretoPRF(as.getClientExtensionResults()); }, function () { return null; });
+    }).then(function (secreto) {
+      return crypto.subtle.exportKey('raw', clave).then(function (bruta) {
+        if (!secreto) {
+          bioEscribir({ v: 1, modo: 'simple', id: credId, k: aB64(bruta) });
+          return 'simple';
+        }
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        return envoltorioDe(secreto).then(function (env) {
+          return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, env, bruta);
+        }).then(function (ct) {
+          bioEscribir({ v: 1, modo: 'prf', id: credId, sal: aB64(sal), iv: aB64(iv), k: aB64(ct) });
+          return 'prf';
+        });
+      });
+    }).then(function (modo) {
+      $('b_bioact').disabled = false;
+      pintarBio();
+      aviso(modo === 'prf'
+        ? 'Listo: ahora entras con ' + bioNombre()
+        : 'Listo: entras con ' + bioNombre() + ' (modo compatible)');
+    }, function (e) {
+      $('b_bioact').disabled = false;
+      if (e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) { aviso('Cancelado', 'mal'); return; }
+      fallo('no se pudo activar ' + bioNombre() + ' (' + ((e && e.message) || 'sin detalle') + ')');
+    });
+  }
+
+  function bioEntrar() {
+    var g = bioGuardado();
+    if (!g) return;
+    $('b_bio').disabled = true;
+    navigator.credentials.get({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        allowCredentials: [{ type: 'public-key', id: deB64(g.id) }],
+        userVerification: 'required', timeout: 60000,
+        extensions: g.modo === 'prf' ? { prf: { eval: { first: deB64(g.sal) } } } : {}
+      }
+    }).then(function (as) {
+      if (g.modo !== 'prf') return deB64(g.k);
+      var s = secretoPRF(as.getClientExtensionResults());
+      if (!s) throw new Error('el equipo no entregó la llave');
+      return envoltorioDe(s).then(function (env) {
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(g.iv) }, env, deB64(g.k));
+      }).then(function (b) { return new Uint8Array(b); });
+    }).then(function (bruta) {
+      return crypto.subtle.importKey('raw', bruta, 'AES-GCM', true, ['encrypt', 'decrypt']);
+    }).then(function (k) {
+      return descifrar(boveda, k).then(function (d) {
+        clave = k; datos = d;
+        if (!datos.items) datos.items = [];
+        $('b_bio').disabled = false;
+        ver('app');
+        pintar();
+        reiniciarAutobloqueo();
+        mandarClave().then(cargarPendientes);
+      });
+    }).catch(function (e) {
+      $('b_bio').disabled = false;
+      if (e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) { aviso('Cancelado', 'mal'); return; }
+      aviso('No se pudo entrar con ' + bioNombre() + '. Usa tu contraseña maestra.', 'mal');
+    });
+  }
+
+  function pintarBio() {
+    var g = bioGuardado();
+    var puedo = bioPosible();
+    var bPuerta = $('b_bio');
+    bPuerta.hidden = !(g && puedo && boveda && boveda.ct);
+    bPuerta.textContent = 'Entrar con ' + bioNombre();
+    var bApp = $('b_bioact');
+    bApp.hidden = !puedo;
+    bApp.textContent = g ? 'Quitar ' + bioNombre() : 'Activar ' + bioNombre();
+  }
+
+  function bioAlternar() {
+    if (bioGuardado()) { bioBorrar(); pintarBio(); aviso('Listo: vuelves a entrar con la contraseña maestra'); return; }
+    bioActivar();
   }
 
   /* ---------- arranque ---------- */
@@ -877,6 +1028,7 @@
     $('fila2').hidden = hay;
     $('b_entrar').textContent = hay ? 'Entrar' : 'Crear llavero';
     ver('puerta');
+    pintarBio();
     avisoInstalar();
     if (!esIOS) $('maestra').focus();
   }
@@ -913,6 +1065,8 @@
       $('e_pass').type = $('e_pass').type === 'password' ? 'text' : 'password';
     });
     $('b_exportar').addEventListener('click', exportar);
+    $('b_bio').addEventListener('click', bioEntrar);
+    $('b_bioact').addEventListener('click', bioAlternar);
     $('b_csv').addEventListener('click', function () { $('archivocsv').click(); });
     $('archivocsv').addEventListener('change', function (e) {
       if (e.target.files && e.target.files[0]) importarCSV(e.target.files[0]);
