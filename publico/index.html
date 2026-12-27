@@ -72,6 +72,7 @@
   .centro{text-align:center}
   .codigo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(17px,5.6vw,22px);font-weight:700;color:var(--oro2);text-align:center;letter-spacing:.05em;
     background:rgba(0,0,0,.35);border:1px solid rgba(240,180,41,.35);border-radius:14px;padding:14px 8px;margin:10px 0;white-space:nowrap}
+  .nota a{color:var(--oro2)}
   .nota.bien{color:#c9f5e2;background:rgba(68,224,164,.08);border-color:rgba(68,224,164,.3);overflow-wrap:anywhere}
   a.enlace{display:flex;align-items:center;justify-content:center;text-decoration:none}
   .equipo{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--linea)}
@@ -113,7 +114,7 @@
       <button class="enlace" data-ir="crear" style="margin-top:8px">Tengo un código: crear mi cuenta</button>
       <button class="enlace" data-ir="comprar" data-tienda hidden>Todavía no lo tengo: comprar</button>
       <button class="enlace tenue" id="b_olvide">Olvidé mi contraseña</button>
-      <p id="t_olvide" class="nota" hidden>Escríbenos y te mandamos un código nuevo para crear otra contraseña. Las llaves que guardaste con la contraseña anterior no se pueden abrir sin ella: ni nosotros podemos verlas.</p>
+      <p id="t_olvide" class="nota" hidden>Escríbenos a <a href="mailto:contacto@nexosestudio.cl">contacto@nexosestudio.cl</a> y te mandamos un código nuevo para crear otra contraseña. Las llaves que guardaste con la contraseña anterior no se pueden abrir sin ella: ni nosotros podemos verlas.</p>
     </section>
 
     <section id="v_comprar" class="caja oro" hidden>
@@ -128,7 +129,7 @@
       </form>
       <p class="texto centro" style="margin-top:14px">Pagas en Whop. Apenas se confirma el pago, creas tu contraseña y entras.</p>
       <button class="enlace" data-ir="entrar">Ya tengo cuenta: entrar</button>
-      <p class="legal"><a href="https://nexosestudio.cl/#terminos" target="_blank" rel="noopener">Términos</a><a href="https://nexosestudio.cl/#reembolsos" target="_blank" rel="noopener">Reembolsos</a><a href="https://nexosestudio.cl/#privacidad" target="_blank" rel="noopener">Privacidad</a></p>
+      <p class="legal"><a href="https://nexosestudio.cl/#terminos" target="_blank" rel="noopener">Términos</a><a href="https://nexosestudio.cl/#reembolsos" target="_blank" rel="noopener">Reembolsos</a><a href="https://nexosestudio.cl/#privacidad" target="_blank" rel="noopener">Privacidad</a><a href="mailto:contacto@nexosestudio.cl">Ayuda</a></p>
     </section>
 
     <section id="v_pago" class="caja centro" hidden>
@@ -377,7 +378,7 @@
       }
       if (yo !== turno) return;
       if (r && r.estado === 'lista') return pagoListo(r);
-      if (r && r.estado === 'devuelta') { await borra('compra'); return puerta('entrar', 'Ese pago fue devuelto. Si fue un error, escríbenos.'); }
+      if (r && r.estado === 'devuelta') { await borra('compra'); return puerta('entrar', 'Ese pago fue devuelto. Si fue un error, escríbenos a contacto@nexosestudio.cl.'); }
       const s = Date.now() - t0;
       if (s > 40000) {
         $('g_titulo').textContent = 'Todavía no nos llega tu pago';

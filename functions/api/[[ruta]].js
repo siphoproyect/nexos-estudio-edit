@@ -116,7 +116,7 @@ async function cupo(DB, c, equipo, reemplaza) {
   await DB.prepare('UPDATE cuentas SET rebotes = rebotes + 1, ultimo_rebote = ?2 WHERE id = ?1').bind(c.id, Date.now()).run();
   throw new Falla('equipos', puede
     ? 'Tu cuenta ya está en ' + c.max_equipos + ' equipos, que es el máximo.'
-    : 'Tu cuenta ya está en ' + c.max_equipos + ' equipos y ya cambiaste uno este mes. Escríbenos y te ayudamos.', 409, { equipos: lista, puede });
+    : 'Tu cuenta ya está en ' + c.max_equipos + ' equipos y ya cambiaste uno este mes. Escríbenos a contacto@nexosestudio.cl y te ayudamos.', 409, { equipos: lista, puede });
 }
 async function inscribe(DB, c, q) {
   const ficha = b64(azar(32)), h = await sha(ficha), t = Date.now();
@@ -239,7 +239,8 @@ async function avisa(DB, idCompra) {
   try {
     const r = await fetch(a.url, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'content-type': 'application/json', 'x-llavero': a.token },
       body: JSON.stringify({ tipo: c.estado, correo: c.correo, codigo: c.tiene_clave ? null : verCodigo(c.codigo), enPausa: c.cuenta_estado === 'pausada', monto: c.monto, moneda: c.moneda, pago: c.pago, segundos: c.listo && c.cobrado ? Math.max(0, Math.round((c.listo - c.cobrado) / 1000)) : null, sitio: a.sitio }) });
-    if (r.ok) await DB.prepare('UPDATE compras SET avisado = ?2 WHERE id = ?1').bind(c.id, Date.now()).run();
+    const o = await r.json().catch(() => ({}));   // n8n contesta 200 aunque no corra el flujo: solo vale si dice que salió
+    if (r.ok && o.enviado === true) await DB.prepare('UPDATE compras SET avisado = ?2 WHERE id = ?1').bind(c.id, Date.now()).run();
   } catch (e) { console.error('aviso', e && e.message); }
 }
 async function reintentaAvisos(DB) {
@@ -282,7 +283,7 @@ const publico = {
       DB.prepare("DELETE FROM compras WHERE estado = 'esperando' AND creado < ?1").bind(t - 30 * DIA)]);
     const u = await DB.prepare('SELECT estado, motivo FROM cuentas WHERE correo = ?1').bind(correo).first();
     if (u && u.estado !== 'pausada') throw new Falla('ya', 'Ese correo ya tiene acceso. Entra con tu contraseña o usa el código que te mandamos.', 409);
-    if (u && u.motivo !== 'devolucion') throw new Falla('pausada', 'Tu acceso está en pausa. Escríbenos y lo vemos.', 403);
+    if (u && u.motivo !== 'devolucion') throw new Falla('pausada', 'Tu acceso está en pausa. Escríbenos a contacto@nexosestudio.cl y lo vemos.', 403);
     const c = { id: id(), ficha: b64(azar(24)).replace(/[+/=]/g, 'x') };
     let o;
     try {
@@ -314,7 +315,7 @@ const publico = {
     }
     if (c.estado === 'pagada' || c.estado === 'repetida') {
       const u = await DB.prepare('SELECT correo, codigo, estado, clave_hash IS NOT NULL AS tiene FROM cuentas WHERE id = ?1').bind(c.cuenta).first();
-      if (u && u.estado === 'pausada') throw new Falla('pausada', 'Tu pago llegó, pero tu acceso está en pausa. Escríbenos y lo vemos.', 403);
+      if (u && u.estado === 'pausada') throw new Falla('pausada', 'Tu pago llegó, pero tu acceso está en pausa. Escríbenos a contacto@nexosestudio.cl y lo vemos.', 403);
       return { ok: true, estado: 'lista', correo: u.correo, creada: !!u.tiene, codigo: u.tiene ? null : verCodigo(u.codigo) };
     }
     return { ok: true, estado: c.estado === 'devuelta' ? 'devuelta' : 'esperando', correo: c.correo, url: c.url };
@@ -337,7 +338,7 @@ const publico = {
       await anota(DB, correo, ip);
       throw new Falla('codigo', 'Ese correo y ese código no calzan. Usa el mismo correo con el que compraste.', 403);
     }
-    if (c.estado === 'pausada') throw new Falla('pausada', 'Tu acceso está en pausa. Escríbenos y lo vemos.', 403);
+    if (c.estado === 'pausada') throw new Falla('pausada', 'Tu acceso está en pausa. Escríbenos a contacto@nexosestudio.cl y lo vemos.', 403);
     const q = await cupo(DB, c, b.equipo, b.reemplaza);
     const sal = b64(azar(16));
     const r = await DB.prepare("UPDATE cuentas SET clave_sal = ?2, clave_hash = ?3, codigo = NULL, estado = 'activa', activado = COALESCE(activado, ?4) WHERE id = ?1 AND codigo = ?5")
@@ -354,7 +355,7 @@ const publico = {
       await anota(DB, correo, ip);
       throw new Falla('entrar', 'El correo o la contraseña no son correctos.', 403);
     }
-    if (c.estado !== 'activa') throw new Falla('pausada', 'Tu acceso está en pausa. Escríbenos y lo vemos.', 403);
+    if (c.estado !== 'activa') throw new Falla('pausada', 'Tu acceso está en pausa. Escríbenos a contacto@nexosestudio.cl y lo vemos.', 403);
     return inscribe(DB, c, await cupo(DB, c, b.equipo, b.reemplaza));
   },
   async latido(DB, b) {
@@ -373,7 +374,7 @@ const publico = {
     const y = await quien(DB, b);
     if (b.id !== y.equipo) {
       const u = await DB.prepare("SELECT MAX(quitado) AS q FROM equipos WHERE cuenta = ?1 AND quitado_por = 'cliente'").bind(y.id).first();
-      if (y.rol !== 'dueno' && u && u.q && Date.now() - u.q < CAMBIO_CADA) throw new Falla('cambio', 'Solo se puede quitar un equipo al mes. Escríbenos y te ayudamos.', 403);
+      if (y.rol !== 'dueno' && u && u.q && Date.now() - u.q < CAMBIO_CADA) throw new Falla('cambio', 'Solo se puede quitar un equipo al mes. Escríbenos a contacto@nexosestudio.cl y te ayudamos.', 403);
     }
     await DB.prepare('UPDATE equipos SET quitado = ?3, quitado_por = ?4 WHERE id = ?1 AND cuenta = ?2 AND quitado IS NULL')
       .bind(String(b.id), y.id, Date.now(), b.id === y.equipo ? 'salida' : 'cliente').run();
