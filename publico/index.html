@@ -127,7 +127,7 @@
         <p id="t_error" class="error" role="alert" hidden></p>
         <button class="principal" id="t_boton">Ir a pagar</button>
       </form>
-      <p class="texto centro" style="margin-top:14px">Pagas en Whop. Apenas se confirma el pago, creas tu contraseña y entras.</p>
+      <p class="texto centro" style="margin-top:14px">Pagas con débito, crédito o prepago en Webpay, por medio de Flow. Apenas se confirma, creas tu contraseña y entras.</p>
       <button class="enlace" data-ir="entrar">Ya tengo cuenta: entrar</button>
       <p class="legal"><a href="https://nexosestudio.cl/#terminos" target="_blank" rel="noopener">Términos</a><a href="https://nexosestudio.cl/#reembolsos" target="_blank" rel="noopener">Reembolsos</a><a href="https://nexosestudio.cl/#privacidad" target="_blank" rel="noopener">Privacidad</a><a href="mailto:contacto@nexosestudio.cl">Ayuda</a></p>
     </section>
@@ -356,7 +356,7 @@
   }
   /* ---------- comprar ---------- */
   let tienda = null, pagado = null, turno = 0;
-  const plata = (p) => p.moneda === 'clp' ? '$' + Number(p.monto).toLocaleString('es-CL') + ' CLP' : 'US$' + (Number.isInteger(+p.monto) ? p.monto : (+p.monto).toFixed(2).replace('.', ','));
+  const plata = (p) => '$' + String(Math.round(p.monto)).replace(/\B(?=(\d{3})+$)/g, '.');
   const espera = (ms) => new Promise((k) => setTimeout(k, ms));
   async function verTienda() {
     if (!tienda) { try { const r = await pide('tienda', {}); tienda = r.abierta ? r : null; } catch (e) { tienda = null; } }
@@ -378,7 +378,7 @@
       }
       if (yo !== turno) return;
       if (r && r.estado === 'lista') return pagoListo(r);
-      if (r && r.estado === 'devuelta') { await borra('compra'); return puerta('entrar', 'Ese pago fue devuelto. Si fue un error, escríbenos a contacto@nexosestudio.cl.'); }
+      if (r && r.estado === 'rechazada') { await borra('compra'); await verTienda(); $('t_correo').value = r.correo || ''; puerta(tienda ? 'comprar' : 'entrar'); if (tienda) error('t_error', 'El pago no se aprobó. Puedes intentarlo otra vez.'); return; }
       const s = Date.now() - t0;
       if (s > 40000) {
         $('g_titulo').textContent = 'Todavía no nos llega tu pago';
@@ -401,7 +401,7 @@
     turno++; pintaPagado();
     const hayLlaves = !!localStorage.getItem(BOVEDA);
     $('e_texto').textContent = msj || (hayLlaves ? 'Tus llaves siguen guardadas en este equipo. Entra con el correo y la contraseña de tu cuenta.' : 'Con el correo y la contraseña de tu cuenta.');
-    if (vista === 'comprar') { ve('comprar'); if (!esIOS) $('t_correo').focus(); return; }
+    if (vista === 'comprar') { error('t_error', ''); ve('comprar'); if (!esIOS) $('t_correo').focus(); return; }
     if (esIOS && !instalada && !sinInstalar) {
       $('i_titulo').textContent = pagado && pagado.pago ? 'Pago confirmado. Ahora instálalo' : 'Primero agrégalo a tu pantalla de inicio';
       $('i_texto').textContent = 'Lo que guardes en el navegador no pasa a la app instalada. Por eso, instálala antes de crear tu cuenta:';
@@ -531,7 +531,7 @@
     /* empezó a pagar y cerró la página: si el pago entró, sigue donde iba */
     const cp = await lee('compra');
     if (cp && Date.now() - cp.desde < 3 * 86400000) {
-      try { const r = await pide('compra', { id: cp.id, ficha: cp.ficha }); if (r.estado === 'lista') return pagoListo(r); if (r.estado === 'devuelta') await borra('compra'); }
+      try { const r = await pide('compra', { id: cp.id, ficha: cp.ficha }); if (r.estado === 'lista') return pagoListo(r); if (r.estado === 'rechazada') await borra('compra'); }
       catch (e) { if (e.tipo === 'compra') await borra('compra'); }
     }
     puerta(vista, msj);
