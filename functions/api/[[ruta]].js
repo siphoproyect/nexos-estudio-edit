@@ -423,6 +423,12 @@ async function resumen24(DB, env) {
 const pruebaFlow = (env, f) => flow(env, f, 'GET', '/payment/getPayments', { date: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' }), start: 0, limit: 1 });
 
 /* La app instalada en iPhone no comparte memoria con Safari: el icono se abre ya con el código puesto. */
+// La lee nexosestudio.cl (en-nexos.js) para saber si ya se puede comprar y a qué precio: es información pública.
+async function tiendaPublica(DB) {
+  const r = json(await publico.tienda(DB));
+  r.headers.set('access-control-allow-origin', '*'); r.headers.set('cache-control', 'public, max-age=60');
+  return r;
+}
 function manifiesto(url) {
   const c = limpiaCodigo(url.searchParams.get('c')).slice(0, 12);
   return new Response(JSON.stringify({ id: '/', name: 'Llavero de Nexos', short_name: 'Llavero', description: 'Tus contraseñas cifradas con una sola contraseña maestra.',
@@ -459,6 +465,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const url = new URL(request.url), esAdmin = !!env.ADMIN_HOST && url.host === env.ADMIN_HOST;
     if (esAdmin) return await administra(request, env, r, luego);
     if (request.method === 'GET' && r.length === 1 && r[0] === 'manifiesto') return manifiesto(url);
+    if (request.method === 'GET' && r.length === 1 && r[0] === 'tienda') return tiendaPublica(DB);
     if (r.length === 1 && r[0] === 'vuelta' && (request.method === 'GET' || request.method === 'POST')) {   // Flow devuelve al cliente con un POST: se pasa a la página
       const c = url.searchParams.get('c') || '';
       return new Response(null, { status: 303, headers: { location: /^\w{16}\.\w{32}$/.test(c) ? '/?compra=' + c : '/', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
