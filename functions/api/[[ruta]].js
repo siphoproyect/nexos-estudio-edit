@@ -158,7 +158,7 @@ async function flow(env, f, metodo, ruta, datos, tope = 12000) {
   const o = await r.json().catch(() => null);
   if (r.ok && o) return o;
   const m = o && o.message ? String(o.message).slice(0, 180) : '';
-  throw new Falla('flow', /api ?key/i.test(m) ? 'Flow no reconoce esa API Key. Cópiala completa y pégala de nuevo.' : /signature|firma|parameter s\b|\bs param/i.test(m) ? 'La Secret Key no corresponde a esa API Key. Cópiala completa y pégala de nuevo.'
+  throw new Falla('flow', /signature|firma|parameter s\b|\bs param/i.test(m) ? 'La Secret Key no corresponde a esa API Key. Cópiala completa y pégala de nuevo.' : r.status === 401 || /credential|api ?key/i.test(m) ? 'Flow no reconoce esas llaves. Cópialas completas y pégalas de nuevo.'
     : 'Flow no aceptó la operación' + (m ? ' (' + m + ')' : '') + '.', 502, { codigo: r.status });
 }
 // Flow da la hora de Chile sin decir la zona.
