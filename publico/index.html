@@ -300,16 +300,13 @@
     p.push('Toca <b>Agregar</b> y entra desde el icono nuevo.');
     return p;
   }
-  let invitacion = null, sinInstalar = false;
+  let invitacion = null, sinInstalar = false, conCodigo = false;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitacion = e; pintaInstalar(); });
   window.addEventListener('appinstalled', () => { invitacion = null; $('v_instalar') && ($('v_instalar').hidden = true); });
   function pintaInstalar() {
-    if (!$('v_instalar') || instalada || (!$('v_entrar').hidden === false && $('v_crear').hidden && !invitacion)) return;
-    if (invitacion && !$('v_abriendo').hidden) return;
-    if (invitacion && (!$('v_entrar').hidden || !$('v_crear').hidden)) {
-      $('i_titulo').textContent = 'Instálalo como una app'; $('i_texto').textContent = 'Queda con su icono y funciona sin internet.';
-      $('i_pasos').hidden = true; $('i_boton').hidden = false; $('v_instalar').hidden = false;
-    }
+    if (!$('v_instalar') || instalada || !invitacion || ($('v_entrar').hidden && $('v_crear').hidden)) return;
+    $('i_titulo').textContent = 'Instálalo como una app'; $('i_texto').textContent = 'Queda con su icono y funciona sin internet.';
+    $('i_pasos').hidden = true; $('i_boton').hidden = false; $('v_instalar').hidden = false;
   }
   function puerta(vista, msj) {
     const hayLlaves = !!localStorage.getItem(BOVEDA);
@@ -394,7 +391,7 @@
   }));
   document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { const v = b.dataset.ir; if (v === 'crear' && !$('c_correo').value) $('c_correo').value = $('e_correo').value; puerta(v); }));
   $('b_olvide').addEventListener('click', () => { $('t_olvide').hidden = !$('t_olvide').hidden; });
-  $('i_igual').addEventListener('click', () => { sinInstalar = true; puerta('entrar'); });
+  $('i_igual').addEventListener('click', () => { sinInstalar = true; puerta(conCodigo ? 'crear' : 'entrar'); });
   $('i_boton').addEventListener('click', async () => { if (!invitacion) return; const e = invitacion; invitacion = null; $('v_instalar').hidden = true; e.prompt(); });
   $('a_boton').addEventListener('click', () => location.reload());
 
@@ -410,6 +407,15 @@
     }
     const vista = sessionStorage.getItem('llavero_vista') === 'crear' ? 'crear' : 'entrar'; sessionStorage.removeItem('llavero_vista');
     if (vista === 'crear') sinInstalar = true;
+    /* enlace con el código ya puesto: #c=CODIGO&e=correo (lo que va después de # no viaja al servidor) */
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('c')) {
+      acomoda(h.get('c')); if (h.get('e')) $('c_correo').value = h.get('e').trim().toLowerCase();
+      if (!esIOS || instalada) history.replaceState(null, '', location.pathname);
+      conCodigo = true; puerta('crear', msj);
+      if (!esIOS) ($('c_correo').value ? $('c_clave') : $('c_correo')).focus();
+      return;
+    }
     puerta(vista, msj);
   })();
 })();
