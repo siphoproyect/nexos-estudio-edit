@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Llavero de Nexos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Llavero">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style data-puerta>
+  :root{--fondo:#0b0f14;--vidrio:rgba(255,255,255,.045);--vidrio2:rgba(255,255,255,.075);--linea:rgba(255,255,255,.09);
+    --linea2:rgba(255,255,255,.16);--texto:#eef2f7;--suave:#94a3b8;--oro:#f0b429;--oro2:#ffd98a;--mal:#ff9c9c;--ok:#44e0a4;--r:18px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{background:var(--fondo);color:var(--texto);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;line-height:1.5;letter-spacing:-.01em;min-height:100dvh;-webkit-tap-highlight-color:transparent;position:relative;overflow-x:hidden}
+  body::before,body::after{content:"";position:fixed;z-index:0;pointer-events:none;border-radius:50%}
+  body::before{width:min(130vw,760px);height:min(130vw,760px);top:-34%;left:-34%;filter:blur(50px);
+    background:radial-gradient(circle,rgba(240,180,41,.40) 0%,rgba(240,160,30,.16) 38%,transparent 70%)}
+  body::after{width:min(135vw,800px);height:min(135vw,800px);bottom:-38%;right:-36%;filter:blur(55px);
+    background:radial-gradient(circle,rgba(96,132,255,.32) 0%,rgba(96,132,255,.11) 42%,transparent 72%)}
+  .envoltura{position:relative;z-index:1;width:100%;max-width:460px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;
+    padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+  .marca{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+  .llave{width:38px;height:38px;border-radius:12px;flex:none;background:linear-gradient(145deg,#ffd166,#e09a0a);display:flex;align-items:center;
+    justify-content:center;font-size:19px;box-shadow:0 6px 22px rgba(240,180,41,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+  h1{font-size:17px;font-weight:650;letter-spacing:-.02em}
+  h1 span{background:linear-gradient(100deg,var(--oro),var(--oro2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  main{margin:auto 0;display:flex;flex-direction:column;gap:14px}
+  .caja{background:var(--vidrio);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);border:1px solid var(--linea);
+    border-radius:var(--r);padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+  .caja.oro{background:linear-gradient(145deg,rgba(240,180,41,.14),rgba(240,180,41,.05));border-color:rgba(240,180,41,.4)}
+  h2{font-size:18px;font-weight:650;letter-spacing:-.02em}
+  p.texto{color:var(--suave);font-size:13.5px;margin-top:6px}
+  .oro p.texto{color:#d9cfb8}
+  label{display:block;font-size:11.5px;color:var(--suave);margin:15px 0 6px;font-weight:600;text-transform:uppercase;letter-spacing:.07em}
+  input{width:100%;background:rgba(0,0,0,.28);border:1px solid var(--linea);color:var(--texto);border-radius:13px;padding:13px 14px;font-size:16px;font-family:inherit}
+  input::placeholder{color:#64748b}
+  input:focus{outline:none;border-color:rgba(240,180,41,.65);box-shadow:0 0 0 4px rgba(240,180,41,.12)}
+  #c_codigo{letter-spacing:.09em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+  #c_codigo::placeholder{letter-spacing:.09em}
+  .conInput{display:flex;gap:8px}
+  button{background:var(--vidrio2);border:1px solid var(--linea);color:var(--texto);border-radius:13px;padding:12px 15px;font-size:14px;font-weight:600;
+    font-family:inherit;cursor:pointer;min-height:46px}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.55;cursor:default}
+  button:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+  .principal{background:linear-gradient(145deg,#ffd166,#e8a50f);border:none;color:#1a1205;width:100%;padding:15px;font-size:16px;font-weight:700;margin-top:20px;
+    box-shadow:0 10px 26px rgba(240,180,41,.3)}
+  .mini{padding:9px 13px;font-size:13px;min-height:46px;border-radius:13px;flex:none}
+  .enlace{background:none;border:none;color:var(--oro2);font-size:14px;font-weight:600;min-height:44px;padding:8px 12px;width:100%}
+  .enlace.tenue{color:var(--suave);font-weight:500;font-size:13px}
+  .error{color:var(--mal);font-size:13.5px;margin-top:14px;font-weight:550}
+  .nota{font-size:13px;color:#d9cfb8;background:rgba(240,180,41,.09);border:1px solid rgba(240,180,41,.24);border-radius:12px;padding:11px 13px;margin-top:16px}
+  ol{list-style:none;margin-top:12px;display:flex;flex-direction:column;gap:10px}
+  ol li{display:flex;gap:11px;align-items:flex-start;font-size:14px}
+  ol li>i{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;background:rgba(240,180,41,.2);color:var(--oro2);font-size:12.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;margin-top:-1px}
+  ol li b{color:var(--oro2);font-weight:650}
+  ol svg{width:18px;height:18px;vertical-align:-4px;fill:none;stroke:var(--oro2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .equipo{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--linea)}
+  .equipo div{flex:1;min-width:0}
+  .equipo strong{display:block;font-size:14px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .equipo small{color:var(--suave);font-size:12.5px}
+  .giro{width:44px;height:44px;border-radius:50%;border:3px solid rgba(240,180,41,.2);border-top-color:var(--oro);animation:g .8s linear infinite;margin:0 auto}
+  @keyframes g{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.giro{animation-duration:3s}}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="envoltura" data-puerta>
+  <div class="marca"><div class="llave">&#128273;</div><h1>Llavero de <span>Nexos</span></h1></div>
+  <main>
+    <section id="v_abriendo"><div class="giro" role="status" aria-label="Abriendo"></div></section>
+
+    <section id="v_instalar" class="caja oro" hidden>
+      <h2 id="i_titulo">Primero agrégalo a tu pantalla de inicio</h2>
+      <p class="texto" id="i_texto"></p>
+      <ol id="i_pasos"></ol>
+      <button id="i_boton" class="principal" hidden>Instalar en este equipo</button>
+    </section>
+    <button id="i_igual" class="enlace tenue" hidden>Usarlo aquí sin instalarlo</button>
+
+    <section id="v_entrar" class="caja" hidden>
+      <h2>Entra a tu llavero</h2>
+      <p class="texto" id="e_texto">Con el correo y la contraseña de tu cuenta.</p>
+      <form id="f_entrar" novalidate>
+        <label for="e_correo">Correo</label>
+        <input id="e_correo" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false">
+        <label for="e_clave">Contraseña maestra</label>
+        <div class="conInput"><input id="e_clave" type="password" autocomplete="off" spellcheck="false"><button type="button" class="mini" data-ver="e_clave">Ver</button></div>
+        <p id="e_error" class="error" role="alert" hidden></p>
+        <button class="principal" id="e_boton">Entrar</button>
+      </form>
+      <button class="enlace" data-ir="crear" style="margin-top:8px">Tengo un código: crear mi cuenta</button>
+      <button class="enlace tenue" id="b_olvide">Olvidé mi contraseña</button>
+      <p id="t_olvide" class="nota" hidden>Escríbenos y te mandamos un código nuevo para crear otra contraseña. Las llaves que guardaste con la contraseña anterior no se pueden abrir sin ella: ni nosotros podemos verlas.</p>
+    </section>
+
+    <section id="v_crear" class="caja" hidden>
+      <h2>Crea tu cuenta</h2>
+      <p class="texto">Con el código que te mandamos al comprar. Puedes pegar el mensaje completo.</p>
+      <form id="f_crear" novalidate>
+        <label for="c_codigo">Código</label>
+        <input id="c_codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
+        <label for="c_correo">Correo con el que compraste</label>
+        <input id="c_correo" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false">
+        <label for="c_clave">Crea tu contraseña maestra</label>
+        <div class="conInput"><input id="c_clave" type="password" autocomplete="off" spellcheck="false" placeholder="Mínimo 10 caracteres"><button type="button" class="mini" data-ver="c_clave,c_clave2">Ver</button></div>
+        <label for="c_clave2">Repítela</label>
+        <input id="c_clave2" type="password" autocomplete="off" spellcheck="false">
+        <p class="nota">Es la única que vas a tener que recordar. Si la olvidas, nadie puede recuperar tus llaves, ni nosotros.</p>
+        <p id="c_error" class="error" role="alert" hidden></p>
+        <button class="principal" id="c_boton">Crear mi cuenta</button>
+      </form>
+      <button class="enlace" data-ir="entrar" style="margin-top:8px">Ya tengo cuenta: entrar</button>
+    </section>
+
+    <section id="v_equipos" class="caja" hidden>
+      <h2 id="q_titulo"></h2>
+      <p class="texto" id="q_texto"></p>
+      <div id="q_lista" style="margin-top:14px"></div>
+      <p id="q_error" class="error" role="alert" hidden></p>
+      <button class="enlace" data-ir="entrar">Volver</button>
+    </section>
+
+    <section id="v_aviso" class="caja" hidden>
+      <h2 id="a_titulo"></h2>
+      <p class="texto" id="a_texto"></p>
+      <button class="principal" id="a_boton">Reintentar</button>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  'use strict';
+  const $ = (i) => document.getElementById(i), TE = new TextEncoder(), TD = new TextDecoder();
+  const VUELTAS = 600000, BOVEDA = 'llavero_nexos_v1';
+  const ua = navigator.userAgent;
+  const esIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const instalada = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  const b64 = (buf) => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };
+  const deB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+
+  /* ---------- memoria de este equipo ---------- */
+  let base;
+  function abreBase() {
+    return base || (base = new Promise((ok, mal) => {
+      const r = indexedDB.open('llavero-acceso', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('c');
+      r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+    }));
+  }
+  const tx = async (modo, f) => { const d = await abreBase(); return new Promise((ok, mal) => { const t = d.transaction('c', modo), r = f(t.objectStore('c')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => mal(t.error); }); };
+  const lee = (k) => tx('readonly', (s) => s.get(k));
+  const guarda = (k, v) => tx('readwrite', (s) => s.put(v, k));
+  const borra = (...ks) => tx('readwrite', (s) => { ks.forEach((k) => s.delete(k)); });
+
+  /* La llave privada nace en este equipo y el navegador no la deja sacar: por eso la app no abre en otro. */
+  async function miLlave() {
+    let l = await lee('llave');
+    if (!l || !l.privateKey) {
+      l = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+      await guarda('llave', l);
+    }
+    const p = await crypto.subtle.exportKey('jwk', l.publicKey);
+    return { l, pub: { kty: p.kty, crv: p.crv, x: p.x, y: p.y } };
+  }
+  async function abreSobre(s) {
+    const l = await lee('llave'); if (!l || !l.privateKey) throw new Error('sin llave');
+    const suya = await crypto.subtle.importKey('jwk', s.epk, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: suya }, l.privateKey, 256);
+    const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+    const k = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: TE.encode('sobre-llavero') }, hk, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    return JSON.parse(TD.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(s.iv) }, k, deB64(s.ct))));
+  }
+  /* Al servidor nunca va la contraseña: va una prueba que se saca de ella y no sirve para abrir el llavero. */
+  async function pruebaDe(clave, correo) {
+    const sal = await crypto.subtle.digest('SHA-256', TE.encode('llavero-nexos-acceso-v1|' + correo));
+    const p = await crypto.subtle.importKey('raw', TE.encode(clave), 'PBKDF2', false, ['deriveBits']);
+    const raiz = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: VUELTAS }, p, 256);
+    const h = await crypto.subtle.importKey('raw', raiz, 'HKDF', false, ['deriveBits']);
+    return b64(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: TE.encode('prueba-de-acceso') }, h, 256));
+  }
+  async function pide(ruta, cuerpo) {
+    let r;
+    const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 20000);
+    try { r = await fetch('/api/' + ruta, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo), cache: 'no-store', credentials: 'omit', signal: corte.signal }); }
+    catch (e) { const f = new Error('No hay conexión a internet. Revisa y prueba de nuevo.'); f.tipo = 'red'; throw f; }
+    finally { clearTimeout(reloj); }
+    let o; try { o = await r.json(); } catch (e) { o = { ok: false, tipo: 'servidor', error: 'Algo falló de nuestro lado. Prueba de nuevo en un momento.' }; }
+    if (!o.ok) { const f = new Error(o.error); Object.assign(f, o); throw f; }
+    return o;
+  }
+  async function nombreEquipo() {
+    if (/iPhone|iPod/.test(ua)) return 'iPhone';
+    if (esIOS) return 'iPad';
+    let modelo = '';
+    try { modelo = (await navigator.userAgentData.getHighEntropyValues(['model'])).model || ''; } catch (e) {}
+    const nav = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'navegador';
+    if (/Android/.test(ua)) return modelo ? 'Android ' + modelo : 'Android';
+    return (/Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /CrOS/.test(ua) ? 'Chromebook' : 'Computador') + ' · ' + nav;
+  }
+
+  /* ---------- abrir la app con la llave de este equipo ---------- */
+  async function descifra(paquete, llave) {
+    const k = await crypto.subtle.importKey('raw', deB64(llave), 'AES-GCM', false, ['decrypt']);
+    return TD.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(paquete.iv), additionalData: TE.encode(paquete.n + '|' + paquete.v) }, k, deB64(paquete.ct)));
+  }
+  async function traePaquete(n, v) {
+    const r = await fetch('paquetes/' + n + '-' + v + '.cif');
+    if (!r.ok) throw new Error('paquete'); return r.json();
+  }
+  async function htmlDe(n, a) {
+    const g = a.llaves[n]; if (!g) throw new Error('sin permiso');
+    const c = await lee('paq-' + n);
+    if (c && c.v === g.v) { try { return await descifra(c, g.k); } catch (e) {} }
+    const p = await traePaquete(n, g.v), h = await descifra(p, g.k); await guarda('paq-' + n, p); return h;
+  }
+  function monta(html, datos) {
+    const d = new DOMParser().parseFromString(html, 'text/html'), g = [...d.body.querySelectorAll('script')];
+    g.forEach((s) => s.remove());
+    document.querySelectorAll('[data-puerta]').forEach((n) => n.remove());
+    d.head.querySelectorAll('style').forEach((s) => { const n = document.createElement('style'); n.textContent = s.textContent; document.head.appendChild(n); });
+    document.body.replaceChildren(...[...d.body.childNodes].map((n) => document.importNode(n, true)));
+    window.__llavero = datos;
+    g.forEach((s) => { const n = document.createElement('script'); n.textContent = s.textContent; document.body.appendChild(n); });
+    window.scrollTo(0, 0);
+  }
+  /* Con internet: avisa que sigue vivo, trae cambios de estado y deja lista la versión nueva para la próxima vez. */
+  async function refresca(a, s, eq, alCambiar) {
+    let r;
+    try { r = await pide('latido', { equipo: eq, ficha: a.ficha, v: s.v, vp: s.vp }); }
+    catch (e) {
+      if (e.tipo === 'quitado' || e.tipo === 'sesion') { await borra('sobre', 'cuenta', 'paq-app', 'paq-panel'); sessionStorage.setItem('llavero_msj', e.message); location.reload(); }
+      return null;
+    }
+    const c = Object.assign({ equipo: eq }, r.cuenta); await guarda('cuenta', c);
+    if (alCambiar) alCambiar(c);
+    if (r.sobre) {
+      const n = await abreSobre(r.sobre);
+      for (const x of Object.keys(n.llaves)) { try { const p = await traePaquete(x, n.llaves[x].v); await descifra(p, n.llaves[x].k); await guarda('paq-' + x, p); } catch (e) {} }
+      const listo = await lee('paq-app');
+      if (listo && listo.v === n.llaves.app.v) await guarda('sobre', r.sobre);
+      return n;
+    }
+    return a;
+  }
+  async function abre(clave) {
+    let s = await lee('sobre'), c = await lee('cuenta'); if (!s || !c) return false;
+    let a; try { a = await abreSobre(s); } catch (e) { return false; }
+    const cual = sessionStorage.getItem('llavero_ir') === 'panel' && c.rol === 'dueno' ? 'panel' : 'app';
+    sessionStorage.removeItem('llavero_ir');
+    let html, fresco = false;
+    try { html = await htmlDe(cual, a); }
+    catch (e) {
+      if (navigator.onLine === false) throw e;
+      const n = await refresca(a, s, c.equipo); if (!n) throw e;
+      s = await lee('sobre'); a = n; c = await lee('cuenta'); fresco = true;
+      html = await htmlDe(cual, a);
+    }
+    const manda = (ruta, x) => pide(ruta, Object.assign({ equipo: c.equipo, ficha: a.ficha }, x || {}));
+    const datos = {
+      correo: c.correo, nombre: c.nombre, rol: c.rol, estado: c.estado, clave: clave || null, alCambiar: null, pide: manda,
+      panel: () => { sessionStorage.setItem('llavero_ir', 'panel'); location.reload(); },
+      volver: () => location.reload(),
+      salir: async () => { try { await manda('quitar', { id: c.equipo }); } catch (e) { if (e.tipo === 'red') throw e; } await borra('sobre', 'cuenta', 'paq-app', 'paq-panel', 'llave'); location.reload(); }
+    };
+    monta(html, datos);
+    if (!fresco && navigator.onLine !== false) refresca(a, s, c.equipo, (n) => { datos.estado = n.estado; if (datos.alCambiar) datos.alCambiar(n); }).catch(() => {});
+    return true;
+  }
+
+  /* ---------- pantallas de la puerta ---------- */
+  const VISTAS = ['abriendo', 'instalar', 'entrar', 'crear', 'equipos', 'aviso'];
+  function ve(...cuales) { VISTAS.forEach((v) => { $('v_' + v).hidden = !cuales.includes(v); }); $('i_igual').hidden = true; window.scrollTo(0, 0); }
+  function error(donde, msj) { const n = $(donde); n.textContent = msj || ''; n.hidden = !msj; }
+  function ocupado(bot, si, txt) { bot.disabled = si; if (si) { bot.dataset.t = bot.textContent; bot.textContent = txt; } else if (bot.dataset.t) bot.textContent = bot.dataset.t; }
+  const hace = (t) => { const d = Math.floor((Date.now() - t) / 86400000); return d < 1 ? 'usado hoy' : d === 1 ? 'usado ayer' : 'usado hace ' + d + ' días'; };
+
+  const I = { rayitas: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>', compartir: '<svg viewBox="0 0 24 24"><path d="M8 9H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2M12 15V3M8 7l4-4 4 4"/></svg>',
+    mas: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>', agregar: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>' };
+  function pasosIOS() {
+    const otro = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua), enApp = !otro && !/Version\/\d+.*Safari\//.test(ua);
+    if (enApp) return ['Abre esta dirección en <b>Safari</b>: ' + location.host];
+    const v = +((ua.match(/Version\/(\d+)/) || [])[1] || 0), p = [];
+    if (otro) p.push('Toca ' + I.compartir + ' <b>Compartir</b>, al lado de la dirección.');
+    else if (v >= 27) p.push('Toca las tres rayitas ' + I.rayitas + ', a la izquierda de la dirección.', 'Toca ' + I.compartir + ' <b>Compartir</b>.');
+    else if (v === 26) p.push('Toca <b>⋯</b>, a la derecha de la dirección.', 'Toca ' + I.compartir + ' <b>Compartir</b>.');
+    else p.push('Toca ' + I.compartir + ' <b>Compartir</b>, en la barra de Safari.');
+    if (v >= 26) p.push('Toca ' + I.mas + ' <b>Ver más</b> y después ' + I.agregar + ' <b>Agregar a Inicio</b>.');
+    else p.push('Baja un poco y toca ' + I.agregar + ' <b>Agregar a Inicio</b>.');
+    p.push('Toca <b>Agregar</b> y entra desde el icono nuevo.');
+    return p;
+  }
+  let invitacion = null, sinInstalar = false;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitacion = e; pintaInstalar(); });
+  window.addEventListener('appinstalled', () => { invitacion = null; $('v_instalar') && ($('v_instalar').hidden = true); });
+  function pintaInstalar() {
+    if (!$('v_instalar') || instalada || (!$('v_entrar').hidden === false && $('v_crear').hidden && !invitacion)) return;
+    if (invitacion && !$('v_abriendo').hidden) return;
+    if (invitacion && (!$('v_entrar').hidden || !$('v_crear').hidden)) {
+      $('i_titulo').textContent = 'Instálalo como una app'; $('i_texto').textContent = 'Queda con su icono y funciona sin internet.';
+      $('i_pasos').hidden = true; $('i_boton').hidden = false; $('v_instalar').hidden = false;
+    }
+  }
+  function puerta(vista, msj) {
+    const hayLlaves = !!localStorage.getItem(BOVEDA);
+    $('e_texto').textContent = msj || (hayLlaves ? 'Tus llaves siguen guardadas en este equipo. Entra con el correo y la contraseña de tu cuenta.' : 'Con el correo y la contraseña de tu cuenta.');
+    if (esIOS && !instalada && !sinInstalar) {
+      $('i_texto').textContent = 'Lo que guardes en el navegador no pasa a la app instalada. Por eso, instálala antes de crear tu cuenta:';
+      $('i_pasos').innerHTML = pasosIOS().map((t, i) => '<li><i>' + (i + 1) + '</i><span>' + t + '</span></li>').join('');
+      ve('instalar'); $('i_igual').hidden = false; return;
+    }
+    ve(vista || 'entrar'); pintaInstalar();
+    if (!esIOS) $(vista === 'crear' ? 'c_codigo' : 'e_correo').focus();
+  }
+
+  /* ---------- entrar y crear ---------- */
+  let ultimo = null;
+  async function pasa(r, clave) {
+    await guarda('sobre', r.sobre); await guarda('cuenta', Object.assign({ equipo: r.equipo }, r.cuenta));
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    ve('abriendo');
+    if (!(await abre(clave))) throw new Error('No se pudo abrir en este equipo. Prueba de nuevo.');
+  }
+  async function intenta(ruta, datos, clave, donde, boton) {
+    error(donde, ''); ocupado(boton, true, 'Un momento…');
+    try {
+      const { pub } = await miLlave();
+      const prueba = await pruebaDe(clave, datos.correo);
+      const cuerpo = Object.assign({ prueba, equipo: { pub, nombre: await nombreEquipo() } }, datos);
+      ultimo = { ruta, cuerpo, clave, donde, boton };
+      await pasa(await pide(ruta, cuerpo), clave);
+    } catch (e) {
+      if (!$('v_entrar')) throw e;
+      if (e.tipo === 'equipos') pintaEquipos(e);
+      else { if (!$('v_abriendo').hidden) ve(ruta === 'crear' ? 'crear' : 'entrar'); error(donde, e.message); }
+    } finally { if (boton.isConnected) ocupado(boton, false); }
+  }
+  function pintaEquipos(e) {
+    $('q_titulo').textContent = 'Tu cuenta está en el máximo de equipos'; $('q_texto').textContent = e.puede ? e.error + ' Elige cuál quieres cambiar por este. Se puede hacer una vez al mes.' : e.error;
+    const c = $('q_lista'); c.textContent = '';
+    e.equipos.forEach((q) => {
+      const f = document.createElement('div'); f.className = 'equipo';
+      const t = document.createElement('div'), n = document.createElement('strong'), h = document.createElement('small');
+      n.textContent = q.nombre; h.textContent = hace(q.visto); t.append(n, h); f.append(t);
+      if (e.puede) { const b = document.createElement('button'); b.className = 'mini'; b.textContent = 'Cambiar por este'; b.onclick = () => cambia(q.id, b); f.append(b); }
+      c.append(f);
+    });
+    error('q_error', ''); ve('equipos');
+  }
+  async function cambia(id, b) {
+    error('q_error', ''); ocupado(b, true, 'Un momento…');
+    try { await pasa(await pide(ultimo.ruta, Object.assign({}, ultimo.cuerpo, { reemplaza: id })), ultimo.clave); }
+    catch (e) { if ($('q_error')) { ve('equipos'); error('q_error', e.message); } }
+    finally { if (b.isConnected) ocupado(b, false); }
+  }
+  const correoDe = (i) => $(i).value.trim().toLowerCase(), valeCorreo = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c);
+  $('f_entrar').addEventListener('submit', (ev) => {
+    ev.preventDefault(); const correo = correoDe('e_correo'), clave = $('e_clave').value;
+    if (!valeCorreo(correo)) return error('e_error', 'Escribe tu correo completo.');
+    if (!clave) return error('e_error', 'Escribe tu contraseña.');
+    intenta('entrar', { correo }, clave, 'e_error', $('e_boton'));
+  });
+  $('f_crear').addEventListener('submit', (ev) => {
+    ev.preventDefault(); const correo = correoDe('c_correo'), codigo = $('c_codigo').value.toUpperCase().replace(/[^0-9A-Z]/g, ''), clave = $('c_clave').value;
+    if (codigo.length !== 12) return error('c_error', 'El código tiene 12 letras y números. Revísalo.');
+    if (!valeCorreo(correo)) return error('c_error', 'Escribe el correo con el que compraste.');
+    if (clave.length < 10) return error('c_error', 'La contraseña maestra necesita al menos 10 caracteres.');
+    if (clave !== $('c_clave2').value) return error('c_error', 'Las dos contraseñas no son iguales.');
+    intenta('crear', { correo, codigo }, clave, 'c_error', $('c_boton'));
+  });
+  /* si pega el mensaje completo, saca de ahí el código y el correo */
+  function acomoda(t) {
+    const m = t.toUpperCase().match(/\b([2-9A-Z]{4})[- ]?([2-9A-Z]{4})[- ]?([2-9A-Z]{4})\b/g), c = t.match(/[^\s@<>:]+@[^\s@<>]+\.[a-zA-Z]{2,}/);
+    const con = t.match(/([2-9A-Za-z]{4})-([2-9A-Za-z]{4})-([2-9A-Za-z]{4})/);
+    if (c && !$('c_correo').value) $('c_correo').value = c[0].toLowerCase();
+    const cod = con ? con.slice(1).join('') : (m ? m[0] : t);
+    const l = cod.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 12);
+    $('c_codigo').value = (l.match(/.{1,4}/g) || []).join('-');
+  }
+  $('c_codigo').addEventListener('paste', (e) => { const t = (e.clipboardData || window.clipboardData).getData('text'); if (t) { e.preventDefault(); acomoda(t); } });
+  $('c_codigo').addEventListener('input', () => { const i = $('c_codigo'); if (i.value.length > 16) return acomoda(i.value); const l = i.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 12); if (i.selectionStart === i.value.length) i.value = (l.match(/.{1,4}/g) || []).join('-'); });
+  document.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => {
+    const c = b.dataset.ver.split(',').map($), v = c[0].type === 'password'; c.forEach((i) => { i.type = v ? 'text' : 'password'; }); b.textContent = v ? 'Ocultar' : 'Ver';
+  }));
+  document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { const v = b.dataset.ir; if (v === 'crear' && !$('c_correo').value) $('c_correo').value = $('e_correo').value; puerta(v); }));
+  $('b_olvide').addEventListener('click', () => { $('t_olvide').hidden = !$('t_olvide').hidden; });
+  $('i_igual').addEventListener('click', () => { sinInstalar = true; puerta('entrar'); });
+  $('i_boton').addEventListener('click', async () => { if (!invitacion) return; const e = invitacion; invitacion = null; $('v_instalar').hidden = true; e.prompt(); });
+  $('a_boton').addEventListener('click', () => location.reload());
+
+  /* ---------- arranque ---------- */
+  (async function () {
+    if (!window.crypto || !crypto.subtle || !window.indexedDB) { $('a_titulo').textContent = 'Este navegador no sirve'; $('a_texto').textContent = 'Abre el llavero con Safari o con Chrome actualizados.'; $('a_boton').hidden = true; return ve('aviso'); }
+    if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker.register('sw.js').catch(() => {});
+    const msj = sessionStorage.getItem('llavero_msj'); sessionStorage.removeItem('llavero_msj');
+    try { if (await abre()) return; }
+    catch (e) {
+      if ($('v_aviso')) { $('a_titulo').textContent = 'No se pudo abrir'; $('a_texto').textContent = 'Conéctate a internet un momento y vuelve a intentarlo. Tus llaves siguen guardadas en este equipo.'; return ve('aviso'); }
+      return;
+    }
+    const vista = sessionStorage.getItem('llavero_vista') === 'crear' ? 'crear' : 'entrar'; sessionStorage.removeItem('llavero_vista');
+    if (vista === 'crear') sinInstalar = true;
+    puerta(vista, msj);
+  })();
+})();
+</script>
+</body>
+</html>
