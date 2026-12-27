@@ -74,9 +74,8 @@ async function versiones(DB) {
   if (!o.app) throw new Falla('servidor', 'La app no está publicada todavía.', 503);
   return o;
 }
-async function sobre(vs, rol, pubJwk, ficha) {
+async function sobre(vs, pubJwk, ficha) {
   const llaves = { app: vs.app };
-  if (rol === 'dueno' && vs.panel) llaves.panel = vs.panel;
   const curva = { name: 'ECDH', namedCurve: 'P-256' };
   const mia = await crypto.subtle.generateKey(curva, true, ['deriveBits']);
   const suya = await crypto.subtle.importKey('jwk', JSON.parse(pubJwk), curva, false, []);
@@ -87,7 +86,7 @@ async function sobre(vs, rol, pubJwk, ficha) {
   const iv = azar(12);
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, TE.encode(JSON.stringify({ ficha, llaves })));
   const e = await crypto.subtle.exportKey('jwk', mia.publicKey);
-  return { epk: { kty: 'EC', crv: 'P-256', x: e.x, y: e.y }, iv: b64(iv), ct: b64(ct), v: vs.app.v, vp: llaves.panel ? llaves.panel.v : undefined };
+  return { epk: { kty: 'EC', crv: 'P-256', x: e.x, y: e.y }, iv: b64(iv), ct: b64(ct), v: vs.app.v };
 }
 
 /* ---------- equipos ---------- */
@@ -129,8 +128,8 @@ async function inscribe(DB, c, q) {
     pasos.push(DB.prepare('INSERT INTO equipos (id, cuenta, nombre, pub, ficha_hash, creado, visto) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)').bind(eq, c.id, q.nombre, q.pub, h, t));
   }
   await DB.batch(pasos);
-  const s = await sobre(await versiones(DB), c.rol, q.pub, ficha);
-  return { ok: true, equipo: eq, sobre: s, cuenta: { correo: c.correo, nombre: c.nombre, rol: c.rol, estado: 'activa' } };
+  const s = await sobre(await versiones(DB), q.pub, ficha);
+  return { ok: true, equipo: eq, sobre: s, cuenta: { correo: c.correo, nombre: c.nombre, estado: 'activa' } };
 }
 async function quien(DB, b) {
   if (typeof b.equipo !== 'string' || typeof b.ficha !== 'string') throw new Falla('sesion', 'Entra de nuevo.', 401);
@@ -307,9 +306,9 @@ const publico = {
     const y = await quien(DB, b), t = Date.now();
     if (t - y.visto > 6 * 3600000) await DB.prepare('UPDATE equipos SET visto = ?2 WHERE id = ?1').bind(y.equipo, t).run();
     const vs = await versiones(DB);
-    const falta = vs.app.v !== b.v || (y.rol === 'dueno' && vs.panel && vs.panel.v !== b.vp);
-    return { ok: true, cuenta: { correo: y.correo, nombre: y.nombre, rol: y.rol, estado: y.estado },
-      sobre: falta ? await sobre(vs, y.rol, y.pub, b.ficha) : undefined };
+    const falta = vs.app.v !== b.v || !!b.vp;   // vp: quedó de cuando el panel se abría desde la app
+    return { ok: true, cuenta: { correo: y.correo, nombre: y.nombre, estado: y.estado },
+      sobre: falta ? await sobre(vs, y.pub, b.ficha) : undefined };
   },
   async equipos(DB, b) {
     const y = await quien(DB, b);
