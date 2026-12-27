@@ -64,6 +64,16 @@
     display:flex;align-items:center;justify-content:center;margin-top:-1px}
   ol li b{color:var(--oro2);font-weight:650}
   ol svg{width:18px;height:18px;vertical-align:-4px;fill:none;stroke:var(--oro2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .precio{display:flex;align-items:baseline;gap:10px;margin:10px 0 2px;flex-wrap:wrap}
+  .precio b{font-size:27px;font-weight:700;letter-spacing:-.03em;color:var(--oro2);font-variant-numeric:tabular-nums}
+  .precio span{font-size:13.5px;color:#d9cfb8}
+  .legal{display:flex;justify-content:center;gap:6px 16px;flex-wrap:wrap;margin-top:12px;font-size:12.5px}
+  .legal a{color:var(--suave);padding:6px 2px}
+  .centro{text-align:center}
+  .codigo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(17px,5.6vw,22px);font-weight:700;color:var(--oro2);text-align:center;letter-spacing:.05em;
+    background:rgba(0,0,0,.35);border:1px solid rgba(240,180,41,.35);border-radius:14px;padding:14px 8px;margin:10px 0;white-space:nowrap}
+  .nota.bien{color:#c9f5e2;background:rgba(68,224,164,.08);border-color:rgba(68,224,164,.3);overflow-wrap:anywhere}
+  a.enlace{display:flex;align-items:center;justify-content:center;text-decoration:none}
   .equipo{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--linea)}
   .equipo div{flex:1;min-width:0}
   .equipo strong{display:block;font-size:14px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -85,6 +95,7 @@
       <p class="texto" id="i_texto"></p>
       <ol id="i_pasos"></ol>
       <button id="i_boton" class="principal" hidden>Instalar en este equipo</button>
+      <div id="i_codigo" hidden><p class="texto" style="margin-top:16px">Si al abrirlo te pide un código, es este:</p><div class="codigo" id="i_cod"></div><button id="i_copiar" style="width:100%">Copiar código</button></div>
     </section>
     <button id="i_igual" class="enlace tenue" hidden>Usarlo aquí sin instalarlo</button>
 
@@ -100,18 +111,45 @@
         <button class="principal" id="e_boton">Entrar</button>
       </form>
       <button class="enlace" data-ir="crear" style="margin-top:8px">Tengo un código: crear mi cuenta</button>
+      <button class="enlace" data-ir="comprar" data-tienda hidden>Todavía no lo tengo: comprar</button>
       <button class="enlace tenue" id="b_olvide">Olvidé mi contraseña</button>
       <p id="t_olvide" class="nota" hidden>Escríbenos y te mandamos un código nuevo para crear otra contraseña. Las llaves que guardaste con la contraseña anterior no se pueden abrir sin ella: ni nosotros podemos verlas.</p>
     </section>
 
+    <section id="v_comprar" class="caja oro" hidden>
+      <h2>Compra tu llavero</h2>
+      <div class="precio"><b id="t_precio"></b><span>Pago único · hasta 3 equipos</span></div>
+      <form id="f_comprar" novalidate>
+        <label for="t_correo">Tu correo</label>
+        <input id="t_correo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false">
+        <p class="texto">Con este correo vas a entrar a tu llavero.</p>
+        <p id="t_error" class="error" role="alert" hidden></p>
+        <button class="principal" id="t_boton">Ir a pagar</button>
+      </form>
+      <p class="texto centro" style="margin-top:14px">Pagas en Whop. Apenas se confirma el pago, creas tu contraseña y entras.</p>
+      <button class="enlace" data-ir="entrar">Ya tengo cuenta: entrar</button>
+      <p class="legal"><a href="https://nexosestudio.cl/#terminos" target="_blank" rel="noopener">Términos</a><a href="https://nexosestudio.cl/#reembolsos" target="_blank" rel="noopener">Reembolsos</a><a href="https://nexosestudio.cl/#privacidad" target="_blank" rel="noopener">Privacidad</a></p>
+    </section>
+
+    <section id="v_pago" class="caja centro" hidden>
+      <div class="giro" id="g_giro" style="margin:8px auto 18px"></div>
+      <h2 id="g_titulo" role="status"></h2>
+      <p class="texto" id="g_texto"></p>
+      <button class="principal" id="g_revisar" hidden>Revisar otra vez</button>
+      <a class="enlace" id="g_pagar" style="margin-top:8px" hidden>No alcancé a pagar: volver al pago</a>
+    </section>
+
     <section id="v_crear" class="caja" hidden>
       <h2>Crea tu cuenta</h2>
-      <p class="texto">Con el código que te mandamos al comprar. Puedes pegar el mensaje completo.</p>
+      <p class="texto" id="c_texto">Con el código que te mandamos al comprar. Puedes pegar el mensaje completo.</p>
+      <p class="nota bien" id="c_listo" hidden></p>
       <form id="f_crear" novalidate>
+        <div id="c_datos">
         <label for="c_codigo">Código</label>
         <input id="c_codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
         <label for="c_correo">Correo con el que compraste</label>
         <input id="c_correo" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false">
+        </div>
         <label for="c_clave">Crea tu contraseña maestra</label>
         <div class="conInput"><input id="c_clave" type="password" autocomplete="off" spellcheck="false" placeholder="Mínimo 10 caracteres"><button type="button" class="mini" data-ver="c_clave,c_clave2">Ver</button></div>
         <label for="c_clave2">Repítela</label>
@@ -280,7 +318,7 @@
   }
 
   /* ---------- pantallas de la puerta ---------- */
-  const VISTAS = ['abriendo', 'instalar', 'entrar', 'crear', 'equipos', 'aviso'];
+  const VISTAS = ['abriendo', 'instalar', 'comprar', 'pago', 'entrar', 'crear', 'equipos', 'aviso'];
   function ve(...cuales) { VISTAS.forEach((v) => { $('v_' + v).hidden = !cuales.includes(v); }); $('i_igual').hidden = true; window.scrollTo(0, 0); }
   function error(donde, msj) { const n = $(donde); n.textContent = msj || ''; n.hidden = !msj; }
   function ocupado(bot, si, txt) { bot.disabled = si; if (si) { bot.dataset.t = bot.textContent; bot.textContent = txt; } else if (bot.dataset.t) bot.textContent = bot.dataset.t; }
@@ -288,9 +326,10 @@
 
   const I = { rayitas: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>', compartir: '<svg viewBox="0 0 24 24"><path d="M8 9H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2M12 15V3M8 7l4-4 4 4"/></svg>',
     mas: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>', agregar: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>' };
+  const otroIOS = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua), dentroDeApp = esIOS && !instalada && !otroIOS && !/Version\/\d+.*Safari\//.test(ua);
   function pasosIOS() {
-    const otro = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua), enApp = !otro && !/Version\/\d+.*Safari\//.test(ua);
-    if (enApp) return ['Abre esta dirección en <b>Safari</b>: ' + location.host];
+    const otro = otroIOS;
+    if (dentroDeApp) return [pagado ? 'Copia el enlace con el botón de abajo y ábrelo en <b>Safari</b>.' : 'Abre esta dirección en <b>Safari</b>: ' + location.host];
     const v = +((ua.match(/Version\/(\d+)/) || [])[1] || 0), p = [];
     if (otro) p.push('Toca ' + I.compartir + ' <b>Compartir</b>, al lado de la dirección.');
     else if (v >= 27) p.push('Toca las tres rayitas ' + I.rayitas + ', a la izquierda de la dirección.', 'Toca ' + I.compartir + ' <b>Compartir</b>.');
@@ -314,23 +353,75 @@
     $('i_titulo').textContent = 'Instálalo como una app'; $('i_texto').textContent = 'Queda con su icono y funciona sin internet.';
     $('i_pasos').hidden = true; $('i_boton').hidden = false; $('v_instalar').hidden = false;
   }
+  /* ---------- comprar ---------- */
+  let tienda = null, pagado = null, turno = 0;
+  const plata = (p) => p.moneda === 'clp' ? '$' + Number(p.monto).toLocaleString('es-CL') + ' CLP' : 'US$' + (Number.isInteger(+p.monto) ? p.monto : (+p.monto).toFixed(2).replace('.', ','));
+  const espera = (ms) => new Promise((k) => setTimeout(k, ms));
+  async function verTienda() {
+    if (!tienda) { try { const r = await pide('tienda', {}); tienda = r.abierta ? r : null; } catch (e) { tienda = null; } }
+    document.querySelectorAll('[data-tienda]').forEach((n) => { n.hidden = !tienda; });
+    if (tienda && $('t_precio')) $('t_precio').textContent = plata(tienda.precio);
+    return tienda;
+  }
+  function ponPagado(p) { pagado = p; $('c_codigo').value = p.codigo; $('c_correo').value = p.correo; }
+  /* Vuelve del pago: pregunta cada 2 segundos hasta que el servidor lo confirma. */
+  async function esperaPago(c) {
+    const yo = ++turno, t0 = Date.now(); let r = null;
+    $('g_titulo').textContent = 'Confirmando tu pago…'; $('g_texto').textContent = 'Toma unos segundos. No cierres esta página.';
+    $('g_giro').hidden = false; $('g_revisar').hidden = true; $('g_pagar').hidden = true; ve('pago');
+    while (yo === turno) {
+      try { r = await pide('compra', { id: c.id, ficha: c.ficha }); }
+      catch (e) {
+        if (e.tipo === 'compra') { await borra('compra'); return puerta('entrar'); }
+        if (e.tipo === 'pausada') { await borra('compra'); $('g_giro').hidden = true; $('g_titulo').textContent = 'Recibimos tu pago'; $('g_texto').textContent = e.message; return; }
+      }
+      if (yo !== turno) return;
+      if (r && r.estado === 'lista') return pagoListo(r);
+      if (r && r.estado === 'devuelta') { await borra('compra'); return puerta('entrar', 'Ese pago fue devuelto. Si fue un error, escríbenos.'); }
+      const s = Date.now() - t0;
+      if (s > 40000) {
+        $('g_titulo').textContent = 'Todavía no nos llega tu pago';
+        $('g_texto').textContent = 'Si ya pagaste, no pagues de nuevo: apenas se confirme, tu acceso queda activo' + (r && r.correo ? ' para ' + r.correo : '') + '.';
+        if (r && r.url) { $('g_pagar').href = r.url; $('g_pagar').hidden = false; }
+      }
+      if (s > 600000) { $('g_giro').hidden = true; $('g_revisar').hidden = false; $('g_revisar').onclick = () => esperaPago(c); return; }
+      await espera(s < 60000 ? 2000 : 6000);
+    }
+  }
+  async function pagoListo(r) {
+    if (r.creada || !r.codigo) { await borra('compra'); $('e_correo').value = r.correo; return puerta('entrar', 'Tu pago está confirmado. Entra con tu correo y tu contraseña.'); }
+    ponPagado({ codigo: r.codigo, correo: r.correo, pago: true }); conCodigo = true; puerta('crear');
+  }
+  function pintaPagado() {
+    $('c_datos').hidden = !!pagado; $('c_listo').hidden = !pagado; $('c_texto').hidden = !!pagado;
+    if (pagado) { $('c_listo').textContent = ''; const b = document.createElement('b'); b.textContent = pagado.correo; $('c_listo').append((pagado.pago ? 'Pago confirmado. ' : '') + 'Entras con ', b, '. Solo falta tu contraseña.'); }
+  }
   function puerta(vista, msj) {
+    turno++; pintaPagado();
     const hayLlaves = !!localStorage.getItem(BOVEDA);
     $('e_texto').textContent = msj || (hayLlaves ? 'Tus llaves siguen guardadas en este equipo. Entra con el correo y la contraseña de tu cuenta.' : 'Con el correo y la contraseña de tu cuenta.');
+    if (vista === 'comprar') { ve('comprar'); if (!esIOS) $('t_correo').focus(); return; }
     if (esIOS && !instalada && !sinInstalar) {
+      $('i_titulo').textContent = pagado && pagado.pago ? 'Pago confirmado. Ahora instálalo' : 'Primero agrégalo a tu pantalla de inicio';
       $('i_texto').textContent = 'Lo que guardes en el navegador no pasa a la app instalada. Por eso, instálala antes de crear tu cuenta:';
+      $('i_codigo').hidden = !pagado;
+      if (pagado) {   // la app instalada no ve lo de Safari: el icono se crea con el código puesto
+        const k = pagado.codigo.replace(/-/g, ''); $('i_cod').textContent = pagado.codigo; $('i_copiar').textContent = dentroDeApp ? 'Copiar enlace para Safari' : 'Copiar código';
+        document.querySelector('link[rel=manifest]').href = '/api/manifiesto?c=' + k; history.replaceState(null, '', '/?c=' + k);
+      }
       $('i_pasos').innerHTML = pasosIOS().map((t, i) => '<li><i>' + (i + 1) + '</i><span>' + t + '</span></li>').join('');
-      ve('instalar'); $('i_igual').hidden = false; return;
+      ve('instalar'); $('i_igual').hidden = false; verTienda(); return;
     }
-    ve(vista || 'entrar'); pintaInstalar();
-    if (!esIOS) $(vista === 'crear' ? 'c_codigo' : 'e_correo').focus();
+    ve(vista || 'entrar'); pintaInstalar(); verTienda();
+    if (!esIOS) $(vista === 'crear' ? (pagado ? 'c_clave' : 'c_codigo') : 'e_correo').focus();
   }
 
   /* ---------- entrar y crear ---------- */
   let ultimo = null;
   async function pasa(r, clave) {
-    await guarda('sobre', r.sobre); await guarda('cuenta', Object.assign({ equipo: r.equipo }, r.cuenta));
+    await guarda('sobre', r.sobre); await guarda('cuenta', Object.assign({ equipo: r.equipo }, r.cuenta)); await borra('compra');
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    document.querySelector('link[rel=manifest]').href = 'manifest.webmanifest'; if (location.search) history.replaceState(null, '', location.pathname);
     ve('abriendo');
     if (!(await abre(clave))) throw new Error('No se pudo abrir en este equipo. Prueba de nuevo.');
   }
@@ -381,6 +472,16 @@
     if (clave !== $('c_clave2').value) return error('c_error', 'Las dos contraseñas no son iguales.');
     intenta('crear', { correo, codigo }, clave, 'c_error', $('c_boton'));
   });
+  $('f_comprar').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); const correo = correoDe('t_correo'), b = $('t_boton');
+    if (!valeCorreo(correo)) return error('t_error', 'Escribe tu correo completo.');
+    error('t_error', ''); ocupado(b, true, 'Abriendo el pago…');
+    try { const r = await pide('comprar', { correo }); await guarda('compra', { id: r.compra, ficha: r.ficha, desde: Date.now() }); location.assign(r.url); setTimeout(() => ocupado(b, false), 4000); }
+    catch (e) { ocupado(b, false); if (e.tipo === 'ya') $('e_correo').value = correo; error('t_error', e.message); }
+  });
+  /* si vuelve con el botón de atrás del navegador, el formulario queda usable */
+  window.addEventListener('pageshow', (e) => { if (e.persisted && $('t_boton')) ocupado($('t_boton'), false); });
+  $('i_copiar').addEventListener('click', () => { const b = $('i_copiar'); const antes = b.textContent, k = $('i_cod').textContent; navigator.clipboard.writeText(dentroDeApp ? location.origin + '/#c=' + k.replace(/-/g, '') : k).then(() => { b.textContent = 'Copiado'; setTimeout(() => { b.textContent = antes; }, 2500); }, () => { b.textContent = 'Mantén presionado el código para copiarlo'; }); });
   /* si pega el mensaje completo, saca de ahí el código y el correo */
   function acomoda(t) {
     const m = t.toUpperCase().match(/\b([2-9A-Z]{4})[- ]?([2-9A-Z]{4})[- ]?([2-9A-Z]{4})\b/g), c = t.match(/[^\s@<>:]+@[^\s@<>]+\.[a-zA-Z]{2,}/);
@@ -395,7 +496,7 @@
   document.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => {
     const c = b.dataset.ver.split(',').map($), v = c[0].type === 'password'; c.forEach((i) => { i.type = v ? 'text' : 'password'; }); b.textContent = v ? 'Ocultar' : 'Ver';
   }));
-  document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { const v = b.dataset.ir; if (v === 'crear' && !$('c_correo').value) $('c_correo').value = $('e_correo').value; puerta(v); }));
+  document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { const v = b.dataset.ir; if (v === 'crear' && !$('c_correo').value) $('c_correo').value = $('e_correo').value; if (v === 'comprar' && !$('t_correo').value) $('t_correo').value = $('e_correo').value; puerta(v); }));
   $('b_olvide').addEventListener('click', () => { $('t_olvide').hidden = !$('t_olvide').hidden; });
   $('i_igual').addEventListener('click', () => { sinInstalar = true; puerta(conCodigo ? 'crear' : 'entrar'); });
   $('i_boton').addEventListener('click', () => { $('v_instalar').hidden = true; instalar(); });
@@ -413,14 +514,24 @@
     }
     const vista = sessionStorage.getItem('llavero_vista') === 'crear' ? 'crear' : 'entrar'; sessionStorage.removeItem('llavero_vista');
     if (vista === 'crear') sinInstalar = true;
-    /* enlace con el código ya puesto: #c=CODIGO&e=correo (lo que va después de # no viaja al servidor) */
-    const h = new URLSearchParams(location.hash.slice(1));
-    if (h.get('c')) {
-      acomoda(h.get('c')); if (h.get('e')) $('c_correo').value = h.get('e').trim().toLowerCase();
-      if (!esIOS || instalada) history.replaceState(null, '', location.pathname);
-      conCodigo = true; puerta('crear', msj);
-      if (!esIOS) ($('c_correo').value ? $('c_clave') : $('c_correo')).focus();
-      return;
+    /* lo que venga en la dirección: vuelta del pago, código ya puesto (#c=… o ?c=… en el icono del iPhone) o la compra */
+    const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search), limpia = () => history.replaceState(null, '', location.pathname);
+    const vuelta = (q.get('compra') || '').split('.');
+    if (vuelta.length === 2) { const c = { id: vuelta[0], ficha: vuelta[1], desde: Date.now() }; await guarda('compra', c); limpia(); return esperaPago(c); }
+    const cod = h.get('c') || q.get('c');
+    if (cod) {
+      acomoda(cod); if (h.get('e')) $('c_correo').value = h.get('e').trim().toLowerCase();
+      if (!esIOS || instalada) limpia();
+      try { const r = await pide('codigo', { codigo: cod }); ponPagado({ codigo: $('c_codigo').value, correo: r.correo }); }
+      catch (e) { if (e.tipo === 'codigo') { $('c_codigo').value = ''; limpia(); return puerta('entrar', e.message); } }
+      conCodigo = true; return puerta('crear', msj);
+    }
+    if (location.hash === '#comprar') { limpia(); if (await verTienda()) return puerta('comprar'); }
+    /* empezó a pagar y cerró la página: si el pago entró, sigue donde iba */
+    const cp = await lee('compra');
+    if (cp && Date.now() - cp.desde < 3 * 86400000) {
+      try { const r = await pide('compra', { id: cp.id, ficha: cp.ficha }); if (r.estado === 'lista') return pagoListo(r); if (r.estado === 'devuelta') await borra('compra'); }
+      catch (e) { if (e.tipo === 'compra') await borra('compra'); }
     }
     puerta(vista, msj);
   })();
