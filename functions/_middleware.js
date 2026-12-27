@@ -1,8 +1,6 @@
-// La administración vive en su propia dirección (ADMIN_HOST). En la dirección del llavero no existe.
-import { administracion } from './api/[[ruta]].js';
+// La administración del Llavero está en el panel de Nexos Control. ADMIN_HOST solo atiende sus pedidos; si alguien la abre, lo lleva al panel.
 export async function onRequest(c) {
   const url = new URL(c.request.url);
-  if (c.env.ADMIN_HOST && url.host === c.env.ADMIN_HOST) return url.pathname.startsWith('/api/') ? c.next() : administracion(c, url);
-  if (url.pathname.startsWith('/interno')) return new Response('No existe.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex' } });
-  return c.next();
+  if (!c.env.ADMIN_HOST || url.host !== c.env.ADMIN_HOST || url.pathname.startsWith('/api/')) return c.next();
+  return new Response(null, { status: 302, headers: { location: c.env.PANEL_ORIGEN + '/superadmin#llavero', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } });
 }

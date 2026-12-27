@@ -156,6 +156,7 @@ async function flow(env, f, metodo, ruta, datos, tope = 12000) {
   catch (e) { throw new Falla('flow', 'Flow no responde. Prueba de nuevo en un momento.', 502); }
   const o = await r.json().catch(() => null);
   if (r.ok && o) return o;
+  if (r.status >= 500 && !o) throw new Falla('flow', 'Flow no responde. Prueba de nuevo en un momento.', 502, { codigo: r.status });
   const m = o && o.message ? String(o.message).slice(0, 180) : '';
   throw new Falla('flow', /signature|firma|parameter s\b|\bs param/i.test(m) ? 'La Secret Key no corresponde a esa API Key. Cópiala completa y pégala de nuevo.' : r.status === 401 || /credential|api ?key/i.test(m) ? 'Flow no reconoce esas llaves. Cópialas completas y pégalas de nuevo.'
     : 'Flow no aceptó la operación' + (m ? ' (' + m + ')' : '') + '.', 502, { codigo: r.status });
@@ -288,7 +289,6 @@ const publico = {
     const r = await DB.prepare("UPDATE cuentas SET clave_sal = ?2, clave_hash = ?3, codigo = NULL, estado = 'activa', activado = COALESCE(activado, ?4) WHERE id = ?1 AND codigo = ?5")
       .bind(c.id, sal, await resumen(DB, sal, prueba), Date.now(), c.codigo).run();
     if (!r.meta.changes) throw new Falla('codigo', 'Ese código ya se usó. Entra con tu correo y tu contraseña.', 403);
-    if (c.rol === 'dueno') await DB.prepare('DELETE FROM sesiones WHERE cuenta = ?1').bind(c.id).run();
     return inscribe(DB, c, q);
   },
   async entrar(DB, b, ip) {
@@ -328,13 +328,16 @@ const publico = {
 };
 
 /* ---------- administración (solo en ADMIN_HOST) ---------- */
+const ventas = async (DB, desde, hasta) => { const r = await DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(neto), 0) AS neto, COALESCE(SUM(CAST(monto AS INTEGER)), 0) AS bruto FROM compras WHERE estado = 'pagada' AND COALESCE(cobrado, listo) >= ?1 AND COALESCE(cobrado, listo) < ?2").bind(desde, hasta).first(); return { n: r.n, neto: r.neto, bruto: r.bruto }; };
+const cuantos = async (DB) => { const o = { activa: 0, pendiente: 0, pausada: 0 }; for (const x of (await DB.prepare("SELECT estado, COUNT(*) AS n FROM cuentas WHERE rol != 'dueno' GROUP BY estado").all()).results) o[x.estado] = x.n; return o; };
+const esCasa = async (DB, i) => { const r = await DB.prepare('SELECT rol FROM cuentas WHERE id = ?1').bind(String(i)).first(); return !!r && r.rol === 'dueno'; };   // la cuenta de Luis no es un cliente
 const panel = {
   async lista(DB) {
     const r = await DB.prepare(`SELECT c.id, c.correo, c.nombre, c.telefono, c.rol, c.estado, c.codigo, c.max_equipos, c.rebotes, c.ultimo_rebote, c.creado, c.activado,
         (SELECT COUNT(*) FROM equipos e WHERE e.cuenta = c.id AND e.quitado IS NULL) AS equipos,
         (SELECT MAX(e.visto) FROM equipos e WHERE e.cuenta = c.id) AS visto,
         (SELECT p.monto || ' ' || p.cobrado FROM compras p WHERE p.cuenta = c.id AND p.estado = 'pagada' ORDER BY p.cobrado DESC LIMIT 1) AS pago
-      FROM cuentas c ORDER BY c.creado DESC LIMIT 5000`).all();
+      FROM cuentas c WHERE c.rol != 'dueno' ORDER BY c.creado DESC LIMIT 5000`).all();
     return { ok: true, cuentas: r.results.map((c) => ({ ...c, codigo: verCodigo(c.codigo) })) };
   },
   async agregar(DB, b) {
@@ -347,13 +350,13 @@ const panel = {
     return { ok: true, id: c.id, correo, codigo: verCodigo(c.codigo) };
   },
   async codigo(DB, b) {
-    const n = codigoNuevo();
+    const n = codigoNuevo(); if (await esCasa(DB, b.id)) throw new Falla('no', 'Esa cuenta no es de un cliente.');
     const r = await DB.prepare('UPDATE cuentas SET codigo = ?2 WHERE id = ?1').bind(String(b.id), n).run();
     if (!r.meta.changes) throw new Falla('no', 'No encontré esa cuenta.', 404);
     return { ok: true, codigo: verCodigo(n) };
   },
-  async estado(DB, b, y) {
-    if (b.id === y.id) throw new Falla('no', 'No puedes pausar tu propia cuenta.');
+  async estado(DB, b) {
+    if (await esCasa(DB, b.id)) throw new Falla('no', 'Esa cuenta no es de un cliente.');
     if (b.estado !== 'activa' && b.estado !== 'pausada') throw new Falla('datos', 'Estado no válido.');
     // si nunca creó su cuenta, al reactivar vuelve a quedar por activar
     await DB.prepare("UPDATE cuentas SET estado = CASE WHEN ?2 = 'activa' AND clave_hash IS NULL THEN 'pendiente' ELSE ?2 END WHERE id = ?1").bind(String(b.id), b.estado).run();
@@ -366,26 +369,27 @@ const panel = {
     await DB.prepare("UPDATE equipos SET quitado = ?3, quitado_por = 'dueno' WHERE id = ?1 AND cuenta = ?2 AND quitado IS NULL").bind(String(b.equipoId), String(b.id), Date.now()).run();
     return { ok: true };
   },
-  async borrar(DB, b, y) {
-    if (b.id === y.id) throw new Falla('no', 'No puedes borrar tu propia cuenta.');
+  async borrar(DB, b) {
+    if (await esCasa(DB, b.id)) throw new Falla('no', 'Esa cuenta no es de un cliente.');
     const r = await DB.prepare("DELETE FROM cuentas WHERE id = ?1 AND clave_hash IS NULL").bind(String(b.id)).run();
     if (!r.meta.changes) throw new Falla('no', 'Ese cliente ya creó su cuenta: puedes pausarlo, pero no borrarlo.');
     return { ok: true };
   },
-  async cobros(DB, b, y, x) {
+  async cobros(DB, b, x) {
     const [f, p, a] = await Promise.all([lee(DB, 'flow'), lee(DB, 'precio'), lee(DB, 'aviso')]);
     const v = await DB.prepare("SELECT correo, estado, monto, neto, cobrado, listo FROM compras WHERE estado != 'esperando' ORDER BY listo DESC LIMIT 40").all();
     let falla = null;
     if (f) { try { await pruebaFlow(x.env, f); } catch (e) { falla = e.message; } }
     x.luego(reintentaAvisos(DB));
-    return { ok: true, flow: f ? { fin: f.llave.slice(-4), falla } : null, precio: p, correos: !!a, ventas: v.results, enlace: x.sitio + '/#comprar' };
+    const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' }), mes = await ventas(DB, horaChile(hoy.slice(0, 8) + '01 00:00:00') || 0, Date.now() + DIA);
+    return { ok: true, mes, flow: f ? { fin: f.llave.slice(-4), falla } : null, precio: p, correos: !!a, ventas: v.results, enlace: x.sitio + '/#comprar' };
   },
   async precio(DB, b) {
     const monto = Number(String(b.monto || '').replace(/[^0-9]/g, ''));
     if (!(monto >= 350 && monto <= 2000000)) throw new Falla('precio', 'Escribe un precio desde $350, que es lo mínimo que cobra Flow.');
     const p = { monto, moneda: 'clp' }; await pon(DB, 'precio', p); return { ok: true, precio: p };
   },
-  async conectar(DB, b, y, x) {
+  async conectar(DB, b, x) {
     const f = { llave: String(b.llave || '').trim(), secreto: String(b.secreto || '').trim() };
     if (!/^[\w-]{20,100}$/.test(f.llave)) throw new Falla('llave', 'Esa API Key no se ve completa. Cópiala de nuevo en Flow y pégala aquí.');
     if (!/^[\w-]{20,200}$/.test(f.secreto)) throw new Falla('llave', 'Esa Secret Key no se ve completa. Cópiala de nuevo en Flow y pégala aquí.');
@@ -394,53 +398,26 @@ const panel = {
   },
   async desconectar(DB) { await DB.prepare("DELETE FROM config WHERE k = 'flow'").run(); return { ok: true }; }
 };
-const SESION = 90 * DIA, galleta = (url) => url.protocol === 'https:' ? '__Host-adm' : 'adm';   // en pruebas locales no hay https
-const ponGalleta = (url, v, dura) => galleta(url) + '=' + v + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + dura + (url.protocol === 'https:' ? '; Secure' : '');
-async function quienAdmin(DB, request, url) {
-  const m = new RegExp('(?:^|;\\s*)' + galleta(url) + '=(\\w{16})\\.(\\w{43,44})(?:;|$)').exec(request.headers.get('Cookie') || ''); if (!m) return null;
-  const r = await DB.prepare(`SELECT s.id AS sesion, s.ficha_hash, s.visto, c.id, c.correo, c.rol, c.estado
-    FROM sesiones s JOIN cuentas c ON c.id = s.cuenta WHERE s.id = ?1`).bind(m[1]).first();
-  return r && igual(r.ficha_hash, await sha(m[2])) && r.rol === 'dueno' && r.estado === 'activa' && Date.now() - r.visto < SESION ? r : null;
+// Quién administra lo decide Nexos Control: el panel manda la sesión de Supabase y aquí se le pregunta a Supabase si es superadmin.
+const vistos = new Map();
+async function esSuperadmin(env, request) {
+  const m = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/.exec(request.headers.get('Authorization') || ''); if (!m || m[1].length > 6000) return false;
+  const k = await sha(m[1]); if ((vistos.get(k) || 0) > Date.now()) return true;
+  let r; try { r = await fetch(env.PANEL_LOGIN + '/rest/v1/rpc/es_superadmin', { method: 'POST', signal: AbortSignal.timeout(9000), headers: { apikey: env.PANEL_CLAVE, Authorization: 'Bearer ' + m[1], 'content-type': 'application/json' }, body: '{}' }); }
+  catch (e) { throw new Falla('panel', 'Nexos Control no responde. Prueba de nuevo en un momento.', 502); }
+  if (r.status >= 500) throw new Falla('panel', 'Nexos Control no responde. Prueba de nuevo en un momento.', 502);
+  if (!r.ok || (await r.text()).trim() !== 'true') return false;
+  if (vistos.size > 200) vistos.clear(); vistos.set(k, Date.now() + 60000); return true;
 }
-const admin = {
-  async entrar(DB, b, ip, url) {
-    const correo = exigeCorreo(b.correo), prueba = exigePrueba(b.prueba);
-    await freno(DB, correo, ip);
-    const c = await DB.prepare('SELECT * FROM cuentas WHERE correo = ?1').bind(correo).first();
-    const h = await resumen(DB, (c && c.clave_sal) || 'nadie', prueba);
-    if (!c || !c.clave_hash || !igual(c.clave_hash, h) || c.rol !== 'dueno' || c.estado !== 'activa') {   // a un cliente se le contesta lo mismo que a un extraño
-      await anota(DB, correo, ip);
-      throw new Falla('entrar', 'El correo o la contraseña no son correctos.', 403);
-    }
-    const s = id(), ficha = b64(azar(32)).replace(/[+/=]/g, 'x'), t = Date.now();
-    await DB.batch([DB.prepare('DELETE FROM sesiones WHERE visto < ?1').bind(t - SESION),
-      DB.prepare('INSERT INTO sesiones (id, cuenta, nombre, ficha_hash, creado, visto) VALUES (?1, ?2, ?3, ?4, ?5, ?5)').bind(s, c.id, corta(b.nombre, 60), await sha(ficha), t)]);
-    return ponGalleta(url, s + '.' + ficha, SESION / 1000);
-  }
-};
-async function panelHTML(env, url) {
-  const v = await env.DB.prepare("SELECT version, llave FROM versiones WHERE nombre = 'panel' ORDER BY creado DESC LIMIT 1").first();
-  if (!v) throw new Error('falta la versión del panel');
-  const r = await env.ASSETS.fetch(new URL('/interno/panel-' + v.version + '.cif', url)); if (!r.ok) throw new Error('falta el archivo del panel');
-  const p = await r.json(), de = (t) => Uint8Array.from(atob(t), (x) => x.charCodeAt(0));
-  const k = await crypto.subtle.importKey('raw', de(v.llave), 'AES-GCM', false, ['decrypt']);
-  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: de(p.iv), additionalData: TE.encode('panel|' + v.version) }, k, de(p.ct)));
-}
-const PUERTA_ADMIN = "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Administración del Llavero</title>\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"apple-touch-icon\" href=\"/icono-180.png\">\n<link rel=\"icon\" href=\"/icono-192.png\">\n<meta name=\"theme-color\" content=\"#0b0f14\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Admin Llavero\">\n<meta name=\"robots\" content=\"noindex, nofollow\">\n<style>\n  *{box-sizing:border-box;margin:0;padding:0}\n  html{-webkit-text-size-adjust:100%}\n  body{background:#0b0f14;color:#eef2f7;font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;\n    letter-spacing:-.01em;min-height:100dvh;-webkit-tap-highlight-color:transparent;display:flex}\n  main{width:100%;max-width:420px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}\n  form{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:22px 20px}\n  h1{font-size:19px;font-weight:650;letter-spacing:-.02em}\n  p{color:#94a3b8;font-size:13.5px;margin-top:6px}\n  label{display:block;font-size:12.5px;color:#a9b6c7;margin:16px 0 6px;font-weight:600}\n  input{width:100%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);color:#eef2f7;border-radius:13px;padding:13px 14px;font-size:16px;font-family:inherit}\n  input:focus{outline:none;border-color:rgba(240,180,41,.65);box-shadow:0 0 0 4px rgba(240,180,41,.12)}\n  .junto{display:flex;gap:8px}\n  button{border-radius:13px;font-family:inherit;font-weight:600;font-size:13.5px;min-height:48px;padding:0 15px;cursor:pointer;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#eef2f7;flex:none}\n  button:focus-visible{outline:2px solid #f0b429;outline-offset:2px}\n  #boton{width:100%;margin-top:20px;font-size:16px;font-weight:700;background:linear-gradient(145deg,#ffd166,#e8a50f);border:none;color:#1a1205;min-height:52px}\n  #boton:disabled{opacity:.6}\n  #error{color:#ff9c9c;font-weight:550;margin-top:14px}\n  [hidden]{display:none!important}\n</style>\n</head>\n<body>\n<main>\n  <form id=\"f\" novalidate>\n    <h1>Administración del Llavero</h1>\n    <p>Entra con el correo y la contraseña maestra de tu llavero.</p>\n    <label for=\"correo\">Correo</label>\n    <input id=\"correo\" type=\"email\" inputmode=\"email\" autocomplete=\"username\" autocapitalize=\"off\" spellcheck=\"false\">\n    <label for=\"clave\">Contraseña maestra</label>\n    <div class=\"junto\"><input id=\"clave\" type=\"password\" autocomplete=\"current-password\" spellcheck=\"false\"><button type=\"button\" id=\"ver\">Ver</button></div>\n    <p id=\"error\" role=\"alert\" hidden></p>\n    <button id=\"boton\">Entrar</button>\n  </form>\n</main>\n<script>\n(function () {\n  'use strict';\n  const $ = (i) => document.getElementById(i), TE = new TextEncoder(), ua = navigator.userAgent;\n  const b64 = (buf) => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };\n  /* Al servidor no va la contraseña: va una prueba que se saca de ella. */\n  async function pruebaDe(clave, correo) {\n    const sal = await crypto.subtle.digest('SHA-256', TE.encode('llavero-nexos-acceso-v1|' + correo));\n    const p = await crypto.subtle.importKey('raw', TE.encode(clave), 'PBKDF2', false, ['deriveBits']);\n    const raiz = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: 600000 }, p, 256);\n    const h = await crypto.subtle.importKey('raw', raiz, 'HKDF', false, ['deriveBits']);\n    return b64(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: TE.encode('prueba-de-acceso') }, h, 256));\n  }\n  const equipo = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : 'Computador';\n  $('ver').addEventListener('click', () => { const v = $('clave').type === 'password'; $('clave').type = v ? 'text' : 'password'; $('ver').textContent = v ? 'Ocultar' : 'Ver'; });\n  $('f').addEventListener('submit', async (ev) => {\n    ev.preventDefault();\n    const correo = $('correo').value.trim().toLowerCase(), clave = $('clave').value, x = $('error'), b = $('boton');\n    const dice = (m) => { x.textContent = m; x.hidden = !m; };\n    dice(''); if (!correo || !clave) return dice('Escribe tu correo y tu contraseña.');\n    b.disabled = true; b.textContent = 'Entrando…';\n    let falla = '';\n    try {\n      const r = await fetch('/api/admin/entrar', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ correo, prueba: await pruebaDe(clave, correo), nombre: equipo }) });\n      const o = await r.json(); if (o.ok) { location.reload(); return; }\n      falla = o.error;\n    } catch (e) { falla = navigator.onLine === false ? 'No hay conexión a internet.' : 'No se pudo entrar. Prueba de nuevo en un momento.'; }\n    b.disabled = false; b.textContent = 'Entrar'; dice(falla);\n  });\n})();\n</script>\n</body>\n</html>\n";
-export async function administracion({ request, env }, url) {
-  const cab = (tipo, mas) => ({ 'content-type': tipo, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY', ...mas });
-  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('No disponible.', { status: 405, headers: cab('text/plain; charset=utf-8') });
-  const foto = /^\/icono-(180|192|512)\.png$/.exec(url.pathname);
-  if (foto) { const r = await env.ASSETS.fetch(new URL('/interno/icono-' + foto[1] + '.png', url)); return new Response(r.body, { status: r.status, headers: cab('image/png', { 'cache-control': 'public, max-age=86400' }) }); }
-  if (url.pathname === '/manifest.webmanifest') return new Response(JSON.stringify({ id: '/', name: 'Administración del Llavero', short_name: 'Admin Llavero', start_url: '/', scope: '/', display: 'standalone', background_color: '#0b0f14', theme_color: '#0b0f14', lang: 'es-CL',
-    icons: ['192', '512'].map((n) => ({ src: '/icono-' + n + '.png', sizes: n + 'x' + n, type: 'image/png' })) }), { headers: cab('application/manifest+json; charset=utf-8') });
-  if (url.pathname !== '/') return new Response('No existe.', { status: 404, headers: cab('text/plain; charset=utf-8') });
-  let html = PUERTA_ADMIN;
-  try {
-    const y = await quienAdmin(env.DB, request, url);
-    if (y) { html = (await panelHTML(env, url)).replace('__SITIO__', env.SITIO || url.origin); if (Date.now() - y.visto > 6 * 3600000) await env.DB.prepare('UPDATE sesiones SET visto = ?2 WHERE id = ?1').bind(y.sesion, Date.now()).run(); }
-  } catch (e) { console.error(e && e.stack || e); return new Response('Algo falló de nuestro lado. Prueba de nuevo en un momento.', { status: 500, headers: cab('text/plain; charset=utf-8') }); }
-  return new Response(html, { headers: cab('text/html; charset=utf-8', { 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" }) });
+// Lo que n8n suma al resumen diario de Nexos Control. Los días son los de Chile.
+async function resumen24(DB, env) {
+  const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' }), en = (d) => horaChile(d + ' 00:00:00') || Date.parse(d + 'T03:00:00Z');
+  const h0 = en(hoy), a0 = en(new Date(Date.parse(hoy + 'T12:00:00Z') - DIA).toISOString().slice(0, 10));
+  const [v, sin, f, p] = await Promise.all([ventas(DB, a0, h0),
+    DB.prepare("SELECT c.correo FROM cuentas c WHERE c.estado = 'pendiente' AND c.rol != 'dueno' AND EXISTS (SELECT 1 FROM compras x WHERE x.cuenta = c.id AND x.estado = 'pagada' AND x.listo < ?1) ORDER BY c.creado LIMIT 10").bind(Date.now() - DIA).all(), lee(DB, 'flow'), lee(DB, 'precio')]);
+  const doble = await DB.prepare("SELECT correo, pago, monto FROM compras WHERE estado = 'repetida' AND listo >= ?1 AND listo < ?2 LIMIT 10").bind(a0, h0).all(); let cobro = f && p ? 'activo' : f ? 'sin precio' : 'sin conectar';
+  if (f && p) { try { await pruebaFlow(env, f); } catch (e) { cobro = e.message; } }
+  return { ok: true, fecha: hoy, ayer: v, clientes: await cuantos(DB), sin_entrar: sin.results.map((x) => x.correo), dobles: doble.results, cobro };
 }
 // Pide la lista de pagos de hoy, sin mirarla: si Flow contesta, las dos llaves sirven.
 const pruebaFlow = (env, f) => flow(env, f, 'GET', '/payment/getPayments', { date: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' }), start: 0, limit: 1 });
@@ -454,11 +431,33 @@ function manifiesto(url) {
   { headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 }
 
+// ADMIN_HOST: solo responde al panel de Nexos Control (con la sesión de un superadmin) y a n8n (con su token). Nada de esto existe en la dirección del llavero.
+async function administra(request, env, r, luego) {
+  const DB = env.DB, org = request.headers.get('Origin'), cors = org === env.PANEL_ORIGEN ? { 'access-control-allow-origin': org, vary: 'Origin' } : {};
+  const di = (o, st) => { const x = json(o, st); for (const k in cors) x.headers.set(k, cors[k]); return x; }, no = () => di({ ok: false, tipo: 'ruta', error: 'No disponible.' }, 404);
+  try {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors.vary ? { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } : {} });
+    if (request.method !== 'POST') return di({ ok: false, tipo: 'metodo', error: 'No disponible.' }, 405);
+    if (r.length === 1 && r[0] === 'resumen') {
+      const a = await lee(DB, 'aviso'), t = request.headers.get('x-llavero'); if (org || !a || !t || !igual(a.token, t)) return no();
+      return di(await resumen24(DB, env));
+    }
+    if (r.length !== 2 || r[0] !== 'panel' || !Object.hasOwn(panel, r[1]) || org !== env.PANEL_ORIGEN) return no();
+    if (!(await esSuperadmin(env, request))) return di({ ok: false, tipo: 'sesion', error: 'Tu sesión de Nexos Control venció. Entra de nuevo.' }, 401);
+    const texto = await request.text(); if (texto.length > 8000) return di({ ok: false, tipo: 'datos', error: 'No disponible.' }, 413);
+    let b; try { b = JSON.parse(texto || '{}') || {}; } catch (e) { return di({ ok: false, tipo: 'datos', error: 'No disponible.' }, 400); }
+    return di(await panel[r[1]](DB, b, { env, luego, sitio: env.SITIO }));
+  } catch (e) {
+    if (e instanceof Falla) return di({ ok: false, tipo: e.tipo, error: e.message, ...e.extra }, e.estado);
+    console.error(e && e.stack || e); return di({ ok: false, tipo: 'servidor', error: 'Algo falló de nuestro lado. Prueba de nuevo en un momento.' }, 500);
+  }
+}
+
 export async function onRequest({ request, env, params, waitUntil }) {
   try {
     const r = params.ruta || [], DB = env.DB, luego = (p) => waitUntil(Promise.resolve(p).catch((e) => console.error(e && e.stack || e)));
     const url = new URL(request.url), esAdmin = !!env.ADMIN_HOST && url.host === env.ADMIN_HOST;
-    if (esAdmin && r[0] !== 'admin' && r[0] !== 'panel') return json({ ok: false, tipo: 'ruta', error: 'No disponible.' }, 404);
+    if (esAdmin) return await administra(request, env, r, luego);
     if (request.method === 'GET' && r.length === 1 && r[0] === 'manifiesto') return manifiesto(url);
     if (r.length === 1 && r[0] === 'vuelta' && (request.method === 'GET' || request.method === 'POST')) {   // Flow devuelve al cliente con un POST: se pasa a la página
       const c = url.searchParams.get('c') || '';
@@ -472,19 +471,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const texto = await request.text();
     if (texto.length > 8000) return json({ ok: false, tipo: 'datos', error: 'No disponible.' }, 413);
     let b; try { b = JSON.parse(texto) || {}; } catch (e) { return json({ ok: false, tipo: 'datos', error: 'No disponible.' }, 400); }
-    const ip = request.headers.get('CF-Connecting-IP') || 'local', x = { env, luego, origen: url.origin, sitio: env.SITIO || url.origin };
-    if (esAdmin) {
-      if (r.length !== 2) return json({ ok: false, tipo: 'ruta', error: 'No disponible.' }, 404);
-      if (r[0] === 'admin' && r[1] === 'entrar') { const s = json({ ok: true }); s.headers.append('Set-Cookie', await admin.entrar(DB, b, ip, url)); return s; }
-      const y = await quienAdmin(DB, request, url);
-      if (r[0] === 'admin' && r[1] === 'salir') {
-        if (y) await DB.prepare('DELETE FROM sesiones WHERE id = ?1').bind(y.sesion).run();
-        const s = json({ ok: true }); s.headers.append('Set-Cookie', ponGalleta(url, 'x', 0)); return s;
-      }
-      if (!y) return json({ ok: false, tipo: 'sesion', error: 'Entra de nuevo.' }, 401);
-      if (r[0] === 'panel' && Object.hasOwn(panel, r[1])) return json(await panel[r[1]](DB, b, y, x));
-      return json({ ok: false, tipo: 'ruta', error: 'No disponible.' }, 404);
-    }
+    const ip = request.headers.get('CF-Connecting-IP') || 'local', x = { env, luego, origen: url.origin };
     if (r.length === 1 && Object.hasOwn(publico, r[0])) return json(await publico[r[0]](DB, b, ip, x));
     return json({ ok: false, tipo: 'ruta', error: 'No disponible.' }, 404);
   } catch (e) {
