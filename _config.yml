@@ -1,0 +1,4 @@
+exclude:
+  - publico
+  - functions
+  - wrangler.toml

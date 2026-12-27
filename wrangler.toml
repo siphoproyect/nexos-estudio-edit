@@ -1,0 +1,13 @@
+name = "llavero"
+pages_build_output_dir = "publico"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "llavero"
+database_id = "e5299f8b-c454-4a33-bda5-e5d14c4c4f57"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "llavero-prueba"
+database_id = "e2586578-a523-4b2f-8860-c9d43725d6f3"
