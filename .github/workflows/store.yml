@@ -29,6 +29,9 @@ on:
         description: A release's tag (v0.2.16), or the number of a run that built the installers
         type: string
         required: true
+  # Solo en esta rama de prueba.
+  push:
+    branches: [prueba-tienda]
 
 permissions:
   contents: read
@@ -47,7 +50,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE: ${{ inputs.source }}
+          SOURCE: ${{ inputs.source || '52213705878' }}
         run: |
           $ErrorActionPreference = "Stop"
           if ($env:SOURCE -match '^v\d+\.\d+\.\d+$') {
@@ -118,3 +121,51 @@ jobs:
           name: ${{ steps.pack.outputs.name }}
           path: store/*.msix
           if-no-files-found: error
+
+      - name: Windows App Certification Kit
+        if: always() && steps.pack.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 15
+        shell: pwsh
+        env:
+          NAME: ${{ steps.pack.outputs.name }}
+        run: |
+          $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          if (-not (Test-Path $kit)) { Write-Host "no kit"; exit 0 }
+          New-Item -ItemType Directory -Force salida | Out-Null
+          $signed = Join-Path ([IO.Path]::GetTempPath()) "nexosestudio-signed.msix"
+          & $kit reset
+          & $kit test -appxpackagepath $signed -reportoutputpath "$PWD\salida\wack.xml"
+          [xml]$r = Get-Content salida\wack.xml
+          Write-Host "OVERALL: $($r.REPORT.OVERALL_RESULT)"
+          $r.SelectNodes("//TEST") | ForEach-Object { Write-Host "$($_.RESULT.InnerText) | $($_.NAME) | $(@($_.MESSAGES.MESSAGE.TEXT) -join ' ; ')" }
+
+      - name: Capturas
+        if: always() && steps.pack.outcome == 'success'
+        timeout-minutes: 20
+        shell: powershell
+        env:
+          PROGRAM: ${{ steps.fetch.outputs.program }}
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 3
+          python -m pip install -q pyautogui pillow
+          $conf = "$env:APPDATA\cl.nexosestudio.app"
+          New-Item -ItemType Directory -Force $conf | Out-Null
+          [IO.File]::WriteAllText("$conf\settings.json", '{"dark":true,"locale":"es"}')
+          $env:PYTHONIOENCODING = "utf-8"
+          $videos = "$env:USERPROFILE\Videos"
+          New-Item -ItemType Directory -Force "$videos\material" | Out-Null
+          Copy-Item prueba\clips\* "$videos\material"
+          python prueba\proyecto.py "$env:PROGRAM\nexosestudio.exe" "$videos\material" "$videos\proyectos"
+          $p = (Get-ChildItem "$videos\proyectos" -Directory | Select-Object -First 1).FullName
+          New-Item -ItemType Directory -Force salida | Out-Null
+          Copy-Item "$videos\proyectos\*.png" salida
+          Get-AppxPackage *NexosEstudioEdit* | Format-List Name, Version, InstallLocation
+          python prueba\capturas.py "$env:LOCALAPPDATA\Microsoft\WindowsApps\nexosestudio.exe" $p salida
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: capturas
+          path: salida
