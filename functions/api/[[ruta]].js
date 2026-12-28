@@ -291,6 +291,7 @@ const publico = {
     const r = await DB.prepare("UPDATE cuentas SET clave_sal = ?2, clave_hash = ?3, codigo = NULL, estado = 'activa', activado = COALESCE(activado, ?4) WHERE id = ?1 AND codigo = ?5")
       .bind(c.id, sal, await resumen(DB, sal, prueba), Date.now(), c.codigo).run();
     if (!r.meta.changes) throw new Falla('codigo', 'Ese código ya se usó. Entra con tu correo y tu contraseña.', 403);
+    if (c.rol === 'dueno') await DB.prepare('DELETE FROM sesiones WHERE cuenta = ?1').bind(c.id).run();
     return inscribe(DB, c, q);
   },
   async entrar(DB, b, ip) {
@@ -400,7 +401,55 @@ const panel = {
   },
   async desconectar(DB) { await DB.prepare("DELETE FROM config WHERE k = 'flow'").run(); return { ok: true }; }
 };
-// Quién administra lo decide Nexos Control: el panel manda la sesión de Supabase y aquí se le pregunta a Supabase si es superadmin.
+const SESION = 90 * DIA, galleta = (url) => url.protocol === 'https:' ? '__Host-adm' : 'adm';   // en pruebas locales no hay https
+const ponGalleta = (url, v, dura) => galleta(url) + '=' + v + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + dura + (url.protocol === 'https:' ? '; Secure' : '');
+async function quienAdmin(DB, request, url) {
+  const m = new RegExp('(?:^|;\\s*)' + galleta(url) + '=(\\w{16})\\.(\\w{43,44})(?:;|$)').exec(request.headers.get('Cookie') || ''); if (!m) return null;
+  const r = await DB.prepare(`SELECT s.id AS sesion, s.ficha_hash, s.visto, c.id, c.correo, c.rol, c.estado
+    FROM sesiones s JOIN cuentas c ON c.id = s.cuenta WHERE s.id = ?1`).bind(m[1]).first();
+  return r && igual(r.ficha_hash, await sha(m[2])) && r.rol === 'dueno' && r.estado === 'activa' && Date.now() - r.visto < SESION ? r : null;
+}
+const admin = {
+  async entrar(DB, b, ip, url) {
+    const correo = exigeCorreo(b.correo), prueba = exigePrueba(b.prueba);
+    await freno(DB, correo, ip);
+    const c = await DB.prepare('SELECT * FROM cuentas WHERE correo = ?1').bind(correo).first();
+    const h = await resumen(DB, (c && c.clave_sal) || 'nadie', prueba);
+    if (!c || !c.clave_hash || !igual(c.clave_hash, h) || c.rol !== 'dueno' || c.estado !== 'activa') {   // a un cliente se le contesta lo mismo que a un extraño
+      await anota(DB, correo, ip);
+      throw new Falla('entrar', 'El correo o la contraseña no son correctos.', 403);
+    }
+    const s = id(), ficha = b64(azar(32)).replace(/[+/=]/g, 'x'), t = Date.now();
+    await DB.batch([DB.prepare('DELETE FROM sesiones WHERE visto < ?1').bind(t - SESION),
+      DB.prepare('INSERT INTO sesiones (id, cuenta, nombre, ficha_hash, creado, visto) VALUES (?1, ?2, ?3, ?4, ?5, ?5)').bind(s, c.id, corta(b.nombre, 60), await sha(ficha), t)]);
+    return ponGalleta(url, s + '.' + ficha, SESION / 1000);
+  }
+};
+async function panelHTML(env, url) {
+  const v = await env.DB.prepare("SELECT version, llave FROM versiones WHERE nombre = 'panel' ORDER BY creado DESC LIMIT 1").first();
+  if (!v) throw new Error('falta la versión del panel');
+  const r = await env.ASSETS.fetch(new URL('/interno/panel-' + v.version + '.cif', url)); if (!r.ok) throw new Error('falta el archivo del panel');
+  const p = await r.json(), de = (t) => Uint8Array.from(atob(t), (x) => x.charCodeAt(0));
+  const k = await crypto.subtle.importKey('raw', de(v.llave), 'AES-GCM', false, ['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: de(p.iv), additionalData: TE.encode('panel|' + v.version) }, k, de(p.ct)));
+}
+const PUERTA_ADMIN = "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Administración del Llavero</title>\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"apple-touch-icon\" href=\"/icono-180.png\">\n<link rel=\"icon\" href=\"/icono-192.png\">\n<meta name=\"theme-color\" content=\"#0b0f14\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Admin Llavero\">\n<meta name=\"robots\" content=\"noindex, nofollow\">\n<style>\n  *{box-sizing:border-box;margin:0;padding:0}\n  html{-webkit-text-size-adjust:100%}\n  body{background:#0b0f14;color:#eef2f7;font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;\n    letter-spacing:-.01em;min-height:100dvh;-webkit-tap-highlight-color:transparent;display:flex}\n  main{width:100%;max-width:420px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}\n  form{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:22px 20px}\n  h1{font-size:19px;font-weight:650;letter-spacing:-.02em}\n  p{color:#94a3b8;font-size:13.5px;margin-top:6px}\n  label{display:block;font-size:12.5px;color:#a9b6c7;margin:16px 0 6px;font-weight:600}\n  input{width:100%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);color:#eef2f7;border-radius:13px;padding:13px 14px;font-size:16px;font-family:inherit}\n  input:focus{outline:none;border-color:rgba(240,180,41,.65);box-shadow:0 0 0 4px rgba(240,180,41,.12)}\n  .junto{display:flex;gap:8px}\n  button{border-radius:13px;font-family:inherit;font-weight:600;font-size:13.5px;min-height:48px;padding:0 15px;cursor:pointer;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#eef2f7;flex:none}\n  button:focus-visible{outline:2px solid #f0b429;outline-offset:2px}\n  #boton{width:100%;margin-top:20px;font-size:16px;font-weight:700;background:linear-gradient(145deg,#ffd166,#e8a50f);border:none;color:#1a1205;min-height:52px}\n  #boton:disabled{opacity:.6}\n  #error{color:#ff9c9c;font-weight:550;margin-top:14px}\n  [hidden]{display:none!important}\n</style>\n</head>\n<body>\n<main>\n  <form id=\"f\" novalidate>\n    <h1>Administración del Llavero</h1>\n    <p>Entra con el correo y la contraseña maestra de tu llavero.</p>\n    <label for=\"correo\">Correo</label>\n    <input id=\"correo\" type=\"email\" inputmode=\"email\" autocomplete=\"username\" autocapitalize=\"off\" spellcheck=\"false\">\n    <label for=\"clave\">Contraseña maestra</label>\n    <div class=\"junto\"><input id=\"clave\" type=\"password\" autocomplete=\"current-password\" spellcheck=\"false\"><button type=\"button\" id=\"ver\">Ver</button></div>\n    <p id=\"error\" role=\"alert\" hidden></p>\n    <button id=\"boton\">Entrar</button>\n  </form>\n</main>\n<script>\n(function () {\n  'use strict';\n  const $ = (i) => document.getElementById(i), TE = new TextEncoder(), ua = navigator.userAgent;\n  const b64 = (buf) => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };\n  /* Al servidor no va la contraseña: va una prueba que se saca de ella. */\n  async function pruebaDe(clave, correo) {\n    const sal = await crypto.subtle.digest('SHA-256', TE.encode('llavero-nexos-acceso-v1|' + correo));\n    const p = await crypto.subtle.importKey('raw', TE.encode(clave), 'PBKDF2', false, ['deriveBits']);\n    const raiz = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: 600000 }, p, 256);\n    const h = await crypto.subtle.importKey('raw', raiz, 'HKDF', false, ['deriveBits']);\n    return b64(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: TE.encode('prueba-de-acceso') }, h, 256));\n  }\n  const equipo = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : 'Computador';\n  $('ver').addEventListener('click', () => { const v = $('clave').type === 'password'; $('clave').type = v ? 'text' : 'password'; $('ver').textContent = v ? 'Ocultar' : 'Ver'; });\n  $('f').addEventListener('submit', async (ev) => {\n    ev.preventDefault();\n    const correo = $('correo').value.trim().toLowerCase(), clave = $('clave').value, x = $('error'), b = $('boton');\n    const dice = (m) => { x.textContent = m; x.hidden = !m; };\n    dice(''); if (!correo || !clave) return dice('Escribe tu correo y tu contraseña.');\n    b.disabled = true; b.textContent = 'Entrando…';\n    let falla = '';\n    try {\n      const r = await fetch('/api/admin/entrar', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ correo, prueba: await pruebaDe(clave, correo), nombre: equipo }) });\n      const o = await r.json(); if (o.ok) { location.reload(); return; }\n      falla = o.error;\n    } catch (e) { falla = navigator.onLine === false ? 'No hay conexión a internet.' : 'No se pudo entrar. Prueba de nuevo en un momento.'; }\n    b.disabled = false; b.textContent = 'Entrar'; dice(falla);\n  });\n})();\n</script>\n</body>\n</html>\n";
+export async function administracion({ request, env }, url) {
+  const cab = (tipo, mas) => ({ 'content-type': tipo, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY', ...mas });
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('No disponible.', { status: 405, headers: cab('text/plain; charset=utf-8') });
+  const foto = /^\/icono-(180|192|512)\.png$/.exec(url.pathname);
+  if (foto) { const r = await env.ASSETS.fetch(new URL('/interno/icono-' + foto[1] + '.png', url)); return new Response(r.body, { status: r.status, headers: cab('image/png', { 'cache-control': 'public, max-age=86400' }) }); }
+  if (url.pathname === '/manifest.webmanifest') return new Response(JSON.stringify({ id: '/', name: 'Administración del Llavero', short_name: 'Admin Llavero', start_url: '/', scope: '/', display: 'standalone', background_color: '#0b0f14', theme_color: '#0b0f14', lang: 'es-CL',
+    icons: ['192', '512'].map((n) => ({ src: '/icono-' + n + '.png', sizes: n + 'x' + n, type: 'image/png' })) }), { headers: cab('application/manifest+json; charset=utf-8') });
+  if (url.pathname !== '/') return new Response('No existe.', { status: 404, headers: cab('text/plain; charset=utf-8') });
+  let html = PUERTA_ADMIN;
+  try {
+    const y = await quienAdmin(env.DB, request, url);
+    if (y) { html = (await panelHTML(env, url)).replace('__SITIO__', env.SITIO || url.origin); if (Date.now() - y.visto > 6 * 3600000) await env.DB.prepare('UPDATE sesiones SET visto = ?2 WHERE id = ?1').bind(y.sesion, Date.now()).run(); }
+  } catch (e) { console.error(e && e.stack || e); return new Response('Algo falló de nuestro lado. Prueba de nuevo en un momento.', { status: 500, headers: cab('text/plain; charset=utf-8') }); }
+  return new Response(html, { headers: cab('text/html; charset=utf-8', { 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" }) });
+}
+// Nexos Control solo ve los pagos: manda la sesión de Supabase y aquí se le pregunta a Supabase si es superadmin.
 const vistos = new Map();
 async function esSuperadmin(env, request) {
   const m = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/.exec(request.headers.get('Authorization') || ''); if (!m || m[1].length > 6000) return false;
@@ -439,8 +488,15 @@ function manifiesto(url) {
   { headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 }
 
-// ADMIN_HOST: solo responde al panel de Nexos Control (con la sesión de un superadmin) y a n8n (con su token). Nada de esto existe en la dirección del llavero.
-async function administra(request, env, r, luego) {
+// Lo único del Llavero que ve Nexos Control: los pagos, con la fecha de Chile.
+async function pagosNexos(DB) {
+  const v = await DB.prepare("SELECT correo, estado, monto, COALESCE(cobrado, listo) AS t FROM compras WHERE estado IN ('pagada', 'repetida') ORDER BY t DESC LIMIT 2000").all();
+  return { ok: true, pagos: v.results.map((c) => ({ fecha: new Date(c.t).toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' }), correo: c.correo, monto: Number(c.monto), doble: c.estado === 'repetida' })) };
+}
+
+// ADMIN_HOST atiende a tres: su propia página (la cuenta del dueño, con galleta), n8n (con su token) y Nexos Control, que solo puede ver los pagos.
+// Nada de esto existe en la dirección del llavero.
+async function administra(request, env, r, luego, url) {
   const DB = env.DB, org = request.headers.get('Origin'), cors = org === env.PANEL_ORIGEN ? { 'access-control-allow-origin': org, vary: 'Origin' } : {};
   const di = (o, st) => { const x = json(o, st); for (const k in cors) x.headers.set(k, cors[k]); return x; }, no = () => di({ ok: false, tipo: 'ruta', error: 'No disponible.' }, 404);
   try {
@@ -450,11 +506,24 @@ async function administra(request, env, r, luego) {
       const a = await lee(DB, 'aviso'), t = request.headers.get('x-llavero'); if (org || !a || !t || !igual(a.token, t)) return no();
       return di(await resumen24(DB, env));
     }
-    if (r.length !== 2 || r[0] !== 'panel' || !Object.hasOwn(panel, r[1]) || org !== env.PANEL_ORIGEN) return no();
-    if (!(await esSuperadmin(env, request))) return di({ ok: false, tipo: 'sesion', error: 'Tu sesión de Nexos Control venció. Entra de nuevo.' }, 401);
+    if (r.length === 1 && r[0] === 'pagos') {
+      if (org !== env.PANEL_ORIGEN) return no();
+      return (await esSuperadmin(env, request)) ? di(await pagosNexos(DB)) : di({ ok: false, tipo: 'sesion', error: 'Tu sesión de Nexos Control venció. Entra de nuevo.' }, 401);
+    }
+    // lo demás es solo para la página de administración
+    if (org !== url.origin || r.length !== 2) return no();
+    if (!(request.headers.get('content-type') || '').startsWith('application/json')) return di({ ok: false, tipo: 'datos', error: 'No disponible.' }, 415);
     const texto = await request.text(); if (texto.length > 8000) return di({ ok: false, tipo: 'datos', error: 'No disponible.' }, 413);
     let b; try { b = JSON.parse(texto || '{}') || {}; } catch (e) { return di({ ok: false, tipo: 'datos', error: 'No disponible.' }, 400); }
-    return di(await panel[r[1]](DB, b, { env, luego, sitio: env.SITIO }));
+    if (r[0] === 'admin' && r[1] === 'entrar') { const s = json({ ok: true }); s.headers.append('Set-Cookie', await admin.entrar(DB, b, request.headers.get('CF-Connecting-IP') || 'local', url)); return s; }
+    const y = await quienAdmin(DB, request, url);
+    if (r[0] === 'admin' && r[1] === 'salir') {
+      if (y) await DB.prepare('DELETE FROM sesiones WHERE id = ?1').bind(y.sesion).run();
+      const s = json({ ok: true }); s.headers.append('Set-Cookie', ponGalleta(url, 'x', 0)); return s;
+    }
+    if (r[0] !== 'panel' || !Object.hasOwn(panel, r[1])) return no();
+    if (!y) return di({ ok: false, tipo: 'sesion', error: 'Entra de nuevo.' }, 401);
+    return di(await panel[r[1]](DB, b, { env, luego, sitio: env.SITIO || url.origin }));
   } catch (e) {
     if (e instanceof Falla) return di({ ok: false, tipo: e.tipo, error: e.message, ...e.extra }, e.estado);
     console.error(e && e.stack || e); return di({ ok: false, tipo: 'servidor', error: 'Algo falló de nuestro lado. Prueba de nuevo en un momento.' }, 500);
@@ -465,7 +534,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
   try {
     const r = params.ruta || [], DB = env.DB, luego = (p) => waitUntil(Promise.resolve(p).catch((e) => console.error(e && e.stack || e)));
     const url = new URL(request.url), esAdmin = !!env.ADMIN_HOST && url.host === env.ADMIN_HOST;
-    if (esAdmin) return await administra(request, env, r, luego);
+    if (esAdmin) return await administra(request, env, r, luego, url);
     if (request.method === 'GET' && r.length === 1 && r[0] === 'manifiesto') return manifiesto(url);
     if (request.method === 'GET' && r.length === 1 && r[0] === 'tienda') return tiendaPublica(DB);
     if (r.length === 1 && r[0] === 'vuelta' && (request.method === 'GET' || request.method === 'POST')) {   // Flow devuelve al cliente con un POST: se pasa a la página
