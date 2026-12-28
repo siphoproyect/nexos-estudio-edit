@@ -191,6 +191,7 @@
   const VUELTAS = 600000, BOVEDA = 'llavero_nexos_v1';
   const ua = navigator.userAgent;
   const esIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const tactil = esIOS || matchMedia('(pointer: coarse)').matches;   // en un teléfono no se pone solo el cursor: tapaba el botón de instalar
   const instalada = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   const b64 = (buf) => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };
   const deB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
@@ -353,7 +354,7 @@
   function instalar() { if (!invitacion) return; const e = invitacion; invitacion = null; e.prompt(); }
   function pintaInstalar() {
     if (!$('v_instalar') || instalada || !invitacion || ($('v_entrar').hidden && $('v_crear').hidden)) return;
-    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;   // mientras escribe, que nada se mueva
     $('v_instalar').style.order = 5;
     $('i_titulo').textContent = 'Instálalo como una app'; $('i_texto').textContent = 'Queda con su icono y funciona sin internet.';
     $('i_pasos').hidden = true; $('i_boton').hidden = false; $('v_instalar').hidden = false;
@@ -406,7 +407,7 @@
     turno++; pintaPagado();
     const hayLlaves = !!localStorage.getItem(BOVEDA);
     $('e_texto').textContent = msj || (hayLlaves ? 'Tus llaves siguen guardadas en este equipo. Entra con el correo y la contraseña de tu cuenta.' : 'Con el correo y la contraseña de tu cuenta.');
-    if (vista === 'comprar') { error('t_error', ''); ve('comprar'); if (!esIOS) $('t_correo').focus(); return; }
+    if (vista === 'comprar') { error('t_error', ''); ve('comprar'); if (!tactil) $('t_correo').focus(); return; }
     if (esIOS && !instalada && !sinInstalar) {
       $('i_titulo').textContent = pagado && pagado.pago ? 'Pago confirmado. Ahora instálalo' : 'Primero agrégalo a tu pantalla de inicio';
       $('i_texto').textContent = 'Lo que guardes en el navegador no pasa a la app instalada. Por eso, instálala antes de crear tu cuenta:';
@@ -419,7 +420,7 @@
       ve('instalar'); $('i_igual').hidden = false; verTienda(); return;
     }
     ve(vista || 'entrar'); pintaInstalar(); verTienda();
-    if (!esIOS) $(vista === 'crear' ? (pagado ? 'c_clave' : 'c_codigo') : 'e_correo').focus();
+    if (!tactil) $(vista === 'crear' ? (pagado ? 'c_clave' : 'c_codigo') : 'e_correo').focus();
   }
 
   /* ---------- entrar y crear ---------- */
