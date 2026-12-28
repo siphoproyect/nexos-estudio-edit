@@ -53,6 +53,7 @@
   button:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
   .principal{background:linear-gradient(145deg,#ffd166,#e8a50f);border:none;color:#1a1205;width:100%;padding:15px;font-size:16px;font-weight:700;margin-top:20px;
     box-shadow:0 10px 26px rgba(240,180,41,.3)}
+  .segundo{width:100%;padding:15px;font-size:16px;margin-top:10px}
   .mini{padding:9px 13px;font-size:13px;min-height:46px;border-radius:13px;flex:none}
   .enlace{background:none;border:none;color:var(--oro2);font-size:14px;font-weight:600;min-height:44px;padding:8px 12px;width:100%}
   .enlace.tenue{color:var(--suave);font-weight:500;font-size:13px}
@@ -130,9 +131,10 @@
         <input id="t_correo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false">
         <p class="texto">Con este correo vas a entrar a tu llavero.</p>
         <p id="t_error" class="error" role="alert" hidden></p>
-        <button class="principal" id="t_boton">Ir a pagar</button>
+        <button class="principal" id="t_boton">Pagar con tarjeta</button>
+        <button class="segundo" id="t_transfe">Pagar por transferencia</button>
       </form>
-      <p class="texto centro" style="margin-top:14px">Pagas con débito, crédito o prepago en Webpay, por medio de Flow. Apenas se confirma, creas tu contraseña y entras.</p>
+      <p class="texto centro" style="margin-top:14px">Tarjeta de débito, crédito o prepago con Webpay, o transferencia desde tu banco con Khipu. Los dos pagos van por medio de Flow. Apenas se confirma, creas tu contraseña y entras.</p>
       <button class="enlace" data-ir="entrar">Ya tengo cuenta: entrar</button>
       <p class="legal"><a href="https://nexosestudio.cl/terminos" target="_blank" rel="noopener">Términos</a><a href="https://nexosestudio.cl/reembolsos" target="_blank" rel="noopener">Reembolsos</a><a href="https://nexosestudio.cl/privacidad" target="_blank" rel="noopener">Privacidad</a><!--email_off--><a href="mailto:contacto@nexosestudio.cl">Ayuda</a><!--/email_off--></p>
     </section>
@@ -142,7 +144,7 @@
       <h2 id="g_titulo" role="status"></h2>
       <p class="texto" id="g_texto"></p>
       <button class="principal" id="g_revisar" hidden>Revisar otra vez</button>
-      <a class="enlace" id="g_pagar" style="margin-top:8px" hidden>No alcancé a pagar: volver al pago</a>
+      <button class="enlace" id="g_pagar" style="margin-top:8px" hidden>No alcancé a pagar: elegir cómo pagar</button>
     </section>
 
     <section id="v_crear" class="caja" hidden>
@@ -382,10 +384,11 @@
       if (r && r.estado === 'lista') return pagoListo(r);
       if (r && r.estado === 'rechazada') { await borra('compra'); await verTienda(); $('t_correo').value = r.correo || ''; puerta(tienda ? 'comprar' : 'entrar'); if (tienda) error('t_error', 'El pago no se aprobó. Puedes intentarlo otra vez.'); return; }
       const s = Date.now() - t0;
+      /* Flow contesta apenas vuelve quien pagó: si en 8 segundos no hay nada, lo más seguro es que no alcanzó a pagar */
+      if (s > 8000 && r && r.correo) { $('g_pagar').onclick = async () => { await verTienda(); $('t_correo').value = r.correo; puerta(tienda ? 'comprar' : 'entrar'); }; $('g_pagar').hidden = false; }
       if (s > 40000) {
         $('g_titulo').textContent = 'Todavía no nos llega tu pago';
         $('g_texto').textContent = 'Si ya pagaste, no pagues de nuevo: apenas se confirme, tu acceso queda activo' + (r && r.correo ? ' para ' + r.correo : '') + '.';
-        if (r && r.url) { $('g_pagar').href = r.url; $('g_pagar').hidden = false; }
       }
       if (s > 600000) { $('g_giro').hidden = true; $('g_revisar').hidden = false; $('g_revisar').onclick = () => esperaPago(c); return; }
       await espera(s < 60000 ? 2000 : 6000);
@@ -475,15 +478,19 @@
     if (clave !== $('c_clave2').value) return error('c_error', 'Las dos contraseñas no son iguales.');
     intenta('crear', { correo, codigo }, clave, 'c_error', $('c_boton'));
   });
+  /* dos formas de pagar; con Enter va la tarjeta, que es el primer botón */
+  let medio = 'tarjeta';
+  const sueltaPago = () => { ocupado($('t_boton'), false); ocupado($('t_transfe'), false); };
+  $('t_boton').addEventListener('click', () => { medio = 'tarjeta'; }); $('t_transfe').addEventListener('click', () => { medio = 'transferencia'; });
   $('f_comprar').addEventListener('submit', async (ev) => {
-    ev.preventDefault(); const correo = correoDe('t_correo'), b = $('t_boton');
+    ev.preventDefault(); const correo = correoDe('t_correo'), transfe = medio === 'transferencia', b = $(transfe ? 't_transfe' : 't_boton');
     if (!valeCorreo(correo)) return error('t_error', 'Escribe tu correo completo.');
-    error('t_error', ''); ocupado(b, true, 'Abriendo el pago…');
-    try { const r = await pide('comprar', { correo }); await guarda('compra', { id: r.compra, ficha: r.ficha, desde: Date.now() }); location.assign(r.url); setTimeout(() => ocupado(b, false), 4000); }
-    catch (e) { ocupado(b, false); if (e.tipo === 'ya') $('e_correo').value = correo; error('t_error', e.message); }
+    error('t_error', ''); $(transfe ? 't_boton' : 't_transfe').disabled = true; ocupado(b, true, 'Abriendo el pago…');
+    try { const r = await pide('comprar', { correo, medio }); await guarda('compra', { id: r.compra, ficha: r.ficha, desde: Date.now() }); location.assign(r.url); setTimeout(sueltaPago, 4000); }
+    catch (e) { sueltaPago(); if (e.tipo === 'ya') $('e_correo').value = correo; error('t_error', e.message); }
   });
   /* si vuelve con el botón de atrás del navegador, el formulario queda usable */
-  window.addEventListener('pageshow', (e) => { if (e.persisted && $('t_boton')) ocupado($('t_boton'), false); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted && $('t_boton')) sueltaPago(); });
   $('i_copiar').addEventListener('click', () => { const b = $('i_copiar'); const antes = b.textContent, k = $('i_cod').textContent; navigator.clipboard.writeText(dentroDeApp ? location.origin + '/#c=' + k.replace(/-/g, '') : k).then(() => { b.textContent = 'Copiado'; setTimeout(() => { b.textContent = antes; }, 2500); }, () => { b.textContent = 'Mantén presionado el código para copiarlo'; }); });
   /* si pega el mensaje completo, saca de ahí el código y el correo */
   function acomoda(t) {

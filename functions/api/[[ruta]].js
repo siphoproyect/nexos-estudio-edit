@@ -222,6 +222,7 @@ async function cobroFlow(DB, env, texto, luego) {
 }
 
 /* ---------- lo que puede hacer el cliente ---------- */
+const MEDIOS = { tarjeta: 1, transferencia: 22 };   // números de Flow: 1 Webpay, 22 Khipu, 9 todos los que tenga activos la cuenta
 const publico = {
   async tienda(DB) {
     const [f, p] = await Promise.all([lee(DB, 'flow'), lee(DB, 'precio')]);
@@ -243,8 +244,9 @@ const publico = {
       urlConfirmation: x.origen + '/api/cobro/flow', urlReturn: x.origen + '/api/vuelta?c=' + c.id + '.' + c.ficha };
     let o;
     try {
-      try { o = await flow(x.env, f, 'POST', '/payment/create', { ...orden, paymentMethod: 1 }); }            // directo a Webpay
-      catch (e) { if (e.tipo === 'correo' || !e.extra || !(e.extra.codigo < 500)) throw e; o = await flow(x.env, f, 'POST', '/payment/create', { ...orden, paymentMethod: 9 }); }   // si no lo tiene activo, que elija
+      const medio = Object.hasOwn(MEDIOS, b.medio) ? MEDIOS[b.medio] : MEDIOS.tarjeta;
+      try { o = await flow(x.env, f, 'POST', '/payment/create', { ...orden, paymentMethod: medio }); }        // directo a donde eligió
+      catch (e) { if (e.tipo === 'correo' || !e.extra || !(e.extra.codigo < 500)) throw e; o = await flow(x.env, f, 'POST', '/payment/create', { ...orden, paymentMethod: 9 }); }   // si no está activo en la cuenta de Flow, que elija ahí
       if (!o.url || !o.token) throw new Error('sin dirección de pago');
     } catch (e) { console.error('comprar', e.message); if (e.tipo === 'correo') throw e; throw new Falla('flow', 'No se pudo abrir el pago. Prueba de nuevo en un momento.', 503); }
     const url = o.url + '?token=' + encodeURIComponent(o.token);
