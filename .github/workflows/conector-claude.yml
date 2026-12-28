@@ -177,21 +177,29 @@ jobs:
         with:
           name: Nexos-Estudio-Edit-para-Claude
           path: paquete
-      - name: El editor, Claude, y un proyecto para abrir
+      - name: El editor
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          poner() {
-            hdiutil attach -nobrowse -quiet -mountpoint "$RUNNER_TEMP/imagen" "$1"
-            cp -R "$RUNNER_TEMP"/imagen/*.app /Applications/
-            hdiutil detach -quiet "$RUNNER_TEMP/imagen"
-          }
           gh run download "$CORRIDA" --repo "$GITHUB_REPOSITORY" --name NexosEstudioEdit-macos-x86_64 --dir editor
-          poner editor/*.dmg
-          curl -fsSL -o claude.dmg https://claude.ai/api/desktop/darwin/universal/dmg/latest/redirect
-          poner claude.dmg
+          hdiutil attach -nobrowse -quiet -mountpoint "$RUNNER_TEMP/imagen" editor/*.dmg
+          cp -R "$RUNNER_TEMP"/imagen/*.app /Applications/
+          hdiutil detach -quiet "$RUNNER_TEMP/imagen"
           unzip -q paquete/*.mcpb -d conector
-          node conectores/claude/pruebas/real.js "$PWD/conector" "$HOME/Movies/Boton"
+      # Sin la app Claude: se abre solo y edita a la vista de la persona.
+      - name: Trabajar a la vista
+        run: |
+          for i in $(seq -w 1 16); do
+            sleep 2.5
+            screencapture -x "/tmp/vista.png" || continue
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 1600 /tmp/vista.png --out /tmp/vista.jpg > /dev/null
+            echo "FOTO vista-$i $(base64 < /tmp/vista.jpg | tr -d '\n')"
+          done &
+          node conectores/claude/pruebas/real.js "$PWD/conector" "$HOME/Movies/Boton" --ventana
+          wait
+          pkill -x nexosestudio || true
+      - name: La app Claude
+        run: brew install --quiet --cask claude
       - name: Apretarlo
         run: |
           proyecto="$(find "$HOME/Movies/Boton" -mindepth 1 -maxdepth 1 -type d | head -1)"

@@ -55,6 +55,11 @@ const GONE: Duration = Duration::from_secs(25);
 /// the window comes up in front of the person.
 const AFRESH: Duration = Duration::from_secs(180);
 
+/// A request that comes this soon after the last was done was asked for
+/// together with it: between one and the next that Claude thinks of there
+/// is more.
+const TOGETHER: Duration = Duration::from_millis(500);
+
 /// How long Claude is refused after the person pressed Stop, and after each
 /// time it tries all the same. Long enough for it to be told, and shorter
 /// than it takes the person to ask for something else.
@@ -100,6 +105,10 @@ struct Stage {
     /// When Claude last asked for something, and the wait for the next.
     asked: Cell<Option<Instant>>,
     quiet: slint::Timer,
+    /// When what was asked for last had been acted out, and how many of
+    /// them have come one straight after another.
+    over: Cell<Option<Instant>>,
+    together: Cell<u32>,
     /// Until when Claude is refused.
     stopped: Cell<Option<Instant>>,
     /// An export that is about to start.
@@ -176,8 +185,19 @@ pub(super) fn begin(studio: &mut Studio, app: &App, plan: Plan, done: Sender<()>
         }
     };
     app.global::<ClaudeHand>().set_busy(scene.is_some());
+    // Many things asked for at once wait for one another: each of them goes
+    // by a little faster than the one before.
+    let together = STAGE.with(|stage| {
+        let straight = |over: Instant| over.elapsed() < TOGETHER;
+        let count = match stage.over.get() {
+            Some(over) if straight(over) => stage.together.get() + 1,
+            _ => 0,
+        };
+        stage.together.replace(count);
+        count
+    });
     let play = Play {
-        pace: concat_hand::pace(&beats),
+        pace: concat_hand::pace(&beats) / (1.0 + 0.3 * f64::from(together)),
         beats: beats.into(),
         scene,
         now: None,
@@ -267,7 +287,10 @@ fn rest(app: &App) {
     hand.set_ring(1.0);
     hand.set_carrying(SharedString::default());
     hand.set_marked(false);
-    STAGE.with(|stage| stage.clock.stop());
+    STAGE.with(|stage| {
+        stage.clock.stop();
+        stage.over.set(Some(Instant::now()));
+    });
 }
 
 /// The edit is about to be made: what was shown of it goes.

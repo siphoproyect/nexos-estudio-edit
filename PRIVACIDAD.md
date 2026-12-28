@@ -38,8 +38,8 @@ datos sobre ti.
 
 **El botón Claude** abre la app Claude con un mensaje empezado, que trae el nombre y la
 carpeta de tu proyecto. No se envía hasta que tú lo mandas. Si además instalas su
-conector, la ventana recibe los cambios que le pidas a Claude; los recibe solo desde
-tu propio equipo. Para trabajar, Claude lee los datos del proyecto, los nombres de los
+conector, la ventana se abre cuando hace falta y recibe los cambios que le pidas a
+Claude; los recibe solo desde tu propio equipo. Para trabajar, Claude lee los datos del proyecto, los nombres de los
 archivos que busca y las imágenes que mira para revisar, y eso le llega a Anthropic
 según la política de privacidad de Claude. Tus videos no salen del equipo. Si no usas el botón ni
 instalas el conector, nada de esto ocurre.
