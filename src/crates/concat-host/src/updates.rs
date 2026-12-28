@@ -966,7 +966,7 @@ mod tests {
         }
         assert_eq!(
             manifest_url("v0.2.6"),
-            "https://github.com/jub0t/Concat/releases/download/v0.2.6/manifest.json"
+            "https://github.com/siphoproyect/nexos-estudio-edit/releases/download/v0.2.6/manifest.json"
         );
     }
 
