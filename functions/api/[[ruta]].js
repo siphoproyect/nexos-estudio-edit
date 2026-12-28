@@ -449,17 +449,6 @@ export async function administracion({ request, env }, url) {
   } catch (e) { console.error(e && e.stack || e); return new Response('Algo falló de nuestro lado. Prueba de nuevo en un momento.', { status: 500, headers: cab('text/plain; charset=utf-8') }); }
   return new Response(html, { headers: cab('text/html; charset=utf-8', { 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" }) });
 }
-// Nexos Control solo ve los pagos: manda la sesión de Supabase y aquí se le pregunta a Supabase si es superadmin.
-const vistos = new Map();
-async function esSuperadmin(env, request) {
-  const m = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/.exec(request.headers.get('Authorization') || ''); if (!m || m[1].length > 6000) return false;
-  const k = await sha(m[1]); if ((vistos.get(k) || 0) > Date.now()) return true;
-  let r; try { r = await fetch(env.PANEL_LOGIN + '/rest/v1/rpc/es_superadmin', { method: 'POST', signal: AbortSignal.timeout(9000), headers: { apikey: env.PANEL_CLAVE, Authorization: 'Bearer ' + m[1], 'content-type': 'application/json' }, body: '{}' }); }
-  catch (e) { throw new Falla('panel', 'Nexos Control no responde. Prueba de nuevo en un momento.', 503); }
-  if (r.status >= 500) throw new Falla('panel', 'Nexos Control no responde. Prueba de nuevo en un momento.', 503);
-  if (!r.ok || (await r.text()).trim() !== 'true') return false;
-  if (vistos.size > 200) vistos.clear(); vistos.set(k, Date.now() + 60000); return true;
-}
 // Lo que n8n suma al resumen diario de Nexos Control. Los días son los de Chile.
 async function resumen24(DB, env) {
   const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' }), en = (d) => horaChile(d + ' 00:00:00') || Date.parse(d + 'T03:00:00Z');
@@ -488,27 +477,15 @@ function manifiesto(url) {
   { headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 }
 
-// Lo único del Llavero que ve Nexos Control: los pagos, con la fecha de Chile.
-async function pagosNexos(DB) {
-  const v = await DB.prepare("SELECT correo, estado, monto, COALESCE(cobrado, listo) AS t FROM compras WHERE estado IN ('pagada', 'repetida') ORDER BY t DESC LIMIT 2000").all();
-  return { ok: true, pagos: v.results.map((c) => ({ fecha: new Date(c.t).toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' }), correo: c.correo, monto: Number(c.monto), doble: c.estado === 'repetida' })) };
-}
-
-// ADMIN_HOST atiende a tres: su propia página (la cuenta del dueño, con galleta), n8n (con su token) y Nexos Control, que solo puede ver los pagos.
-// Nada de esto existe en la dirección del llavero.
+// ADMIN_HOST atiende a dos: su propia página (la cuenta del dueño, con galleta) y n8n (con su token). Nada de esto existe en la dirección del llavero.
+// Nexos Control no entra aquí: muestra los pagos del Llavero leyéndolos de Flow (flow.js, en su repositorio).
 async function administra(request, env, r, luego, url) {
-  const DB = env.DB, org = request.headers.get('Origin'), cors = org === env.PANEL_ORIGEN ? { 'access-control-allow-origin': org, vary: 'Origin' } : {};
-  const di = (o, st) => { const x = json(o, st); for (const k in cors) x.headers.set(k, cors[k]); return x; }, no = () => di({ ok: false, tipo: 'ruta', error: 'No disponible.' }, 404);
+  const DB = env.DB, org = request.headers.get('Origin'), di = json, no = () => di({ ok: false, tipo: 'ruta', error: 'No disponible.' }, 404);
   try {
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors.vary ? { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } : {} });
     if (request.method !== 'POST') return di({ ok: false, tipo: 'metodo', error: 'No disponible.' }, 405);
     if (r.length === 1 && r[0] === 'resumen') {
       const a = await lee(DB, 'aviso'), t = request.headers.get('x-llavero'); if (org || !a || !t || !igual(a.token, t)) return no();
       return di(await resumen24(DB, env));
-    }
-    if (r.length === 1 && r[0] === 'pagos') {
-      if (org !== env.PANEL_ORIGEN) return no();
-      return (await esSuperadmin(env, request)) ? di(await pagosNexos(DB)) : di({ ok: false, tipo: 'sesion', error: 'Tu sesión de Nexos Control venció. Entra de nuevo.' }, 401);
     }
     // lo demás es solo para la página de administración
     if (org !== url.origin || r.length !== 2) return no();

@@ -5,9 +5,6 @@ compatibility_date = "2026-12-01"
 [vars]
 ADMIN_HOST = "admin-llavero.nexosestudio.cl"
 SITIO = "https://llavero.nexosestudio.cl"
-PANEL_ORIGEN = "https://app.nexosestudio.cl"
-PANEL_LOGIN = "https://ssfofixhussrxteqhkfs.supabase.co"
-PANEL_CLAVE = "sb_publishable_Cu7QsKv0moo2eHX75ekURQ_ZiPXoO3t"
 
 [[d1_databases]]
 binding = "DB"
@@ -17,9 +14,6 @@ database_id = "e5299f8b-c454-4a33-bda5-e5d14c4c4f57"
 [env.preview.vars]
 ADMIN_HOST = "admin-prueba.llavero.pages.dev"
 SITIO = "https://acceso-prueba.llavero.pages.dev"
-PANEL_ORIGEN = "https://app.nexosestudio.cl"
-PANEL_LOGIN = "https://ssfofixhussrxteqhkfs.supabase.co"
-PANEL_CLAVE = "sb_publishable_Cu7QsKv0moo2eHX75ekURQ_ZiPXoO3t"
 
 [[env.preview.d1_databases]]
 binding = "DB"
