@@ -11,7 +11,7 @@ Con este conector le pides a Claude lo que quieres, con tus palabras, y él edit
 
 Primero ten la [app Claude de escritorio](https://claude.com/download) instalada y abierta con tu cuenta.
 
-1. Haz doble clic en `Poner-Nexos-Estudio-Edit-en-Claude.exe` y pulsa **Poner en Claude**.
+1. Haz doble clic en `Poner-Nexos-Estudio-Edit-en-Claude.exe` y pulsa **Continuar**.
 2. Claude se abre y te muestra el conector. Pulsa **Instalar** (puede decir **Install**).
 
 No hay que configurar nada más: el conector encuentra solo el editor. La primera vez que use cada función, Claude te pedirá permiso.

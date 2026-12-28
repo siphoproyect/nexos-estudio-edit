@@ -70,6 +70,8 @@ Foto "inicio"
 [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
 Esperar "con Claude abierta, desde la ventana del instalador" 40 { (Veces $recibe) -eq 3 }
 Start-Sleep 3
+(New-Object -ComObject WScript.Shell).AppActivate("Nexos Estudio Edit para Claude") | Out-Null
+Start-Sleep 1
 Foto "final"
 Get-Process | Where-Object { $_.MainWindowTitle } | Format-Table Id, ProcessName, MainWindowTitle
 Get-Process | Where-Object { $_.Path -eq (Resolve-Path $Instalador).Path } | Stop-Process -Force

@@ -23,13 +23,14 @@ Unicode true
 !endif
 
 Name "Conector de Nexos Estudio Edit para Claude"
+Caption "Nexos Estudio Edit para Claude"
+ManifestDPIAware true
 OutFile "${SALIDA}"
 ; Para la cuenta de la persona: no pide permiso de administrador.
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Nexos Estudio\Conector para Claude"
 SetCompressor /SOLID lzma
 ShowInstDetails nevershow
-InstallButtonText "Poner en Claude"
 BrandingText "Nexos Estudio"
 VIProductVersion "1.0.0.0"
 VIAddVersionKey /LANG=1034 "ProductName" "Conector de Nexos Estudio Edit para Claude"
@@ -111,7 +112,7 @@ Function PaginaInicio
   !insertmacro MUI_HEADER_TEXT "Edita tus videos pidiéndoselo a Claude" "Agrega el conector de Nexos Estudio Edit a la app Claude"
   nsDialogs::Create 1018
   Pop $0
-  ${NSD_CreateLabel} 0 0 100% 62u "Al pulsar «Poner en Claude»:$\r$\n$\r$\n1. Se abre la app Claude y te muestra el conector.$\r$\n2. Ahí pulsas «Instalar» (puede decir «Install»).$\r$\n$\r$\nNo cambia tus conversaciones ni la configuración de Claude."
+  ${NSD_CreateLabel} 0 0 100% 62u "Al pulsar «Continuar»:$\r$\n$\r$\n1. Se abre la app Claude y te muestra el conector.$\r$\n2. Ahí pulsas «Instalar» (puede decir «Install»).$\r$\n$\r$\nNo cambia tus conversaciones ni la configuración de Claude."
   Pop $0
   ${If} $FaltaEditor == "1"
     ${NSD_CreateLabel} 0 74u 100% 34u "Falta Nexos Estudio Edit en este computador. Puedes poner el conector igual, y empezará a funcionar cuando instales el editor."
@@ -119,7 +120,7 @@ Function PaginaInicio
     SetCtlColors $0 "B00020" transparent
   ${EndIf}
   GetDlgItem $0 $HWNDPARENT 1
-  SendMessage $0 ${WM_SETTEXT} 0 "STR:Poner en Claude"
+  SendMessage $0 ${WM_SETTEXT} 0 "STR:Continuar"
   nsDialogs::Show
 FunctionEnd
 
