@@ -115,12 +115,42 @@ async function usar(name, args = {}, { falla = false } = {}) {
 
   await usar('project_create', { location: path.parse(trabajo).root, name: 'afuera' }, { falla: true });
 
-  if (opciones.includes('--ventana')) {
-    await usar('nexos_abrir_proyecto', { path: proyecto });
+  // Antes de la 0.2.16 el editor no prestaba lo que tiene en pantalla.
+  const [, menor, parche] = estado.version.split('.').map(Number);
+  const presta = menor > 2 || parche >= 16;
+  if (opciones.includes('--ventana') && !presta) {
+    const mostrado = await usar('nexos_abrir_proyecto', { path: proyecto });
+    assert.match(mostrado.aviso, /cerrarlo allá/);
     await new Promise((listo) => setTimeout(listo, 25000));
     const ocupado = await usar('project_open', { path: proyecto }, { falla: true });
     console.log(ocupado);
-    assert.match(ocupado, /abierto en la ventana/);
+    assert.match(ocupado, /abierto en una ventana/);
+  }
+  if (opciones.includes('--ventana') && presta) {
+    // En la ventana de verdad, y se sigue editando ahí.
+    const mostrado = await usar('nexos_abrir_proyecto', { path: proyecto });
+    console.log(mostrado.aviso);
+    assert.match(mostrado.aviso, /Sigue editándolo/);
+    const { enPantalla, proyectosAbiertos } = await usar('nexos_estado');
+    assert.deepEqual([enPantalla, proyectosAbiertos], [[proyecto], []]);
+    const antes = await usar('timeline_read', { path: proyecto });
+    assert.equal(antes.timeline.clips.length, final.timeline.clips.length, 'es el mismo proyecto');
+    await usar('title_add', { path: proyecto, start: 3, duration: 1.5, above: true, style: { content: 'Puesto por Claude', fontSize: 0.1 } });
+    const despues = await usar('timeline_read', { path: proyecto });
+    assert.equal(despues.timeline.clips.length, antes.timeline.clips.length + 1);
+    await usar('edit_undo', { path: proyecto });
+    assert.equal((await usar('timeline_read', { path: proyecto })).timeline.clips.length, antes.timeline.clips.length);
+    await usar('edit_redo', { path: proyecto });
+    const vivo = path.join(trabajo, 'en-vivo.mp4');
+    const { job: otro } = await usar('export_start', { path: proyecto, output: vivo });
+    do fin = await usar('export_wait', { job: otro }); while (fin.state === 'running');
+    assert.equal(fin.state, 'done', JSON.stringify(fin));
+    assert.ok(fs.statSync(vivo).size > 10000);
+    // No lo cierra: sigue en pantalla. Y la ventana lo guarda sola.
+    await usar('project_close', { path: proyecto });
+    assert.deepEqual((await usar('nexos_estado')).enPantalla, [proyecto]);
+    await new Promise((listo) => setTimeout(listo, 5000));
+    assert.match(fs.readFileSync(path.join(proyecto, 'project.concat'), 'utf8'), /Puesto por Claude/);
   }
   servidor.stdin.end();
   await new Promise((listo) => servidor.on('close', listo));

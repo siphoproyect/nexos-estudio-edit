@@ -20,6 +20,9 @@ use serde_json::{Value, json};
 /// inline 8K frame.
 const MAX_REPLY: u64 = 256 * 1024 * 1024;
 
+/// How the error of a connection that failed begins.
+const DROPPED: &str = "the connection to the Nexos Estudio Edit server";
+
 /// A connection to a server, its token presented.
 pub struct Client {
     reader: BufReader<TcpStream>,
@@ -60,6 +63,12 @@ impl Client {
         Ok(client)
     }
 
+    /// Whether `error` is the connection's own: the server went, and took
+    /// the answer with it.
+    pub fn dropped(error: &ApiError) -> bool {
+        error.message.starts_with(DROPPED)
+    }
+
     /// Where this client is connected.
     pub fn address(&self) -> SocketAddr {
         self.address
@@ -85,11 +94,8 @@ impl Client {
         let id = self.next_id;
         self.next_id += 1;
         let line = json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params });
-        let gone = |error: &dyn std::fmt::Display| {
-            ApiError::failed(format!(
-                "the connection to the Nexos Estudio Edit server failed: {error}"
-            ))
-        };
+        let gone =
+            |error: &dyn std::fmt::Display| ApiError::failed(format!("{DROPPED} failed: {error}"));
         writeln!(self.writer, "{line}").map_err(|error| gone(&error))?;
         self.writer.flush().map_err(|error| gone(&error))?;
         loop {

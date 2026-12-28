@@ -25,6 +25,7 @@ pub mod capcut;
 pub mod caption_styles;
 pub mod captions;
 pub mod cards;
+pub mod claude;
 pub mod consolidate;
 #[cfg(test)]
 mod consolidate_tests;

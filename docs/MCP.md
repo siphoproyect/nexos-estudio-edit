@@ -43,13 +43,20 @@ On Windows, write the path with doubled backslashes in JSON: `"C:\\Program Files
 `nexosestudio --mcp` works one of two ways, and the `concat_version` tool says which (`mcp.mode`):
 
 - **Through the window** (`window`). When Nexos Estudio Edit is open with **Settings > Automation > Scripts and apps** on, the window writes where its server is, and its token, to `automation.json` in the app's config folder (readable only by you). The MCP server finds it and goes through the window's server. This is the safer way while you are editing: the agent cannot open the project you have on screen and save over it, and exports take turns with yours.
-- **On its own** (`headless`). Otherwise the MCP server runs the editor's engine itself, with no window. Nothing has to be open. Every Nexos Estudio Edit process locks the project folders it has open (`concat.lock`, let go on close or when the process dies), so a project open in the window is refused here with a note to turn on Automation and use `--mcp window`, and the window refuses a project an agent has open.
+- **On its own** (`headless`). Otherwise the MCP server runs the editor's engine itself, with no window. Nothing has to be open. Every Nexos Estudio Edit process locks the project folders it has open (`concat.lock`, let go on close or when the process dies), so the window refuses a project an agent has open, and the agent one that a window has open - unless that window lends it.
 
 Choose explicitly with `--mcp window` (fail rather than run on its own) or `--mcp headless`; the default is `--mcp auto`. To reach a server elsewhere, set `CONCAT_API_ADDRESS` (e.g. `127.0.0.1:7420`) and `CONCAT_API_TOKEN` in the client's `env` for the server.
 
 Either way the agent writes files - projects, exports, frames - only under your home folder. Set `CONCAT_MCP_ROOTS` (a path list, `:`-separated, `;` on Windows) to allow other folders in headless mode.
 
-The agent edits projects of its own; it does not edit the project open in the window while you watch. That ("live mode") does not exist yet.
+### The project on screen
+
+In `headless` mode the agent also edits the project a window has open, in that window, while the person watches. The person allows it by pressing **Claude** at the top right of the window; once the connector for the Claude app has been used, every window allows it from its start. Such a window serves on 127.0.0.1, on a port of its own, and lists its address and token in `windows/<process id>.json` in the app's config folder.
+
+- `concat_version` says which windows allow it and what each has open: `mcp.windows`, a list of `{"project": <folder or null>}`.
+- The tools take the project's folder as `path`, as for any other. Each edit is one step of the window's own undo. `project_save` writes the file, which the window also does by itself; `project_close` leaves it open.
+- An export begun on such a project runs in the window's process, and ends with it.
+- `nexosestudio --project <folder>` shows the project in such a window that has nothing open, rather than in a new one.
 
 ## What the agent can do
 

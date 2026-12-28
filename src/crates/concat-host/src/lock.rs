@@ -231,6 +231,16 @@ fn owner_in(file: &mut File) -> Owner {
     }
 }
 
+/// The window that has `folder` open, as its lock file says: that window's
+/// process. None when nobody has it, or something other than a window does.
+///
+/// Only the words are read, so what comes back may be a window that crashed
+/// and left them: it is somebody to ask, not a promise.
+pub fn window_with(folder: &Path) -> Option<u32> {
+    let owner = owner_in(&mut File::open(folder.join(FILE)).ok()?);
+    owner.pid.filter(|_| owner.role == "window")
+}
+
 /// Whether `path` is still the file `file` has open.
 #[cfg(unix)]
 fn same_file(file: &File, path: &Path) -> bool {
@@ -253,6 +263,18 @@ fn same_file(_file: &File, path: &Path) -> bool {
 mod tests {
     use super::*;
     use std::process::{Command, Stdio};
+
+    #[test]
+    fn a_folder_names_the_window_that_has_it() {
+        let scratch = tempfile::tempdir().expect("scratch");
+        assert_eq!(window_with(scratch.path()), None);
+        let window = ProjectLock::acquire(scratch.path(), "window").expect("taken");
+        assert_eq!(window_with(scratch.path()), Some(std::process::id()));
+        drop(window);
+        assert_eq!(window_with(scratch.path()), None, "let go");
+        let _agent = ProjectLock::acquire(scratch.path(), "api").expect("taken");
+        assert_eq!(window_with(scratch.path()), None, "not a window");
+    }
 
     #[test]
     fn a_lock_is_taken_named_and_given_back() {

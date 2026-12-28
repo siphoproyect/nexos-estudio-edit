@@ -207,6 +207,16 @@ pub fn run_with_project(project: Option<std::path::PathBuf>) -> Result<(), slint
     start(project, Smoke::No)
 }
 
+/// Whether `project` came up in a window that is there already, which leaves
+/// a launch with it nothing to do: one that has it open, or has nothing open.
+/// Only among the windows Claude edits in; see `studio::claude`.
+pub fn shown_already(project: &std::path::Path) -> bool {
+    match (concat_host::AppDirs::locate(), std::path::absolute(project)) {
+        (Ok(dirs), Ok(project)) => concat_server::screens::show(&dirs.config, &project),
+        _ => false,
+    }
+}
+
 /// Starts the way [`run`] does, as far as the window's first publish, and
 /// exits the process with status 0 there instead of entering the event
 /// loop, so nothing is shown and nobody has to close anything.
@@ -2475,6 +2485,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_open_settings(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::Open));
     }));
+    app.on_claude_clicked(on_window!(|state| {
+        state.claude_pressed();
+    }));
     // The theme is one bool on the Theme global, and every colour in the
     // tree is a binding away from it; it is also remembered.
     app.on_settings_theme_changed({
@@ -3255,6 +3268,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             shell.studio.borrow_mut().notify(&error, true);
         }
     }
+    shell.studio.borrow_mut().greet_claude();
 
     {
         shell.studio.borrow_mut().refresh_art();
@@ -3511,6 +3525,7 @@ fn halt_exports() {
     let mut held = None;
     Shell::with(|shell, _| {
         if let Ok(mut studio) = shell.studio.try_borrow_mut() {
+            studio.stop_lending();
             held = Some((studio.host.server.take(), studio.host.exporter.clone()));
         }
     });

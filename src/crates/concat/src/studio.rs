@@ -70,6 +70,7 @@ mod masks;
 use masking::{MaskFrame, MaskGrip};
 mod bin;
 mod chains;
+mod claude;
 mod consolidate;
 #[cfg(test)]
 mod copy_tests;
@@ -2970,6 +2971,8 @@ pub enum Confirm {
     /// Applying a new address for the server, which restarts it and so
     /// stops the `jobs` scripts and apps have running.
     StopServerJobs { jobs: usize },
+    /// What the Claude button needs first: the app, or its connector.
+    Claude(claude::Ask),
 }
 
 /// One clip on the clipboard: the clip as it was when copied, the place

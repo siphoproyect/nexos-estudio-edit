@@ -17,9 +17,10 @@
 //!   projects, so the project on screen cannot be opened here and saved
 //!   over, and through its one export slot.
 //! - [`Headless`]: an [`Api`] in this process, writing under the user's
-//!   home (or `CONCAT_MCP_ROOTS`). Nothing to start first, and nothing
-//!   shared with a window: a project open in the window can be opened here
-//!   too, which is why the window's server is preferred when it is there.
+//!   home (or `CONCAT_MCP_ROOTS`). Nothing to start first. A project that
+//!   a window has on screen is the window's, and refused here - unless the
+//!   window lends it ([`Screens`]), and then what is asked of it is done
+//!   there, in front of the person.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -29,6 +30,7 @@ use std::time::Duration;
 use concat_api::{Api, ApiError, AppDirs, Request, Response, Stopper};
 use concat_server::client::Client;
 use concat_server::discovery;
+use concat_server::screens::Screens;
 use serde_json::Value;
 
 /// How long a connection to the window's server may take to open.
@@ -172,6 +174,7 @@ impl Backend for Window {
 pub struct Headless {
     api: Api,
     stopper: Stopper,
+    screens: Screens,
 }
 
 impl Headless {
@@ -193,12 +196,20 @@ impl Headless {
             api.restrict_writes_to(roots);
         }
         let stopper = api.stopper();
-        Headless { api, stopper }
+        let screens = Screens::new(&api.dirs().config);
+        Headless {
+            api,
+            stopper,
+            screens,
+        }
     }
 }
 
 impl Backend for Headless {
     fn call(&mut self, request: Request) -> Result<Value, ApiError> {
+        if let Some(answer) = self.screens.call(&request) {
+            return answer;
+        }
         match self.api.dispatch(request) {
             Response::Result(reply) => serde_json::to_value(&reply)
                 .map_err(|error| ApiError::failed(format!("the reply did not encode: {error}"))),
@@ -213,7 +224,11 @@ impl Backend for Headless {
             .iter()
             .map(|root| root.display().to_string())
             .collect();
-        serde_json::json!({ "mode": "headless", "writesUnder": roots })
+        let recents = self.api.recents();
+        let windows = self
+            .screens
+            .showing(recents.iter().map(|project| project.path.as_str()));
+        serde_json::json!({ "mode": "headless", "writesUnder": roots, "windows": windows })
     }
 
     fn finish(&mut self) {

@@ -120,6 +120,9 @@ fn main() -> Result<(), slint::PlatformError> {
         .map_err(slint::PlatformError::Other)
         .inspect_err(concat::report_startup_failure)?;
     match launch {
+        // Claude's connector brings back what it made this way, and there may
+        // be a window up with nothing open: two would be one too many.
+        Launch::Normal(Some(project)) if concat::shown_already(&project) => Ok(()),
         Launch::Normal(project) => {
             concat::run_with_project(project).inspect_err(concat::report_startup_failure)
         }

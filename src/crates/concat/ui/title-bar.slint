@@ -5,6 +5,7 @@ import { I18n } from "i18n.slint";
 import { Theme } from "theme/theme.slint";
 import { Glyph, Icon } from "icons.slint";
 import { AddPaneButton, PaneKind } from "workspace/pane-switcher.slint";
+import { ClaudeButton } from "claude-button.slint";
 
 // The custom title bar.
 //
@@ -159,6 +160,7 @@ export component TitleBar inherits Rectangle {
     /// A view was picked from the add-panel list.
     callback add-pane(kind: PaneKind);
     callback export-clicked();
+    callback claude-clicked();
 
     height: 32px;
     // The window's ground, not a panel's: the strip is the frame the panes
@@ -283,6 +285,16 @@ export component TitleBar inherits Rectangle {
             HeaderIconButton {
                 glyph: Glyph.settings;
                 clicked => { root.open-settings(); }
+            }
+        }
+
+        // On both screens too: Claude edits the project that is open, and
+        // makes one where there is none.
+        if !root.covered: VerticalLayout {
+            alignment: center;
+            padding-left: 4px;
+            ClaudeButton {
+                clicked => { root.claude-clicked(); }
             }
         }
 

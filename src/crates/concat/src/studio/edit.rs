@@ -124,6 +124,7 @@ impl Studio {
                     .map(|session| std::path::PathBuf::from(session.path()));
                 crate::panes::settings::restart(project);
             }
+            Some(Confirm::Claude(ask)) => self.claude_accepted(ask),
             Some(Confirm::StopServerJobs { .. }) => {
                 self.handle(crate::panes::Msg::Settings(
                     crate::panes::settings::SettingsMsg::ServerApply { stop_jobs: true },
@@ -180,6 +181,7 @@ impl Studio {
                 action: t("close.quitWithoutSaving").into(),
                 ..Default::default()
             },
+            Confirm::Claude(ask) => ask.data(),
             Confirm::Restart => crate::ui::ConfirmData {
                 open: true,
                 title: t("settings.restartTitle").into(),
@@ -569,7 +571,7 @@ impl Studio {
 
     /// The bookkeeping every change to the edit needs: the caches that
     /// follow the document, the autosave, the monitor and the mix.
-    fn after_change(&mut self) {
+    pub(super) fn after_change(&mut self) {
         self.dirty = true;
         self.revision += 1;
         self.assign_media_rows();

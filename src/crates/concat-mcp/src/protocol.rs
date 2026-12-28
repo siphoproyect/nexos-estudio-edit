@@ -27,6 +27,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
+use concat_api::{AppDirs, claude};
 use serde_json::{Map, Value, json};
 
 use crate::backend::Backend;
@@ -57,6 +58,17 @@ mod code {
 
 /// What the agent is told about this server, once, when it connects.
 const INSTRUCTIONS: &str = "Nexos Estudio Edit is a video editor; these tools edit its projects. A project is a folder: open one (project_open) or make one (project_create), then pass its folder as `path` to every other tool. Read timeline_read for the ids of lanes (tracks), clips and media. Times and durations are seconds on the timeline; positions within a clip (keyframes) are fractions from 0 to 1; sizes and offsets of titles and pictures are fractions of the frame. Every edit is one undoable step (edit_undo); edit_apply with a batch command makes several into one. Edits live in memory until project_save. To render, export_start then export_wait. preview_frame shows the frame at a time. A refused edit says why in the window's words and changes nothing.";
+
+/// Notes that the Claude app can drive this editor, when it is its connector
+/// that has started this server: what the window's Claude button goes by.
+fn note_connector(params: &Value) {
+    let client = |field: &str| params.get("clientInfo")?.get(field)?.as_str();
+    if client("name") == Some(claude::CONNECTOR)
+        && let Ok(dirs) = AppDirs::locate()
+    {
+        claude::note_connected(&dirs, client("version").unwrap_or_default());
+    }
+}
 
 /// The server's name and version, as `serverInfo`.
 fn server_info() -> Value {
@@ -448,6 +460,7 @@ impl Server {
         }
         match method {
             "initialize" => {
+                note_connector(params);
                 let asked = params
                     .get("protocolVersion")
                     .and_then(Value::as_str)

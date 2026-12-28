@@ -3,7 +3,8 @@
 'use strict';
 
 // Hace de `nexosestudio --mcp headless` en las pruebas: lleva la cuenta de qué
-// proyectos tiene abiertos y deja escrito lo que le pidieron.
+// proyectos tiene abiertos y deja escrito lo que le pidieron. Con PANTALLA
+// hace del que, además, edita lo que está en una ventana.
 
 const fs = require('fs');
 const path = require('path');
@@ -12,6 +13,8 @@ const diario = process.env.DIARIO;
 const anota = (que) => fs.appendFileSync(diario, `${JSON.stringify(que)}\n`);
 if (process.argv[2] !== '--mcp') {
   anota({ ventana: process.argv.slice(2) });
+  // La ventana toma el proyecto, y se ve en la carpeta.
+  if (process.argv[2] === '--project') fs.writeFileSync(path.join(process.argv[3], 'concat.lock'), '1\nwindow\n0\n');
   process.exit(0);
 }
 anota({ enciende: process.argv.slice(2) });
@@ -38,6 +41,10 @@ const EDITAR = {
 };
 
 const abiertos = new Set();
+/** Los proyectos que salieron nombrados y están en una ventana. */
+const nombrados = new Set();
+const enPantalla = () =>
+  [...nombrados].filter((ruta) => fs.existsSync(path.join(ruta, 'concat.lock'))).map((project) => ({ project }));
 const manda = (mensaje) => process.stdout.write(`${JSON.stringify(mensaje)}\n`);
 const bien = (dato) => ({ content: [{ type: 'text', text: JSON.stringify(dato) }], structuredContent: dato, isError: false });
 const mal = (texto) => ({ content: [{ type: 'text', text: texto }], isError: true });
@@ -45,14 +52,17 @@ const mal = (texto) => ({ content: [{ type: 'text', text: texto }], isError: tru
 function herramienta(name, args, token) {
   anota({ name, args });
   const { path: ruta } = args;
+  if (ruta) nombrados.add(ruta);
+  const windows = process.env.PANTALLA ? (enPantalla().length ? enPantalla() : [{ project: null }]) : undefined;
   switch (name) {
     case 'concat_version':
-      return bien({ apiVersion: '0.2', concat: '0.2.14', capabilities: ['mcp'], mcp: { mode: 'headless' } });
+      return bien({ apiVersion: '0.2', concat: '0.2.14', capabilities: ['mcp'], mcp: { mode: 'headless', windows } });
     case 'project_create': {
       const nueva = path.join(args.location, args.name.replace(/[:?]/g, '-'));
       fs.mkdirSync(nueva, { recursive: true });
       fs.writeFileSync(path.join(nueva, 'concat.json'), '{}');
       abiertos.add(nueva);
+      nombrados.add(nueva);
       return bien({ project: { name: args.name } });
     }
     case 'project_open':
@@ -82,7 +92,7 @@ function herramienta(name, args, token) {
       };
     }
     default:
-      if (ruta && !abiertos.has(ruta)) return mal(`${ruta} is not open`);
+      if (ruta && !abiertos.has(ruta) && !enPantalla().some(({ project }) => project === ruta)) return mal(`${ruta} is not open`);
       return bien({ hecho: name, job: 'j1' });
   }
 }
@@ -97,6 +107,7 @@ process.stdin.on('data', (texto) => {
       if (method === 'notifications/cancelled') anota({ cancelado: params.requestId });
       continue;
     }
+    if (method === 'initialize') anota({ saluda: params.clientInfo });
     if (method === 'initialize') manda({ jsonrpc: '2.0', id, result: { protocolVersion: params.protocolVersion } });
     else if (method === 'tools/list') {
       manda({ jsonrpc: '2.0', id, result: { tools: [{ name: 'title_add', title: 'Add a title', description: 'Places a title.', inputSchema: { type: 'object' }, annotations: { title: 'Add a title', readOnlyHint: false } }, EDITAR] } });

@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "nexos-estudio-edit",
   "display_name": "Nexos Estudio Edit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Edita videos pidiéndoselo a Claude, con el editor Nexos Estudio Edit instalado en tu computador.",
-  "long_description": "Pídele a Claude que corte, una, ponga títulos, subtítulos, efectos y música, y que exporte el video final. Claude lo hace con Nexos Estudio Edit, en tu propio computador.\n\n**Necesitas tener Nexos Estudio Edit instalado** (versión 0.2.14 o más nueva). El conector lo encuentra solo.\n\n- Tus archivos originales no se tocan: todo se edita en un proyecto aparte.\n- El editor trabaja en tu computador. Claude recibe lo que necesita para ayudarte: los nombres de los archivos, los datos del proyecto y las imágenes que mira para revisar el resultado.\n- No tiene costo adicional.",
+  "long_description": "Pídele a Claude que corte, una, ponga títulos, subtítulos, efectos y música, y que exporte el video final. Claude lo hace con Nexos Estudio Edit, en tu propio computador.\n\n**Necesitas tener Nexos Estudio Edit instalado** (versión 0.2.14 o más nueva). El conector lo encuentra solo.\n\n- Si tienes el proyecto abierto en el editor, ves aparecer cada cambio. Y lo puedes deshacer.\n- Tus archivos originales no se tocan.\n- El editor trabaja en tu computador. Claude recibe lo que necesita para ayudarte: los nombres de los archivos, los datos del proyecto y las imágenes que mira para revisar el resultado.\n- No tiene costo adicional.",
   "author": {
     "name": "Nexos Estudio",
     "url": "https://nexosestudio.cl"
@@ -31,7 +31,7 @@
   "tools": [
     {
       "name": "nexos_estado",
-      "description": "Dice si Nexos Estudio Edit está instalado, qué versión es y qué proyectos tiene abiertos Claude."
+      "description": "Dice si Nexos Estudio Edit está instalado, qué versión es, qué proyecto tienes en pantalla y cuáles tiene abiertos Claude."
     },
     {
       "name": "nexos_buscar_archivos",
@@ -39,7 +39,7 @@
     },
     {
       "name": "nexos_abrir_proyecto",
-      "description": "Guarda el proyecto y lo abre en la ventana de Nexos Estudio Edit para que lo veas y lo sigas tú."
+      "description": "Guarda el proyecto y lo muestra en la ventana de Nexos Estudio Edit, para que veas cada cambio y lo sigas tú cuando quieras."
     },
     {
       "name": "nexos_ficha_edicion",

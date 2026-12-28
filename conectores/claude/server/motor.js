@@ -23,9 +23,10 @@ class Rechazo extends Error {
 const ARRANQUE = 60000;
 
 class Motor {
-  constructor({ buscar, registro = () => {} }) {
+  constructor({ buscar, registro = () => {}, version = '0' }) {
     this.buscar = buscar;
     this.registro = registro;
+    this.version = version;
     this.programa = null;
     this.proceso = null;
     this.listo = null;
@@ -98,7 +99,9 @@ class Motor {
       await this.#pedir(proceso, 'initialize', {
         protocolVersion: '2025-11-25',
         capabilities: {},
-        clientInfo: { name: 'nexos-estudio-edit-claude', version: '1' },
+        // Por aquí sabe el editor que Claude ya está conectado, y con qué
+        // versión del conector; ver concat-host/src/claude.rs.
+        clientInfo: { name: 'nexos-estudio-edit-claude', version: this.version },
       }).promesa;
     } finally {
       clearTimeout(plazo);

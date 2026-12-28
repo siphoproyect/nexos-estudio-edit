@@ -20,11 +20,13 @@ const pausa = (ms) => new Promise((listo) => setTimeout(listo, ms));
 // En Windows no se puede encender un .js como si fuera un programa.
 const soloUnix = { skip: process.platform === 'win32' };
 
-function armar(t, { instalado = true, ...opciones } = {}) {
+function armar(t, { instalado = true, pantalla = false, ...opciones } = {}) {
   const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'nexos-'));
   const diario = path.join(casa, 'diario');
   fs.writeFileSync(diario, '');
   process.env.DIARIO = diario;
+  if (pantalla) process.env.PANTALLA = '1';
+  else delete process.env.PANTALLA;
   const recibidos = [];
   const estado = { instalado };
   const conector = new Conector({
@@ -145,15 +147,46 @@ test('abre en la ventana: guarda, suelta y enciende el programa con el proyecto'
   assert.equal(abierto.structuredContent.abierto, true);
   const lineas = diario();
   assert.deepEqual(lineas.find(({ name }) => name === 'project_close').args, { path: ruta, save: true });
-  assert.deepEqual(lineas.at(-1), { ventana: ['--project', ruta] });
+  assert.deepEqual(lineas.find(({ ventana }) => ventana), { ventana: ['--project', ruta] });
   assert.equal((await llamar('nexos_abrir_proyecto', { path: casa })).isError, true);
+});
+
+test('sigue editando en la ventana el proyecto que mostró, sin guardarlo ni reabrirlo', soloUnix, async (t) => {
+  const { llamar, casa, diario } = armar(t, { pantalla: true, reposo: 50, reposoVacio: 50 });
+  assert.equal((await llamar('nexos_estado')).structuredContent.editorEsperando, true);
+  const { path: ruta } = (await llamar('project_create', { location: casa, name: 'Vivo' })).structuredContent;
+  const mostrado = await llamar('nexos_abrir_proyecto', { path: ruta });
+  assert.match(mostrado.structuredContent.aviso, /Sigue editándolo/);
+  assert.equal((await llamar('title_add', { path: ruta })).isError, false);
+  const estado = (await llamar('nexos_estado')).structuredContent;
+  assert.deepEqual(estado.enPantalla, [ruta]);
+  assert.equal(estado.editorEsperando, false);
+  assert.deepEqual(estado.proyectosAbiertos, [], 'es de la ventana, no del conector');
+  // Nada sin guardar que lo mantenga encendido, ni que reabrir después.
+  await pausa(300);
+  assert.ok(diario().some(({ apaga }) => apaga));
+  assert.equal((await llamar('title_add', { path: ruta })).isError, false);
+  assert.ok(!diario().some(({ name }) => name === 'project_open'));
+});
+
+test('con un editor que no presta la ventana, dice que hay que cerrarlo allá', soloUnix, async (t) => {
+  const { llamar, casa } = armar(t);
+  const { path: ruta } = (await llamar('project_create', { location: casa, name: 'Viejo' })).structuredContent;
+  assert.match((await llamar('nexos_abrir_proyecto', { path: ruta })).structuredContent.aviso, /cerrarlo allá/);
+  assert.deepEqual((await llamar('nexos_estado')).structuredContent.enPantalla, []);
+});
+
+test('le dice al editor quién es y con qué versión, y es la del manifiesto', soloUnix, async (t) => {
+  const { llamar, diario } = armar(t);
+  await llamar('nexos_estado');
+  assert.deepEqual(diario().find(({ saluda }) => saluda).saluda, { name: 'nexos-estudio-edit-claude', version: manifiesto.version });
 });
 
 test('explica en español un proyecto ocupado por la ventana', soloUnix, async (t) => {
   const { llamar } = armar(t);
   const ocupado = await llamar('project_open', { path: '/ocupado' });
   assert.equal(ocupado.isError, true);
-  assert.match(ocupado.content[0].text, /abierto en la ventana/);
+  assert.match(ocupado.content[0].text, /abierto en una ventana.*botón «Claude»/);
 });
 
 test('achica la imagen que no cabe y pasa el avance y las cancelaciones', soloUnix, async (t) => {

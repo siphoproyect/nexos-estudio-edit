@@ -17,7 +17,7 @@ const { aligerar, ficha, podar } = require('./fichas');
 const { Motor, SinPrograma, SeCerro, Rechazo } = require('./motor');
 const textos = require('./textos.json');
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const MODERNO = '2026-07-28';
 const ANTIGUOS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const META = 'io.modelcontextprotocol/';
@@ -28,6 +28,8 @@ const CAPACIDADES = { tools: { listChanged: true } };
 // minutos: una imagen se pide más chica y una espera se parte en varias.
 const RESPUESTA = 900000;
 const ESPERA = 90;
+// Lo que se le da a la ventana para abrirse y mostrar el proyecto.
+const VENTANA = 30000;
 
 const NO_ESTA =
   'Nexos Estudio Edit no está instalado en este computador, o no lo encontré. Instálalo con su instalador normal y vuelve a pedirlo: no hace falta reiniciar Claude ni configurar nada.';
@@ -35,21 +37,22 @@ const NO_ESTA =
 const INSTRUCCIONES = `Con estas herramientas manejas Nexos Estudio Edit, un editor de video instalado en el computador de la persona. Háblale en su idioma, sin palabras técnicas ni ids: casi nunca es editora profesional.
 
 Cómo trabajar:
-1. Si no te dan la ruta de un archivo, búscalo con nexos_buscar_archivos. Si varios calzan, pregunta cuál.
-2. Crea un proyecto (project_create) en la carpeta de proyectos que dice nexos_estado, con el tamaño que pide el destino: 1080x1920 para reels, TikTok e historias; 1920x1080 para YouTube. Nunca edites el archivo original: se importa y queda intacto.
-3. Un proyecto es una carpeta; su ruta es el \`path\` de casi todas las demás herramientas. Lee timeline_read para saber los ids. Los tiempos van en segundos; las posiciones dentro de un clip, de 0 a 1; tamaños y desplazamientos, en fracciones del cuadro.
-4. Mira el resultado con preview_frame antes de decir que quedó bien.
-5. Guarda con project_save después de cada grupo de cambios: sin eso se pierden.
-6. Para entregar el video, export_start y luego export_wait hasta que termine. Usa un nombre nuevo, no reemplaces un archivo sin preguntar, y di dónde quedó.
-7. Al terminar, ofrece abrirlo con nexos_abrir_proyecto, que lo muestra en la ventana del editor; o ciérralo con project_close.
+1. Empieza con nexos_estado. Si \`enPantalla\` trae un proyecto, es el que la persona tiene abierto en el editor: cuando hable de «este video» o «mi proyecto», es ese. Edítalo ahí mismo, usando su ruta en las demás herramientas: ve aparecer cada cambio, puede deshacerlo y seguir editando a la vez, y se guarda solo. No lo cierres ni lo abras otra vez, y lee timeline_read antes de cada tanda de cambios, porque ella pudo mover algo.
+2. Si pide un video nuevo, crea un proyecto (project_create) en la carpeta de proyectos que dice nexos_estado, con el tamaño que pide el destino: 1080x1920 para reels, TikTok e historias; 1920x1080 para YouTube. Con el editor abierto y sin proyecto (\`editorEsperando\`), muéstralo ahí con nexos_abrir_proyecto apenas lo crees y sigue editándolo: así lo ve armarse.
+3. Si no te dan la ruta de un archivo, búscalo con nexos_buscar_archivos. Si varios calzan, pregunta cuál. Nunca edites el archivo original: se importa y queda intacto.
+4. Un proyecto es una carpeta; su ruta es el \`path\` de casi todas las demás herramientas. Lee timeline_read para saber los ids. Los tiempos van en segundos; las posiciones dentro de un clip, de 0 a 1; tamaños y desplazamientos, en fracciones del cuadro.
+5. Mira el resultado con preview_frame antes de decir que quedó bien.
+6. Guarda con project_save después de cada grupo de cambios: los de un proyecto que no está en pantalla se pierden sin eso.
+7. Para entregar el video, export_start y luego export_wait hasta que termine. Usa un nombre nuevo, no reemplaces un archivo sin preguntar, y di dónde quedó. Si el proyecto está en pantalla, avisa que no cierre el editor hasta que termine.
+8. Al terminar, si no está en pantalla, ofrece mostrarlo en el editor con nexos_abrir_proyecto; o ciérralo con project_close.
 
-Límites: no puedes oír el audio, así que para subtítulos pide el texto o el guion. No puedes tocar el proyecto que la persona tiene abierto en la ventana: pídele que lo guarde y lo cierre primero. Solo puedes guardar dentro de su carpeta personal.`;
+Límites: no puedes oír el audio, así que para subtítulos pide el texto o el guion. Solo puedes guardar dentro de su carpeta personal.`;
 
 const PROPIAS = [
   {
     name: 'nexos_estado',
     description:
-      'Call it first in a conversation. Says whether the program is installed, its version, the folders to use for new projects (`carpetaProyectos`) and exported videos (`carpetaVideos`), and which projects this connector has open or unsaved.',
+      'Call it first in a conversation. Says whether the program is installed, its version, the folders to use for new projects (`carpetaProyectos`) and exported videos (`carpetaVideos`), which project the person has on screen in the editor window (`enPantalla`; edit it by passing its path to the other tools), whether a window is up with no project (`editorEsperando`), and which projects this connector has open or unsaved.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
@@ -72,7 +75,7 @@ const PROPIAS = [
   {
     name: 'nexos_abrir_proyecto',
     description:
-      'Saves and closes a project here and opens it in the editor window on the screen, so the person can watch it and carry on by hand. While it is open there, these tools cannot edit it. Without `path` it only opens the program.',
+      'Saves a project and shows it in the editor window on the screen, so the person sees it. These tools go on editing it there, each change appearing in front of them, and they can carry on by hand. Without `path` it only opens the program. Not needed for a project that is on screen already.',
     inputSchema: {
       type: 'object',
       properties: { path: { type: 'string', description: "The project's folder." } },
@@ -130,6 +133,15 @@ function carpetaDe(nombre) {
   return /^(CON|PRN|AUX|NUL|(COM|LPT)[0-9¹²³])$/.test(base) ? `_${limpio}` : limpio;
 }
 
+/** Si una ventana del editor tiene abierto el proyecto; ver concat-host/src/lock.rs. */
+function enUnaVentana(ruta) {
+  try {
+    return fs.readFileSync(path.join(ruta, 'concat.lock'), 'utf8').split('\n')[1]?.trim() === 'window';
+  } catch {
+    return false;
+  }
+}
+
 /** La misma carpeta escrita de otra forma es el mismo proyecto. */
 function clave(ruta) {
   const normal = path.resolve(ruta);
@@ -143,7 +155,7 @@ class Conector {
     this.buscar = buscar;
     this.reposo = reposo;
     this.reposoVacio = reposoVacio;
-    this.motor = new Motor({ buscar, registro });
+    this.motor = new Motor({ buscar, registro, version: VERSION });
     this.motor.alCerrar = (seCayo) => this.#alCerrarMotor(seCayo);
     this.herramientas = null;
     this.fichas = null;
@@ -313,7 +325,8 @@ class Conector {
     if ((name === 'export_status' || name === 'export_wait') && datos.state !== 'running') this.trabajo = null;
     if (typeof args.path !== 'string' || name === 'media_probe') return;
     const llave = clave(args.path);
-    if (name === 'project_close') {
+    // El que está en pantalla es de la ventana, que lo guarda sola.
+    if (name === 'project_close' || enUnaVentana(args.path)) {
       this.abiertos.delete(llave);
       return;
     }
@@ -357,17 +370,37 @@ class Conector {
       carpetasDondeBusca: carpetas(),
     };
     if (!programa) return { ...estado, aviso: NO_ESTA };
-    const respuesta = await this.motor.pedir('tools/call', { name: 'concat_version', arguments: {} });
-    const datos = respuesta.structuredContent || {};
+    const datos = await this.#version();
     await this.#avisarHerramientas();
+    const ventanas = datos.mcp?.windows ?? [];
     return {
       ...estado,
       programa: programa.ruta,
       instaladoDesde: programa.origen,
       version: datos.concat ?? null,
       capacidades: datos.capabilities ?? [],
+      enPantalla: ventanas.flatMap(({ project }) => project ?? []),
+      editorEsperando: ventanas.some(({ project }) => !project),
       proyectosAbiertos: [...this.abiertos.values()].map(({ ruta, sucio }) => ({ ruta, sinGuardar: sucio })),
     };
+  }
+
+  async #version() {
+    const respuesta = await this.motor.pedir('tools/call', { name: 'concat_version', arguments: {} });
+    return respuesta.structuredContent || {};
+  }
+
+  /** Espera a que `ruta` esté en pantalla y se pueda editar ahí. */
+  async #seVe(ruta) {
+    const plazo = Date.now() + VENTANA;
+    do {
+      // Un editor anterior a la 0.2.16 no presta lo que tiene en pantalla.
+      const ventanas = (await this.#version()).mcp?.windows;
+      if (!ventanas) return false;
+      if (ventanas.some(({ project }) => project && clave(project) === clave(ruta))) return true;
+      await pausa(500);
+    } while (Date.now() < plazo);
+    return false;
   }
 
   async #abrirEnVentana(ruta) {
@@ -398,10 +431,13 @@ class Conector {
     ]);
     ventana.unref();
     if (salio) return enError(`No se pudo abrir la ventana de Nexos Estudio Edit (${salio}).`);
+    if (ruta === undefined) return enTexto({ abierto: true });
     return enTexto({
       abierto: true,
-      ...(ruta === undefined ? {} : { proyecto: ruta }),
-      aviso: 'Quedó abierto en la ventana. Para seguir editándolo desde aquí, la persona tiene que guardarlo y cerrarlo allá.',
+      proyecto: ruta,
+      aviso: (await this.#seVe(ruta))
+        ? 'Está en pantalla. Sigue editándolo con la misma ruta: la persona ve cada cambio al instante.'
+        : 'Quedó abierto en la ventana. Para seguir editándolo desde aquí, la persona tiene que guardarlo y cerrarlo allá.',
     });
   }
 
@@ -460,7 +496,7 @@ function explicar(resultado) {
   const texto = resultado.content?.[0]?.text || '';
   if (!/--mcp window|Close it there first/.test(texto)) return resultado;
   return enError(
-    'Ese proyecto está abierto en la ventana de Nexos Estudio Edit. Pídele a la persona que lo guarde y lo cierre allá, y vuelve a intentarlo. Desde aquí no se puede editar un proyecto mientras está abierto en la ventana.',
+    'Ese proyecto está abierto en una ventana de Nexos Estudio Edit que todavía no te deja editarlo. Pídele a la persona que apriete el botón «Claude», arriba a la derecha del editor, y vuelve a intentarlo. Si no ve ese botón, su editor es anterior a la versión 0.2.16: tiene que actualizarlo, o guardar el proyecto y cerrarlo allá.',
   );
 }
 

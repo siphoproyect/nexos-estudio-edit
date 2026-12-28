@@ -61,6 +61,9 @@ pub struct Host {
     /// from opening; the export slot is shared, so one export at a time
     /// holds across the two.
     pub server: Option<concat_server::Server>,
+    /// What Claude edits the project on screen through, once the person has
+    /// connected it; see `studio::claude`.
+    pub claude: Option<concat_server::Server>,
     /// Which project folders are open, here or over the socket.
     pub open_projects: concat_api::OpenProjects,
 }
@@ -92,6 +95,7 @@ impl Host {
             transcriber: Arc::new(Transcriber::new()),
             speech: Arc::new(Speech::new()),
             server: None,
+            claude: None,
             open_projects: concat_api::OpenProjects::default(),
         };
         // Every effect's pipeline, compiled while the window opens rather

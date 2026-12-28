@@ -12,6 +12,8 @@ Copia propia del editor Concat (`jub0t/Concat`), en Rust + Slint, más una app A
 - Para integrar, parte de `main` y no de `sync/upstream`, y mezcla commit por commit: así se ve de cuál viene cada choque. Un archivo que el fork borró y Concat cambió vuelve al árbol **sin marcas** `<<<<<<<`; búscalos en la lista de choques del commit de `sync/upstream`, no con grep.
 - Los paquetes internos siguen llamándose `concat*` a propósito; no los renombres, porque cada sincronización chocaría. El programa sí se llama `nexosestudio`. Los cambios de marca repetidos van en `scripts/nexos/rebrand.py`.
 - Mantén los cambios propios pequeños y en archivos propios cuando se pueda: menos conflictos con Concat.
+- **El botón Claude edita el proyecto que está en pantalla.** Lo hacen `concat-api/src/live.rs` (la edición), `concat-server/src/screens.rs` (cómo encuentra el conector esa ventana) y `concat/src/studio/claude.rs` (la ventana). Concat planea algo parecido («live mode», su #337): si llega en una sincronización, hay que quedarse con uno solo.
+- El conector (`conectores/claude`) va dentro del programa. Al cambiarlo, sube su versión en `manifest.json` y `conector.js`: es lo que hace que el botón ofrezca actualizarlo a quien ya lo tiene.
 - `CONTRIBUTING.md` y `src/README.md` vienen de Concat. Sirven para lo técnico; sus trámites (firma, CLA, Discord) son para contribuir a Concat, no aquí.
 - Subir una etiqueta `v*` compila todas las plataformas y crea un borrador de versión. Solo cuando el dueño lo pida.
 
