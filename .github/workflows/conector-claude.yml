@@ -192,17 +192,18 @@ jobs:
       # Sin la app Claude: se abre solo y edita a la vista de la persona.
       - name: Trabajar a la vista
         run: |
-          for i in $(seq -w 1 16); do
-            sleep 2.5
-            screencapture -x "/tmp/vista.png" || continue
-            sips -s format jpeg -s formatOptions 60 --resampleWidth 1600 /tmp/vista.png --out /tmp/vista.jpg > /dev/null
-            echo "FOTO vista-$i $(base64 < /tmp/vista.jpg | tr -d '\n')"
-          done &
+          # Se muestran al final: node deja la salida de un modo que las corta.
+          (while sleep 2.5; do screencapture -x "/tmp/vista-$(date +%H%M%S).png"; done) &
+          fotos=$!
           node conectores/claude/pruebas/real.js "$PWD/conector" "$HOME/Movies/Boton" --ventana
-          wait
+          kill "$fotos"
           pkill -x nexosestudio || true
+          for una in /tmp/vista-*.png; do
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 1600 "$una" --out /tmp/vista.jpg > /dev/null
+            echo "FOTO $(basename "$una" .png) $(base64 < /tmp/vista.jpg | tr -d '\n')"
+          done
       - name: La app Claude
-        run: brew install --quiet --cask claude
+        run: brew install --quiet --cask claude && brew install --quiet cliclick
       - name: Apretarlo
         run: |
           proyecto="$(find "$HOME/Movies/Boton" -mindepth 1 -maxdepth 1 -type d | head -1)"

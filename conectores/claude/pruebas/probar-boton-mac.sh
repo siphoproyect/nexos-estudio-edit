@@ -35,23 +35,19 @@ esperar() {
   echo "✗ $que"
   exit 1
 }
-apretar() {
-  osascript - "$1" <<'GUION'
-on run {cual}
-  tell application "System Events" to tell process "nexosestudio"
-    set frontmost to true
-    repeat with uno in (entire contents of window 1)
-      try
-        if role of uno is "AXButton" and (name of uno is cual or description of uno is cual) then
-          click uno
-          return "apretado"
-        end if
-      end try
-    end repeat
-  end tell
-  error "no hay un botón " & cual
-end run
+# Por su sitio, arriba a la derecha: AppleScript no ve los botones del editor.
+apretar_claude() {
+  local sitio
+  sitio="$(osascript <<'GUION'
+tell application "System Events" to tell process "nexosestudio"
+  set frontmost to true
+  set {x, y} to position of window 1
+  set {ancho, alto} to size of window 1
+  return ((x + ancho - 127) as integer as text) & "," & ((y + 16) as integer as text)
+end tell
 GUION
+)"
+  cliclick "m:$sitio" w:300 "c:$sitio"
 }
 en_registros() { grep -rqF "$1" "$HOME/Library/Logs/Claude"; }
 
@@ -61,7 +57,8 @@ rm -f "$datos/claude/connected"
 editor=$!
 esperar "abre el editor" 90 grep -q "the window drew" /tmp/editor.log
 foto editor
-esperar "aprieta el botón" 60 apretar "Claude"
+sleep 3
+esperar "aprieta el botón" 30 apretar_claude
 sleep 3
 foto pregunta
 osascript -e 'tell application "System Events" to key code 36'
@@ -81,7 +78,7 @@ sleep 8
 foto conversacion
 
 # La segunda vez no pregunta nada.
-apretar "Claude"
+apretar_claude
 sleep 6
 foto segunda
 kill "$editor"
