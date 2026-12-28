@@ -33,7 +33,8 @@ fn a_window_does_not_hold_the_pipes_of_what_opened_it() {
             concat_host::claude::keep_pipes();
             let mut window = myself("window");
             window.stdout(Stdio::null()).stderr(Stdio::null());
-            window.spawn().expect("the window");
+            // Left behind, as the real one is.
+            window.spawn().map(drop).expect("the window");
             return;
         }
         _ => {}
