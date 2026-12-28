@@ -70,12 +70,13 @@ mod masks;
 use masking::{MaskFrame, MaskGrip};
 mod bin;
 mod chains;
-mod claude;
+pub mod claude;
 mod consolidate;
 #[cfg(test)]
 mod copy_tests;
 mod edit;
 mod gestures;
+pub(crate) mod hand;
 mod inspector;
 mod keyboard;
 mod keyframes;

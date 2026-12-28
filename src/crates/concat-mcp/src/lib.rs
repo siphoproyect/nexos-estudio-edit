@@ -23,14 +23,15 @@ pub mod schema;
 pub mod summary;
 pub mod tools;
 
-pub use backend::{Backend, Headless, Mode, Window};
+pub use backend::{Backend, Headless, Mode, OpenWindow, Window};
 
 /// Serves MCP on standard input and output until the client closes its
 /// end, through the backend `mode` picks. Logs to standard error, which
 /// MCP clients show as the server's log; standard output carries nothing
-/// but protocol.
-pub fn run(mode: Mode) -> Result<(), String> {
-    let backend = backend::open(mode)?;
+/// but protocol. `window` opens the editor's window on a project, for a
+/// program that has one: what is worked on is then worked on in it.
+pub fn run(mode: Mode, window: Option<OpenWindow>) -> Result<(), String> {
+    let backend = backend::open(mode, window)?;
     eprintln!("concat mcp: serving through {}", backend.describe());
     protocol::serve(
         std::io::BufReader::new(std::io::stdin()),

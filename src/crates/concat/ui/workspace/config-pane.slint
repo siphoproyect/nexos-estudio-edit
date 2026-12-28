@@ -520,9 +520,11 @@ export component ConfigPane inherits Rectangle {
         }
         else if (root.jump-tab == "Effects") { root.tab = root.tabs.length - 1; }
         // Enhance sits second in the Video tab for a video and a still
-        // alike, and Audio effects second in the Audio tab.
-        root.pick-section(root.jump-section == "Enhance" || root.jump-section == "AudioEffects"
-            ? 1 : 0);
+        // alike, and Audio effects second in the Audio tab. Animate is the
+        // last of any tab that has it, Adjust the one before.
+        root.pick-section(root.jump-section == "Enhance" || root.jump-section == "AudioEffects" ? 1
+            : root.jump-section == "Animate" ? root.sections.length - 1
+            : root.jump-section == "Adjust" ? Math.max(0, root.sections.length - 2) : 0);
     }
     changed jump-token => { root.jump(); }
     init => {
@@ -631,6 +633,9 @@ export component ConfigPane inherits Rectangle {
             }
 
             modify := Rectangle {
+                accessible-role: button;
+                accessible-id: "modify";
+                accessible-label: modify-label.text;
                 x: parent.width - self.width - 10px;
                 y: (parent.height - self.height) / 2;
                 width: modify-label.width + 30px;

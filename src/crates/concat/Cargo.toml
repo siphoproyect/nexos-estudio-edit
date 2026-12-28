@@ -109,6 +109,8 @@ concat-api.workspace = true
 # `concat --mcp`: the same API to an AI agent, as an MCP server on standard
 # input and output, with no window (docs/MCP.md).
 concat-mcp.workspace = true
+# How an edit of Claude's is acted out on the window.
+concat-hand = { path = "../concat-hand" }
 # The effect catalogue: the inspector's shelves and each link's knobs.
 concat-effects.workspace = true
 # The cutout's mapping from a stage press to a source fraction; the model

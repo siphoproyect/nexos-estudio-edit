@@ -1239,6 +1239,10 @@ component Clip inherits Rectangle {
 // ── the lanes ────────────────────────────────────────────────────────────────
 
 export component Lanes inherits Rectangle {
+    // What the window finds it by; see src/studio/hand.rs.
+    accessible-role: list;
+    accessible-id: "lanes";
+
     in property <[TrackData]> tracks;
     in property <[ClipData]> clips;
     in property <TimelineTool> tool: TimelineTool.select;

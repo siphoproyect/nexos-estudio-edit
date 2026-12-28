@@ -217,6 +217,57 @@ pub fn shown_already(project: &std::path::Path) -> bool {
     }
 }
 
+/// Starts a window of this program on the project in `folder`, for Claude to
+/// work in. It is on its own: it goes on when this process ends.
+///
+/// An error where there is no screen, or where `CONCAT_MCP_WINDOW=0` says
+/// that nobody is there to look at one.
+pub fn open_for_claude(folder: &std::path::Path) -> Result<(), String> {
+    use std::process::{Command, Stdio};
+
+    if std::env::var("CONCAT_MCP_WINDOW").is_ok_and(|wanted| wanted == "0") {
+        return Err("CONCAT_MCP_WINDOW is 0".to_owned());
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    if ["DISPLAY", "WAYLAND_DISPLAY"]
+        .iter()
+        .all(|screen| std::env::var_os(screen).is_none())
+    {
+        return Err("there is no screen here".to_owned());
+    }
+    let program = std::env::current_exe().map_err(|error| error.to_string())?;
+    let window = |apart: bool| {
+        let mut window = Command::new(&program);
+        window
+            .arg("--project")
+            .arg(folder)
+            .env(studio::claude::LEND, "1")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const DETACHED_PROCESS: u32 = 0x8;
+            const CREATE_NEW_PROCESS_GROUP: u32 = 0x200;
+            const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
+            let job = if apart { CREATE_BREAKAWAY_FROM_JOB } else { 0 };
+            window.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | job);
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            let _ = apart;
+            window.process_group(0);
+        }
+        window.spawn().map(drop)
+    };
+    // Not every job lets a process out of it.
+    window(true)
+        .or_else(|_| window(false))
+        .map_err(|error| format!("the window could not be started: {error}"))
+}
+
 /// Starts the way [`run`] does, as far as the window's first publish, and
 /// exits the process with status 0 there instead of entering the event
 /// loop, so nothing is shown and nobody has to close anything.
@@ -2488,6 +2539,8 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_claude_clicked(on_window!(|state| {
         state.claude_pressed();
     }));
+    app.global::<ClaudeHand>().on_stop(studio::hand::stop);
+    app.global::<ClaudeHand>().on_hurry(studio::hand::hurry);
     // The theme is one bool on the Theme global, and every colour in the
     // tree is a binding away from it; it is also remembered.
     app.on_settings_theme_changed({

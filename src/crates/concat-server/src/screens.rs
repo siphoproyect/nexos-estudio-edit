@@ -107,6 +107,11 @@ impl Screens {
         }
     }
 
+    /// Whether a window has the project at `path` on screen, and lends it.
+    pub fn has(&self, path: &Path) -> bool {
+        window_with(path).is_some_and(|pid| connect(&self.config, pid).is_some())
+    }
+
     /// The windows there are, and which of `recents` each has open.
     pub fn showing<'a>(&self, recents: impl Iterator<Item = &'a str>) -> Vec<Showing> {
         let held: Vec<(u32, &str)> = recents
@@ -253,7 +258,10 @@ mod tests {
             "a window with nothing open"
         );
 
+        assert!(!screens.has(Path::new(&on_screen)));
         open.claim(&on_screen, Holder::Window).expect("free");
+        assert!(screens.has(Path::new(&on_screen)));
+        assert!(!screens.has(Path::new(&other)));
         let answer = screens.call(&get(&on_screen)).expect("the window's");
         let error = answer.expect_err("this one lends nothing");
         assert_eq!(error.message, "this is the window");

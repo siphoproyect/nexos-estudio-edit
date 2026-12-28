@@ -216,6 +216,8 @@ export component TextPanel inherits VerticalLayout {
                 focused: body.has-focus;
 
                 body := TextInput {
+                    // What the window finds it by; see src/studio/hand.rs.
+                    accessible-id: "words";
                     x: 0;
                     y: body-box.pad-y;
                     width: body-box.view-width;

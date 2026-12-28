@@ -493,6 +493,9 @@ export component Param inherits VerticalLayout {
 
         if !root.rail: Rectangle { width: 8px; }
         if !root.rail: NumberField {
+            // What the window finds it by; see src/studio/hand.rs.
+            accessible-role: groupbox;
+            accessible-id: "number-\{root.label}";
             width: root.unit == "" ? 64px : 84px;
             value <=> root.value;
             minimum: root.minimum;

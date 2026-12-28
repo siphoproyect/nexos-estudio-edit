@@ -7,6 +7,7 @@ import { PaneKind, PaneSwitcher } from "pane-switcher.slint";
 import { I18n } from "../i18n.slint";
 import { Glyph } from "../icons.slint";
 import { Editor } from "../editor.slint";
+import { ClaudeHand } from "../claude-hand.slint";
 import { ContextMenu, MenuItemData, MenuMetrics, MenuRow } from "../primitives/context-menu.slint";
 import { HairlineSplitter } from "splitter.slint";
 import { ThinHScrollbar, ThinScrollbar } from "../primitives/scrollbar.slint";
@@ -146,6 +147,14 @@ export component TimelinePane inherits Rectangle {
     /// Where the cut ends, in seconds; see the bar under the lanes.
     in property <float> duration-seconds;
     in-out property <length> track-scroll;
+    // The stack goes where Claude is about to work, and is seen to; see
+    // src/studio/hand.rs.
+    animate track-scroll {
+        duration: ClaudeHand.busy ? 200ms : 0ms;
+        easing: ease-in-out;
+    }
+    property <int> hand-token: ClaudeHand.lanes-token;
+    changed hand-token => { lanes.track-scrolled(ClaudeHand.lanes-by); }
 
     callback scrubbed(seconds: float);
     callback key-mark-moved(from: float, to: float);

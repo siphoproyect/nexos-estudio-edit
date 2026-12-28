@@ -13,9 +13,15 @@
 //! to the window's own session, as one step the person can undo. When they
 //! edited something in between, the request is run again on what they left.
 
+use std::path::{Path, PathBuf};
+
+use concat_doc::Document;
+use concat_doc::commands::Command as DocCommand;
+use concat_doc::model::Model;
+use concat_host::projects;
 use concat_host::session::{self, Session};
 
-use crate::message::{ApiError, Done, Reply, Request};
+use crate::message::{ApiError, Done, ExportSpec, Reply, Request};
 use crate::{Api, Holder, key_of, not_open, refused, view_of};
 
 /// How many times a request is run again because the person's edits kept
@@ -24,6 +30,30 @@ const ATTEMPTS: usize = 6;
 
 /// What is done on the window's thread with its session.
 pub type Visit = Box<dyn FnOnce(&mut Session) + Send>;
+
+/// What a request comes to, for the window to act out in front of the person
+/// it is done for.
+pub enum Act {
+    /// The project is read, or the frame at `time` looked at.
+    Look {
+        /// The frame's moment, in seconds.
+        time: Option<f64>,
+    },
+    /// The last step is taken back; or, without `back`, done again.
+    Step {
+        /// Which way.
+        back: bool,
+    },
+    /// These edits are made, on this document.
+    Edit {
+        /// The document as they find it.
+        before: Document<Model>,
+        /// The edits, in order.
+        commands: Vec<DocCommand>,
+    },
+    /// The video is written.
+    Export(Box<ExportSpec>),
+}
 
 /// A window, for the [`Api`] it embeds.
 pub trait Live: Send {
@@ -37,6 +67,13 @@ pub trait Live: Send {
     /// person: opened there first, if the window has none open. An error
     /// when it has another one.
     fn show(&self, path: &str) -> Result<(), String>;
+
+    /// Acts out what is about to be done to the project open at `path`, and
+    /// comes back when it is time to do it. Only shown: what is done is
+    /// done by [`Live::visit`], whether or not this showed anything.
+    fn perform(&self, path: &str, act: Act) {
+        let _ = (path, act);
+    }
 }
 
 impl Request {
@@ -70,6 +107,17 @@ impl Request {
             | Request::SpeechSpeak { path, .. }
             | Request::PreviewFrame { path, .. } => Some(path),
             Request::MediaPeaks { path, .. } => path.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// The folder of the project a request makes, for one that makes one.
+    pub fn makes(&self) -> Option<PathBuf> {
+        match self {
+            Request::ProjectCreate { location, name, .. }
+            | Request::TemplateInstantiate { location, name, .. } => {
+                Some(Path::new(location).join(projects::folder_name(name)))
+            }
             _ => None,
         }
     }
@@ -112,6 +160,7 @@ impl Api {
             }
             Request::EditUndo { .. } | Request::EditRedo { .. } => {
                 let back = matches!(request, Request::EditUndo { .. });
+                self.perform(path, Act::Step { back });
                 let view = self.visit(path, move |window| {
                     if back {
                         window.undo()
@@ -122,10 +171,19 @@ impl Api {
                 })?;
                 return Ok(Reply::View(Box::new(view)));
             }
+            Request::ProjectGet { .. } | Request::ProjectDocument { .. } => {
+                self.perform(path, Act::Look { time: None });
+            }
+            Request::PreviewFrame { time, .. } => {
+                self.perform(path, Act::Look { time: Some(*time) });
+            }
+            Request::ExportRun { spec, .. } => {
+                self.perform(path, Act::Export(Box::new(spec.clone())));
+            }
             _ => {}
         }
         let key = key_of(path);
-        for _ in 0..ATTEMPTS {
+        for attempt in 0..ATTEMPTS {
             let (twin, can_undo, can_redo) = self.visit(path, |window| {
                 (window.twin(), window.can_undo(), window.can_redo())
             })?;
@@ -136,6 +194,15 @@ impl Api {
             let mut reply = outcome?;
             let made = twin.map(|twin| twin.made().to_vec()).unwrap_or_default();
             let changed = !made.is_empty();
+            // Once: run again because of the person's own edits, it is they
+            // who are busy, and it is the same thing over.
+            if changed && attempt == 0 {
+                let act = Act::Edit {
+                    before: base.clone(),
+                    commands: made.clone(),
+                };
+                self.perform(path, act);
+            }
             if changed
                 && !self
                     .visit(path, move |window| window.take_up(&base, &made))?
@@ -154,6 +221,12 @@ impl Api {
             "the person is editing this project right now, so the change was not made: try it again in a moment"
                 .to_owned(),
         ))
+    }
+
+    fn perform(&self, path: &str, act: Act) {
+        if let Some(live) = &self.live {
+            live.perform(path, act);
+        }
     }
 
     /// Asks the window's session something, or does something to it.
@@ -177,11 +250,9 @@ impl Api {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
     use std::sync::{Arc, Mutex};
 
-    use concat_doc::commands::Command as DocCommand;
-    use concat_host::{AppDirs, projects};
+    use concat_host::AppDirs;
 
     use super::*;
     use crate::{Command, EditorView, ErrorCode, OpenProjects, Response};
@@ -194,6 +265,9 @@ mod tests {
         session: Arc<Mutex<Option<Session>>>,
         open: OpenProjects,
         meddle: Arc<Mutex<Vec<DocCommand>>>,
+        /// What it was asked to act out, and how many timelines there were
+        /// by then.
+        acted: Arc<Mutex<Vec<(&'static str, usize)>>>,
     }
 
     impl Window {
@@ -244,6 +318,31 @@ mod tests {
             }
             Ok(())
         }
+
+        fn perform(&self, _: &str, act: Act) {
+            let what = match act {
+                Act::Look { time: None } => "look",
+                Act::Look { time: Some(_) } => "frame",
+                Act::Step { back: true } => "undo",
+                Act::Step { back: false } => "redo",
+                Act::Edit { before, commands } => {
+                    let timelines = before.sequences.iter().count();
+                    let after = commands.iter().fold(before, |doc, command| {
+                        concat_doc::commands::made(&doc, command)
+                            .expect("it plays again")
+                            .0
+                    });
+                    assert_eq!(after.sequences.iter().count(), timelines + 1);
+                    "edit"
+                }
+                Act::Export(_) => "export",
+            };
+            let timelines = self.timelines();
+            self.acted
+                .lock()
+                .expect("the stage")
+                .push((what, timelines));
+        }
     }
 
     /// A window on its launch screen, the API it embeds, and a project in a
@@ -257,6 +356,7 @@ mod tests {
             session: Arc::default(),
             open: OpenProjects::default(),
             meddle: Arc::default(),
+            acted: Arc::default(),
         };
         let mut api = Api::with_dirs(AppDirs::under(scratch.path()), Arc::new(|_| {}));
         api.share_open_projects(window.open.clone());
@@ -300,6 +400,22 @@ mod tests {
         assert!(view(api.dispatch(Request::ProjectGet { path: path.clone() })).can_redo);
         view(api.dispatch(Request::EditRedo { path: path.clone() }));
         assert_eq!(window.timelines(), 2);
+    }
+
+    /// Before it is done, and once.
+    #[test]
+    fn what_is_asked_for_is_acted_out_first() {
+        let (window, mut api, path, _scratch) = window();
+        window.open_at(&path);
+        view(api.dispatch(Request::ProjectGet { path: path.clone() }));
+        *window.meddle.lock().expect("the person") = vec![DocCommand::AddTimeline; 2];
+        view(api.dispatch(add_timeline(&path)));
+        view(api.dispatch(Request::EditUndo { path: path.clone() }));
+        view(api.dispatch(Request::EditRedo { path: path.clone() }));
+        assert_eq!(
+            *window.acted.lock().expect("the stage"),
+            [("look", 1), ("edit", 2), ("undo", 4), ("redo", 3)]
+        );
     }
 
     #[test]

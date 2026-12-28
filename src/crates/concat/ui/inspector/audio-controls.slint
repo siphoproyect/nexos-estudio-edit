@@ -125,6 +125,9 @@ export component GainFader inherits VerticalLayout {
         Rectangle { horizontal-stretch: 1; }
 
         NumberField {
+            // What the window finds it by; see src/studio/hand.rs.
+            accessible-role: groupbox;
+            accessible-id: "number-\{root.label}";
             width: 84px;
             value <=> root.value;
             minimum: -60;

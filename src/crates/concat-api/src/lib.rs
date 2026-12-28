@@ -57,10 +57,11 @@ use concat_host::export::{self, Exporter};
 pub use concat_host::jobs::alive;
 pub use concat_host::lock::window_with;
 use concat_host::preview::{FrameSpec, Monitor};
+pub use concat_host::projects::is_project;
 use concat_host::stabilize::{StabilizeRequest, Stabilizers};
 use concat_host::templates::{self, SlotFill};
 use concat_host::{ProjectInfo, Session, Titles, lock, media, projects};
-pub use live::{Live, Visit};
+pub use live::{Act, Live, Visit};
 pub use wire::{Command, VideoSettings};
 
 pub use message::{
@@ -788,6 +789,11 @@ impl Api {
     /// its name, or None when it draws on the processor.
     pub fn adapter(&self) -> Option<(String, String)> {
         self.monitor.adapter()
+    }
+
+    /// Whether this API itself has the project at `path` open.
+    pub fn is_open(&self, path: &str) -> bool {
+        self.sessions.contains_key(&key_of(path))
     }
 
     /// [`Request::ProjectList`].

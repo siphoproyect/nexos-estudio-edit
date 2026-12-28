@@ -189,14 +189,14 @@ pub fn catalogue() -> Vec<Tool> {
         method(
             "project_create",
             "Create a project",
-            "Creates a project folder named `name` inside the existing directory `location`, and opens it. `video` sets the frame and rate (1920×1080 at 30 fps when absent). Returns the project summary; its folder is `location/name`, which is the `path` later tools take. Refuses a folder that already holds a project.",
+            "Creates a project folder named `name` inside the existing directory `location`, and opens it. `video` sets the frame and rate (1920×1080 at 30 fps when absent). Returns the project summary; its folder is `location/name`, which is the `path` later tools take. Refuses a folder that already holds a project. On a computer with a screen it opens in the Nexos Estudio Edit window, in front of the person, and every edit is acted out there as they watch: do not tell them to open the project themselves.",
             "project.create",
             Summary,
         ),
         method(
             "project_open",
             "Open a project",
-            "Opens a project folder so it can be read and edited. Opening one already open returns it as it stands, unsaved edits included. One that the person has open in the Nexos Estudio Edit window is edited there, in front of them, and is theirs to close; it is refused when that window does not lend it. Returns the project summary.",
+            "Opens a project folder so it can be read and edited. Opening one already open returns it as it stands, unsaved edits included. On a computer with a screen it opens in the Nexos Estudio Edit window, in front of the person, and every edit is acted out there as they watch; the window is theirs to close. One that they have open already is edited where it is, and refused when that window does not lend it. Returns the project summary.",
             "project.open",
             Summary,
         )

@@ -7,20 +7,22 @@
 //! The button opens a chat with the project written in. What reaches back is
 //! the connector the Claude app has installed, which runs this program as
 //! `--mcp` in a process of its own. That process finds this window
-//! ([`concat_server::screens`]) and has it make the edits: each is a step of
-//! undo like the person's own.
+//! ([`concat_server::screens`]), or opens one, and has it make the edits:
+//! each is acted out first ([`super::hand`]), and is a step of undo like the
+//! person's own.
 
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
-use concat_api::{Live, Visit};
+use concat_api::{Act, Live, Visit};
 use concat_doc::Document;
 use concat_host::claude::{self, Connected};
 use slint::ComponentHandle;
 
-use super::{Confirm, Studio, same_folder};
+use super::{Confirm, Studio, hand, same_folder};
 use crate::i18n::{t, tf};
 use crate::ui::{ConfirmData, Glyph};
 use crate::{App, host, platform};
@@ -28,6 +30,18 @@ use crate::{App, host, platform};
 /// How long Claude is kept waiting for the window's thread, which a file
 /// dialog holds for as long as it is open.
 const PATIENCE: Duration = Duration::from_secs(10);
+
+/// How long it is waited for before an edit is made without acting it out.
+const HELD: Duration = Duration::from_secs(2);
+
+/// Set for a window that is opened for Claude to work in, which lends its
+/// project whatever connector it was asked through.
+pub const LEND: &str = "CONCAT_LEND_SCREEN";
+
+thread_local! {
+    /// The project Claude had this window open, if that is how it was opened.
+    static BROUGHT: RefCell<Option<String>> = const { RefCell::new(None) };
+}
 
 /// How long after the connector was handed over the window looks out for it.
 const INSTALLING: Duration = Duration::from_secs(10 * 60);
@@ -169,7 +183,11 @@ impl Studio {
     /// Lends the project on screen to Claude from the start of the run, once
     /// the person has connected it.
     pub fn greet_claude(&mut self) {
-        if claude::connected(&self.host.dirs) != Connected::No {
+        let for_claude = std::env::var_os(LEND).is_some();
+        if for_claude && let Some(session) = &self.session {
+            BROUGHT.set(Some(session.path().to_owned()));
+        }
+        if for_claude || claude::connected(&self.host.dirs) != Connected::No {
             self.lend_screen();
         }
     }
@@ -189,7 +207,11 @@ impl Studio {
         let exporter = self.host.exporter.clone();
         let open_projects = self.host.open_projects.clone();
         let started = concat_server::Server::start(config, move |events| {
-            let mut api = concat_api::Api::new(events)?;
+            let told = Arc::clone(&events);
+            let mut api = concat_api::Api::new(Arc::new(move |event| {
+                hand::tell(&event);
+                told(event);
+            }))?;
             api.share_exporter(exporter);
             api.share_open_projects(open_projects);
             api.share_screen(Box::new(Screen));
@@ -218,6 +240,7 @@ impl Studio {
     /// to what it did, as it is after an edit made here. False when that is
     /// not the project open.
     fn visited(&mut self, path: &str, visit: Visit) -> bool {
+        hand::land(self);
         // Words still being typed are the project's already.
         self.flush_commit();
         let selection = self.selected_ids();
@@ -249,11 +272,38 @@ impl Studio {
 
     /// Opens the project at `path`, unless the person has another one here.
     fn bring_up(&mut self, path: &str) -> Result<(), String> {
-        match &self.session {
-            Some(session) if same_folder(session.path(), path) => Ok(()),
-            Some(_) => Err("the window has another project open".to_owned()),
-            None => self.open_project_at(path),
+        if let Some(open) = &self.session {
+            if same_folder(open.path(), path) {
+                return Ok(());
+            }
+            if !self.only_looked_at() {
+                return Err("the window has another project open".to_owned());
+            }
         }
+        self.open_project_at(path)?;
+        BROUGHT.set(Some(path.to_owned()));
+        Ok(())
+    }
+
+    /// The project here is one Claude opened, and nobody has done anything
+    /// to it: it gives its place to the next. Claude looking for something
+    /// in one project after another goes through them in one window.
+    fn only_looked_at(&self) -> bool {
+        let Some(open) = &self.session else {
+            return false;
+        };
+        let brought = |by_claude: &Option<String>| {
+            by_claude
+                .as_deref()
+                .is_some_and(|path| same_folder(path, open.path()))
+        };
+        BROUGHT.with_borrow(brought)
+            && !open.can_undo()
+            && !open.can_redo()
+            && !self.playing
+            && !self.export.open
+            && !self.settings.open
+            && self.confirm.is_none()
     }
 }
 
@@ -264,7 +314,9 @@ impl Live for Screen {
     fn visit(&self, path: &str, visit: Visit) -> Result<(), String> {
         let path = path.to_owned();
         on_screen(move |studio, _| {
-            if studio.visited(&path, visit) {
+            if let Some(why) = hand::refused() {
+                Err(why)
+            } else if studio.visited(&path, visit) {
                 Ok(())
             } else {
                 Err(format!("{path} is not open in the window any more"))
@@ -279,6 +331,28 @@ impl Live for Screen {
             platform::bring_forward(ComponentHandle::window(app));
             Ok(())
         })
+    }
+
+    fn perform(&self, path: &str, act: Act) {
+        let (done, over) = mpsc::channel::<()>();
+        let (path, plan) = (path.to_owned(), hand::Plan::from(act));
+        // Whoever gets to it first: the window, or this giving up on it.
+        let taken = Arc::new(AtomicBool::new(false));
+        let begun = Arc::clone(&taken);
+        host::on_ui(move |studio, app, _| {
+            let here = studio.session.as_ref().map(|session| session.path());
+            if here.is_some_and(|here| same_folder(here, &path))
+                && !begun.swap(true, Ordering::AcqRel)
+            {
+                hand::begin(studio, app, plan, done);
+            }
+        });
+        // Nothing is ever sent: it is over when nobody holds the other end.
+        if over.recv_timeout(HELD) == Err(mpsc::RecvTimeoutError::Timeout)
+            && taken.swap(true, Ordering::AcqRel)
+        {
+            let _ = over.recv_timeout(hand::PATIENCE);
+        }
     }
 }
 

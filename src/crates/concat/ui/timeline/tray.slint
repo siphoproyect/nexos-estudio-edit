@@ -111,6 +111,7 @@ component AddMenu inherits Rectangle {
 
     TrayButton {
         glyph: Glyph.plus;
+        name: "add-lane";
         label: I18n.t("tray.addTrack");
         icon-size: 14px;
         clicked => { list.show(); }
@@ -331,6 +332,7 @@ export component TimelineTray inherits Rectangle {
 
         if root.shows(1): TrayButton {
             glyph: Glyph.undo;
+            name: "undo";
             label: I18n.t1("tray.undo", Editor.keys-undo);
             icon-size: 16px;
             enabled: root.can-undo;
@@ -338,6 +340,7 @@ export component TimelineTray inherits Rectangle {
         }
         if root.shows(2): TrayButton {
             glyph: Glyph.redo;
+            name: "redo";
             label: I18n.t1("tray.redo", Editor.keys-redo);
             icon-size: 16px;
             enabled: root.can-redo;
@@ -351,6 +354,7 @@ export component TimelineTray inherits Rectangle {
         // already where you were looking.
         if root.shows(3): TrayButton {
             glyph: Glyph.split;
+            name: "split";
             label: I18n.t1("tray.splitAtPlayhead", Editor.keys-split);
             icon-size: 16px;
             clicked => { root.split(); }
@@ -406,6 +410,7 @@ export component TimelineTray inherits Rectangle {
         }
         if root.shows(8): TrayButton {
             glyph: Glyph.trash;
+            name: "trash";
             label: I18n.t("tray.deleteSelected");
             danger: true;
             icon-size: 16px;
@@ -435,6 +440,7 @@ export component TimelineTray inherits Rectangle {
 
             TrayButton {
                 glyph: Glyph.mirror-rotate;
+                name: "mirror";
                 label: I18n.t("tray.freezeMirrorRotateSelected");
                 icon-size: 16px;
                 enabled: root.selected-count > 0;
@@ -506,6 +512,7 @@ export component TimelineTray inherits Rectangle {
         // sounds placed against it move with it.
         if root.shows(15): TrayButton {
             glyph: Glyph.link;
+            name: "linkage";
             label: I18n.t("tray.linkage");
             icon-size: 16px;
             checked: root.linkage;
@@ -615,6 +622,7 @@ export component TimelineTray inherits Rectangle {
         // What did not fit, behind one button at the row's end.
         if root.shown < 23: TrayButton {
             glyph: Glyph.more;
+            name: "more";
             label: I18n.t("trackHeader.more");
             icon-size: 16px;
             clicked => {

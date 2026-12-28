@@ -17,7 +17,7 @@ fn main() -> ExitCode {
         eprintln!("usage: concat-mcp [auto|window|headless]");
         return ExitCode::from(2);
     };
-    match concat_mcp::run(mode) {
+    match concat_mcp::run(mode, None) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("concat mcp: {error}");

@@ -25,6 +25,10 @@ import { SpeechPane } from "speech-pane.slint";
 // the Editor global rather than a property passed down from the workspace,
 // which is what stops this file being four hundred lines times four seats.
 export component Seat inherits Rectangle {
+    // What the window finds it by; see src/studio/hand.rs.
+    accessible-role: groupbox;
+    accessible-id: "seat-\{root.index}";
+
     /// What to show here.
     in property <PaneKind> kind;
     /// Which box this is, 0..3. Travels in the drag payload so a drop can say
