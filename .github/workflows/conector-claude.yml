@@ -166,6 +166,37 @@ jobs:
           $proyecto = (Get-ChildItem "$env:USERPROFILE\Videos\Boton" -Directory | Select-Object -First 1).FullName
           & conectores/claude/pruebas/probar-boton.ps1 -Conector "$PWD\conector" -Proyecto $proyecto
 
+  boton-mac:
+    name: El botón del editor (Mac)
+    needs: piezas
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Nexos-Estudio-Edit-para-Claude
+          path: paquete
+      - name: El editor, Claude, y un proyecto para abrir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          poner() {
+            hdiutil attach -nobrowse -quiet -mountpoint "$RUNNER_TEMP/imagen" "$1"
+            cp -R "$RUNNER_TEMP"/imagen/*.app /Applications/
+            hdiutil detach -quiet "$RUNNER_TEMP/imagen"
+          }
+          gh run download "$CORRIDA" --repo "$GITHUB_REPOSITORY" --name NexosEstudioEdit-macos-x86_64 --dir editor
+          poner editor/*.dmg
+          curl -fsSL -o claude.dmg https://claude.ai/api/desktop/darwin/universal/dmg/latest/redirect
+          poner claude.dmg
+          unzip -q paquete/*.mcpb -d conector
+          node conectores/claude/pruebas/real.js "$PWD/conector" "$HOME/Movies/Boton"
+      - name: Apretarlo
+        run: |
+          proyecto="$(find "$HOME/Movies/Boton" -mindepth 1 -maxdepth 1 -type d | head -1)"
+          bash conectores/claude/pruebas/probar-boton-mac.sh "$PWD/conector" "$proyecto"
+
   revisar:
     name: El video exportado
     needs: windows
