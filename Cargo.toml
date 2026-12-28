@@ -1,0 +1,10 @@
+[package]
+name = "win-check"
+version = "0.0.0"
+edition = "2024"
+[dependencies]
+log = "0.4"
+serde_json = "1"
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation","Win32_Storage_Packaging_Appx","Win32_UI_WindowsAndMessaging","Win32_Graphics_Dwm","Win32_Graphics_Gdi","Win32_UI_HiDpi"] }
+[workspace]
