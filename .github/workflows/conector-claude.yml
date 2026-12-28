@@ -134,6 +134,38 @@ jobs:
             ~/Videos/Prueba*/*.mp4
             ~/Videos/Prueba*/*.png
 
+  # El botón Claude del editor, desde que se aprieta hasta que las dos ventanas
+  # quedan una al lado de la otra. Lo tienen los editores desde la 0.2.16.
+  boton:
+    name: El botón del editor
+    needs: piezas
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Nexos-Estudio-Edit-para-Claude
+          path: paquete
+      - name: El editor, y un proyecto para abrir
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download $env:CORRIDA --repo $env:GITHUB_REPOSITORY --name NexosEstudioEdit-windows-x86_64 --dir editor
+          $setup = Get-ChildItem editor -Recurse -Filter "*-setup.exe" | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "el instalador salió con $($p.ExitCode)" }
+          Copy-Item paquete/Nexos-Estudio-Edit-para-Claude.mcpb conector.zip
+          Expand-Archive conector.zip -DestinationPath conector
+          node conectores/claude/pruebas/real.js "$PWD\conector" "$env:USERPROFILE\Videos\Boton"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Apretarlo
+        shell: powershell
+        run: |
+          $proyecto = (Get-ChildItem "$env:USERPROFILE\Videos\Boton" -Directory | Select-Object -First 1).FullName
+          & conectores/claude/pruebas/probar-boton.ps1 -Conector "$PWD\conector" -Proyecto $proyecto
+
   revisar:
     name: El video exportado
     needs: windows

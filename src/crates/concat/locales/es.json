@@ -92,7 +92,7 @@
   "claude.getAppMessage": "Para editar hablando con Claude necesitas su app en este computador. Descargarla es gratis. Cuando la tengas abierta con tu cuenta, aprieta este botón otra vez.",
   "claude.getAppTitle": "Falta la app Claude",
   "claude.opening": "Abriendo Claude",
-  "claude.tip": "Pídele a Claude que edite este video por ti",
+  "claude.tip": "Edita tu video hablando con Claude",
   "claude.update": "Actualizar",
   "claude.updateMessage": "Esta versión trae un conector nuevo: con él, Claude edita el proyecto que tienes abierto y tú ves cada cambio aquí. Claude te lo va a mostrar: acéptalo ahí.",
   "claude.updateTitle": "Actualizar el conector de Claude",
