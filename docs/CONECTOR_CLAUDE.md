@@ -9,12 +9,20 @@ Con este conector le pides a Claude lo que quieres, con tus palabras, y él edit
 
 ## Instalarlo
 
+Primero instala la [app Claude de escritorio](https://claude.com/download), ábrela y entra con tu cuenta. Sin ella, Windows no sabe abrir el archivo del conector.
+
 1. Haz doble clic en el archivo `Nexos-Estudio-Edit-para-Claude.mcpb`.
 2. En la ventana de Claude que se abre, pulsa **Instalar**.
 
-Si el doble clic no abre Claude, arrastra el archivo a la ventana de Claude.
-
 No hay que configurar nada más: el conector encuentra solo el editor. La primera vez que use cada función, Claude te pedirá permiso.
+
+### Si Windows dice que no sabe cómo abrirlo
+
+Pasa cuando falta la app Claude, o cuando Windows no la asoció con estos archivos. No elijas otro programa ni busques en la tienda. Con la app Claude ya instalada:
+
+1. En la app Claude, abre **Configuración** (**Settings**) y entra en **Extensiones** (**Extensions**). En algunas versiones está dentro de **App de escritorio** (**Desktop app**), con el botón **Administrar** (**Manage**).
+2. Arrastra el archivo a esa página. También puedes ir a **Configuración avanzada** (**Advanced settings**), pulsar **Instalar extensión…** (**Install Extension…**) y elegir el archivo.
+3. Pulsa **Instalar** (**Install**) y confirma.
 
 ## Qué le puedes pedir
 
@@ -41,6 +49,8 @@ Si algo no te gusta, dile «deshaz eso».
 
 ## Si algo falla
 
+- **Windows no sabe cómo abrir el archivo:** mira [ese caso](#si-windows-dice-que-no-sabe-cómo-abrirlo), más arriba.
+- **No aparece Extensiones en la app Claude:** si tu cuenta es de una empresa, puede tenerlas apagadas.
 - **«Nexos Estudio Edit no está instalado»:** instálalo con su instalador normal y pídelo de nuevo. No hace falta reiniciar Claude.
 - **Claude no parece conocer el editor:** dile «usa Nexos Estudio Edit». Si sigue igual, revisa en Claude, en **Configuración > Extensiones**, que esté encendido.
 - **Para quitarlo:** en esa misma pantalla.
