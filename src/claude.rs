@@ -202,11 +202,11 @@ fn is_there(path: &Path) -> bool {
 pub fn app() -> Option<PathBuf> {
     let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from)?;
     [
-        Some(local.join("Microsoft/WindowsApps/claude-desktop.exe")),
+        Some(local.join(r"Microsoft\WindowsApps\claude-desktop.exe")),
         // Windows lets a person turn that command off.
-        package_folder().map(|folder| folder.join("app/Claude.exe")),
+        package_folder().map(|folder| folder.join(r"app\Claude.exe")),
         // The app as it was installed before it was a package.
-        Some(local.join("AnthropicClaude/claude.exe")),
+        Some(local.join(r"AnthropicClaude\claude.exe")),
     ]
     .into_iter()
     .flatten()
@@ -286,8 +286,14 @@ fn window_now() -> Option<windows_sys::Win32::Foundation::HWND> {
 
 #[cfg(windows)]
 fn hand(app: &Path, file: &Path) -> Result<(), String> {
+    use std::process::Stdio;
+
     let start = |command: &mut std::process::Command| {
+        // Left with none of ours: it lives on after this program.
         command
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
             .spawn()
             .map(|_| ())
             .map_err(|error| format!("{}: {error}", app.display()))

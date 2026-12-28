@@ -38,7 +38,7 @@ Invoke-WebRequest https://claude.ai/api/desktop/win32/x64/msix/latest/redirect -
 Add-AppxPackage -Path C:\claude.msix
 Write-Host "== con Claude $((Get-AppxPackage -Name Claude).Version)"; & $p app
 $recibe = "Handling DXT/MCPB file: 1 path(s) [.mcpb]"
-Write-Host "== ofrecer con Claude cerrada"; Measure-Command { & $p ofrecer | Out-Host } | ForEach-Object { "$($_.TotalSeconds) s" }
+Write-Host "== ofrecer con Claude cerrada"; $t = Get-Date; & $p ofrecer; Write-Host "$(((Get-Date) - $t).TotalSeconds) s"
 Start-Sleep 6; Write-Host "recibidos: $(Veces $recibe)  rechazados: $(Veces 'Failed to preview')"
 Write-Host "== ofrecer con Claude abierta"; & $p ofrecer
 Start-Sleep 6; Write-Host "recibidos: $(Veces $recibe)  rechazados: $(Veces 'Failed to preview')"; Foto "ofrecido"
