@@ -38,6 +38,8 @@ Los instaladores de cada plataforma están en
 - **macOS** · `NexosEstudio-*-macos-arm64.dmg` (Apple Silicon) o `-x86_64.dmg` (Intel). Si macOS se niega a abrirlo: `xattr -dr com.apple.quarantine "/Applications/Nexos Estudio Edit.app"`.
 - **Linux** · `.deb`, `.rpm`, `.AppImage` y paquete de Arch.
 
+Qué datos toca la app y cuándo se conecta a internet: [política de privacidad](PRIVACIDAD.md).
+
 ## Para agentes de IA (MCP)
 
 Nexos Estudio Edit trae un servidor [MCP](https://modelcontextprotocol.io) dentro de la
