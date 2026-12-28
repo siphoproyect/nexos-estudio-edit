@@ -25,6 +25,27 @@ public class Ventana {
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int como);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   public static Marco Donde(IntPtr h) { Marco m; DwmGetWindowAttribute(h, 9, out m, 16); return m; }
+
+  delegate bool Cada(IntPtr h, IntPtr nada);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Cada una, IntPtr nada);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint programa);
+  // La más grande: el editor tiene además una de tamaño cero, por la que
+  // recibe sus eventos, y Windows la cuenta como visible.
+  public static IntPtr De(int[] programas) {
+    IntPtr mejor = IntPtr.Zero;
+    long mayor = 0;
+    EnumWindows((h, nada) => {
+      uint programa;
+      GetWindowThreadProcessId(h, out programa);
+      if (!IsWindowVisible(h) || Array.IndexOf(programas, (int)programa) < 0) { return true; }
+      Marco m = Donde(h);
+      long area = (long)(m.Derecha - m.Izquierda) * (m.Abajo - m.Arriba);
+      if (area > mayor) { mayor = area; mejor = h; }
+      return true;
+    }, IntPtr.Zero);
+    return mejor;
+  }
 }
 "@
 [Ventana]::SetProcessDPIAware() | Out-Null
@@ -54,16 +75,18 @@ function Esperar($que, $segundos, $condicion) {
   throw "✗ $que"
 }
 $DatosEditor = "$env:LOCALAPPDATA\cl.nexosestudio.app"
-# Se pide cada vez: la primera que aparece al abrir no es la que queda.
-function Ventana-Editor { (Get-Process nexosestudio -ErrorAction SilentlyContinue | Where-Object MainWindowHandle | Select-Object -First 1).MainWindowHandle }
+function Ventana-De($programa) {
+  $hallada = [Ventana]::De([int[]]@((Get-Process $programa -ErrorAction SilentlyContinue).Id))
+  if ($hallada -ne [IntPtr]::Zero) { $hallada }
+}
 function Boton($nombre) {
   $es = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $nombre
-  [System.Windows.Automation.AutomationElement]::FromHandle((Ventana-Editor)).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $es)
+  [System.Windows.Automation.AutomationElement]::FromHandle((Ventana-De nexosestudio)).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $es)
 }
 function Pantalla-Completa {
-  [Ventana]::ShowWindow((Ventana-Editor), 3) | Out-Null
+  [Ventana]::ShowWindow((Ventana-De nexosestudio), 3) | Out-Null
   Start-Sleep 3
-  $e = [Ventana]::Donde((Ventana-Editor))
+  $e = [Ventana]::Donde((Ventana-De nexosestudio))
   Write-Host "a pantalla completa, el editor va de $($e.Izquierda) a $($e.Derecha)"
   if ($e.Derecha - $e.Izquierda -lt [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Width) { throw "✗ el editor no quedó a pantalla completa" }
 }
@@ -78,14 +101,14 @@ Remove-Item "$DatosEditor\claude\connected" -ErrorAction SilentlyContinue
 
 $programa = "$env:LOCALAPPDATA\Programs\Nexos Estudio Edit\nexosestudio.exe"
 Start-Process $programa -ArgumentList "--project", "`"$Proyecto`""
-Esperar "abre el editor" 60 { Ventana-Editor } | Out-Null
+Esperar "abre el editor" 60 { Ventana-De nexosestudio } | Out-Null
 Esperar "el botón está en la ventana" 60 { Boton "Claude" } | Out-Null
 Pantalla-Completa
 Foto "editor"
 Apretar (Boton "Claude")
 Start-Sleep 3
 Foto "pregunta"
-(New-Object -ComObject WScript.Shell).AppActivate((Get-Process nexosestudio | Where-Object MainWindowHandle).Id) | Out-Null
+(New-Object -ComObject WScript.Shell).AppActivate((Get-Process nexosestudio | Where-Object MainWindowHandle | Select-Object -First 1).Id) | Out-Null
 [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
 Esperar "Claude recibe el conector" 90 { (Veces "Handling DXT/MCPB file: 1 path(s) [.mcpb]") -eq 1 } | Out-Null
 Start-Sleep 6
@@ -102,9 +125,9 @@ Esperar "el editor sabe que Claude está conectado" 60 { Test-Path "$DatosEditor
 
 function Al-Lado {
   # Por el programa: el título de su ventana cambia con lo que muestra.
-  $claude = (Get-Process claude -ErrorAction SilentlyContinue | Where-Object MainWindowHandle | Select-Object -First 1).MainWindowHandle
+  $claude = Ventana-De claude
   if (-not $claude) { return $false }
-  $e = [Ventana]::Donde((Ventana-Editor)); $c = [Ventana]::Donde($claude)
+  $e = [Ventana]::Donde((Ventana-De nexosestudio)); $c = [Ventana]::Donde($claude)
   $script:sitios = "editor $($e.Izquierda)-$($e.Derecha), Claude $($c.Izquierda)-$($c.Derecha), pantalla $([System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Width)"
   return ($e.Derecha -gt $e.Izquierda) -and ($e.Derecha -le $c.Izquierda + 2) -and ($c.Derecha -le [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Width + 2)
 }
