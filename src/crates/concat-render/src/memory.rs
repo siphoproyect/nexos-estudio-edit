@@ -569,12 +569,14 @@ mod tests {
             lines,
             vec![
                 "gpu: memory of NVIDIA GeForce MX150 (Vulkan) as the window's device opened · \
-                 heap 0, on the card · size 2.00 GB · budget 1.50 GB · Concat uses 90.0 MB",
+                 heap 0, on the card · size 2.00 GB · budget 1.50 GB · \
+                 Nexos Estudio Edit uses 90.0 MB",
                 "gpu: memory of NVIDIA GeForce MX150 (Vulkan) as the window's device opened · \
-                 heap 1, in system memory · size 8.00 GB · budget unknown · Concat uses 30.0 MB",
+                 heap 1, in system memory · size 8.00 GB · budget unknown · \
+                 Nexos Estudio Edit uses 30.0 MB",
                 "gpu: memory of NVIDIA GeForce MX150 (Vulkan) as the window's device opened · \
                  heap 2, the CPU's window onto the card (BAR) · size 246.0 MB · budget 114.6 MB · \
-                 Concat uses 131.4 MB",
+                 Nexos Estudio Edit uses 131.4 MB",
             ]
         );
         let none = Memory {
