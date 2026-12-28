@@ -31,14 +31,14 @@ use crate::id::TypedId;
 use crate::model::{
     Animated, Background, BeatMarks, Blend, BrushTool, CaptionLook, Color, ColorRange, ColorSpace,
     Content, Cover, Crop, CutIn, Cutout, CutoutMode, Derived, Ease, Effect, EffectId, Enhanced,
-    Entry, Font, Frame, Gradient, GraphFault, Heard, HeldId, Item, ItemId, Key, Lane, LaneId,
-    LineHead, Link, LinkKind, Loop, Marker, MarkerId, Mask, MaskId, MaskMode, MaskShape,
-    MaskSource, Media, MediaCut, MediaId, MediaKind, MediaOrigin, Motion, Move, Nest, OrderKey,
-    Param, Picture, Raw, Residual, Sequence, SequenceId, ShapeKind, ShapeShadow, ShapeStyle, Size,
-    Sound, SoundStream, Speed, SpeedGraph, SpeedPoint, Stabilize, Stroke, StrokeAlign, StrokeDash,
-    Subject, Take, TextAlign, TextCase, TextRun, TimeCurve, TimeMap, TimePoint, TimedWord, Title,
-    VarietyOrder, VoiceKind, VoiceMix, WordLook, WordLooks, WordMotion, WordMotionKind,
-    WordVariety,
+    Entry, Folder, FolderId, Font, Frame, Gradient, GraphFault, Heard, HeldId, Item, ItemId, Key,
+    Lane, LaneId, LineHead, Link, LinkKind, Loop, Marker, MarkerId, Mask, MaskId, MaskMode,
+    MaskShape, MaskSource, Media, MediaCut, MediaId, MediaKind, MediaOrigin, Motion, Move, Nest,
+    OrderKey, Param, Picture, Raw, Residual, Sequence, SequenceId, ShapeKind, ShapeShadow,
+    ShapeStyle, Size, Sound, SoundStream, Speed, SpeedGraph, SpeedPoint, Stabilize, Stroke,
+    StrokeAlign, StrokeDash, Subject, Take, TextAlign, TextCase, TextRun, TimeCurve, TimeMap,
+    TimePoint, TimedWord, Title, VarietyOrder, VoiceKind, VoiceMix, WordLook, WordLooks,
+    WordMotion, WordMotionKind, WordVariety,
 };
 use crate::time::{Rate, Tick, TickDur, TickLen};
 
@@ -257,7 +257,7 @@ macro_rules! ids {
 }
 
 ids!(
-    MediaId, SequenceId, LaneId, ItemId, EffectId, MaskId, MarkerId, HeldId
+    MediaId, FolderId, SequenceId, LaneId, ItemId, EffectId, MaskId, MarkerId, HeldId
 );
 
 impl Form for Rate {
@@ -1442,6 +1442,7 @@ impl Form for Media {
             &self.placeholder,
             &base.placeholder,
         );
+        field(out, obj, "folder", &self.folder, &base.folder);
         out.end(rec);
     }
     fn get(node: &Node<'_>, cx: &mut Cx) -> R<Self> {
@@ -1463,6 +1464,7 @@ impl Form for Media {
                 "beats" => media.beats = Form::get(node, cx)?,
                 "origin" => media.origin = Form::get(node, cx)?,
                 "placeholder" => media.placeholder = Form::get(node, cx)?,
+                "folder" => media.folder = Form::get(node, cx)?,
                 _ => return Ok(false),
             }
             Ok(true)
@@ -1473,6 +1475,37 @@ impl Form for Media {
         };
         seal(&mut media, derived, cx, |m| &mut m.residual);
         Ok(media)
+    }
+}
+
+impl Form for Folder {
+    fn put<'d>(&'d self, out: &mut Out<'d>) {
+        let mut rec = out.record(&self.residual);
+        let obj = &mut rec.obj;
+        always(out, obj, "name", &self.name);
+        field(out, obj, "parent", &self.parent, &None);
+        out.end(rec);
+    }
+    fn get(node: &Node<'_>, cx: &mut Cx) -> R<Self> {
+        let (mut name, mut parent) = (None, None);
+        let (own, derived) = record(node, cx, |key, node, cx| {
+            match key {
+                "name" => name = Some(String::get(node, cx)?),
+                "parent" => parent = Form::get(node, cx)?,
+                _ => return Ok(false),
+            }
+            Ok(true)
+        })?;
+        let mut folder = Folder {
+            name: need(name, "name")?,
+            parent,
+            residual: Residual {
+                fields: own,
+                derived: None,
+            },
+        };
+        seal(&mut folder, derived, cx, |f| &mut f.residual);
+        Ok(folder)
     }
 }
 

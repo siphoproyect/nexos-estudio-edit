@@ -62,7 +62,8 @@ echo "Building FFmpeg $version for macOS $(uname -m), from macOS $macos_min, int
   --disable-programs --disable-doc --disable-debug \
   --disable-avdevice \
   --extra-cflags="-mmacosx-version-min=$macos_min -I$out/include" \
-  --extra-ldflags="-mmacosx-version-min=$macos_min -L$out/lib" \
+  `# Room in each header for the path the app's bundle gives the library.` \
+  --extra-ldflags="-mmacosx-version-min=$macos_min -Wl,-headerpad_max_install_names -L$out/lib" \
   `# LGPL: no --enable-gpl and no --enable-nonfree, so nothing GPL can be` \
   `# linked in even if the machine has it.` \
   --enable-videotoolbox --enable-audiotoolbox \

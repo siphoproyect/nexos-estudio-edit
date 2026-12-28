@@ -111,6 +111,24 @@ const IMPORT_MEDIA_EXTENSIONS: &[&str] = &[
     "ogg", "png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff", "svg",
 ];
 
+/// Asks for files for the bin; see `host::pick_files_then`.
+fn pick_media() {
+    host::pick_files_then(
+        i18n::t("lib.importMedia"),
+        Some((i18n::t("common.media"), IMPORT_MEDIA_EXTENSIONS)),
+        |studio, _, _, paths| studio.handle(Msg::Media(MediaMsg::Import(paths))),
+    );
+}
+
+/// Asks for a folder for the bin, with everything in it.
+fn pick_media_folder() {
+    let title = i18n::t("mediaBin.importFolder");
+    host::after_dialog(
+        move || platform::pick_folder(&title, ""),
+        |studio, _, _, folder| studio.handle(Msg::Media(MediaMsg::Import(vec![folder]))),
+    );
+}
+
 /// Opens this run's log file and makes it where the app writes things down.
 ///
 /// Each entry point calls this before [`run`], because each knows where its
@@ -654,6 +672,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         editor.set_stage_items(ModelRc::from(models.stage.clone()));
         editor.set_stage_guides(ModelRc::from(models.guides.clone()));
         editor.set_media(ModelRc::from(models.media.clone()));
+        editor.set_media_way(ModelRc::from(models.media_way.clone()));
         editor.set_video_effects(ModelRc::from(models.video_effects.clone()));
         editor.set_audio_effects(ModelRc::from(models.audio_effects.clone()));
         editor.set_catalogue_effects(ModelRc::from(models.catalogue_effects.clone()));
@@ -1159,6 +1178,21 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             }));
         }
     ));
+    editor.on_media_open(on_window!(|state, row: i32| {
+        state.handle(Msg::Media(MediaMsg::Open(row)));
+    }));
+    editor.on_media_folder_new(on_window!(|state| {
+        state.handle(Msg::Media(MediaMsg::NewFolder {
+            with_selected: false,
+        }));
+    }));
+    editor.on_media_renamed(on_window!(|state, row: i32, name: SharedString| {
+        let name = name.to_string();
+        state.handle(Msg::Media(MediaMsg::Renamed { row, name }));
+    }));
+    editor.on_media_moved(on_window!(|state, row: i32, into: i32| {
+        state.handle(Msg::Media(MediaMsg::Move { row, into }));
+    }));
     editor.on_media_remove(on_window!(|state, row: i32| {
         state.handle(Msg::Media(MediaMsg::Remove(row)));
     }));
@@ -1171,14 +1205,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // See `host::pick_files_then`.
     editor.on_import_media(|| {
         Shell::with(|shell, _| {
-            if shell.studio.borrow().session.is_none() {
-                return;
+            if shell.studio.borrow().session.is_some() {
+                pick_media();
             }
-            host::pick_files_then(
-                i18n::t("lib.importMedia"),
-                Some((i18n::t("common.media"), IMPORT_MEDIA_EXTENSIONS)),
-                |studio, _, _, paths| studio.handle(Msg::Media(MediaMsg::Import(paths))),
-            );
         });
     });
     // Font files, the way media files come in: the system's picker, and
@@ -1199,7 +1228,12 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         });
     });
     editor.on_media_activate(on_window!(|state, id: i32| {
-        state.place_at_playhead(&format!("media:{id}"));
+        // A folder opens, and a file goes on the timeline.
+        if state.media.folder_at(state.doc(), id).is_some() {
+            state.handle(Msg::Media(MediaMsg::Open(id)));
+        } else {
+            state.place_at_playhead(&format!("media:{id}"));
+        }
     }));
     editor.on_library_add_text(on_window!(|state, preset: SharedString| {
         state.place_at_playhead(&format!("text:{preset}:Title"));
@@ -1498,6 +1532,17 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         }));
         keys.on_clear_param(on_lanes!(|state, key: SharedString| {
             state.clear_adjust_keys(key.as_str());
+        }));
+    }
+    // The colour panel's two verbs about all of it.
+    {
+        let grade = app.global::<Grade>();
+        grade.on_reset(on_lanes!(|state| {
+            state.adjust_reset();
+            state.clip_commit();
+        }));
+        grade.on_compare(on_window!(|state, on: bool| {
+            state.adjust_compare(on);
         }));
     }
     // The background behind the main picture, and Fit and Fill: a global
@@ -2131,13 +2176,25 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     editor.on_media_context(on_window!(|state, row: i32| {
         state.menu_token += 1;
         state.menu_target = None;
-        state.menu_media = state
-            .media
-            .by_row(state.doc(), row)
-            .map(|card| card.id.clone());
+        state.menu_media = if row == 0 {
+            Some(String::new())
+        } else {
+            state.media.id_at(state.doc(), row)
+        };
     }));
     editor.on_menu_selected(on_window!(|state, action: SharedString| {
         if let Some(id) = state.menu_media.clone() {
+            match action.as_str() {
+                "import" => {
+                    pick_media();
+                    return;
+                }
+                "import-folder" => {
+                    pick_media_folder();
+                    return;
+                }
+                _ => {}
+            }
             state.media_action(&id, action.as_str());
             return;
         }
@@ -2906,6 +2963,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                                 studio.handle(Msg::Media(MediaMsg::Import(paths)))
                             },
                         ),
+                        "import-folder" => pick_media_folder(),
                         "export" => state.handle(Msg::Export(ExportMsg::Open)),
                         "template" => state.save_template(),
                         "speech" => state.handle(Msg::Speech(SpeechMsg::Open)),
@@ -3027,6 +3085,11 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             .and_then(|seat| seat.parse().ok())
             .unwrap_or(-1)
     });
+    app.global::<Payload>().on_media_row(|text| {
+        text.strip_prefix("media:")
+            .and_then(|row| row.parse().ok())
+            .unwrap_or(0)
+    });
     app.global::<Payload>().on_tab_index(|text| {
         text.strip_prefix("tab:")
             .and_then(|rest| rest.split(':').next())
@@ -3042,6 +3105,29 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             let mut result = slint::Image::default();
             Shell::with(|shell, app| {
                 let theme = app.global::<Theme>();
+                // A folder is drawn each time it is asked for: its name can
+                // change, and its payload does not.
+                {
+                    let studio = shell.studio.borrow();
+                    let row = payload
+                        .strip_prefix("media:")
+                        .and_then(|row| row.parse().ok());
+                    let folder = row.and_then(|row| studio.media.folder_at(studio.doc(), row));
+                    if let Some(held) = folder.and_then(|id| studio.doc().folders.get(id)) {
+                        let chip = chips::drag_chip_svg(
+                            chips::pane_glyph("folder"),
+                            &held.name,
+                            "",
+                            theme.get_accent(),
+                            theme.get_field(),
+                            theme.get_raised(),
+                            theme.get_fg(),
+                        );
+                        result =
+                            slint::Image::load_from_svg_data(chip.as_bytes()).unwrap_or_default();
+                        return;
+                    }
+                }
                 let key = format!("{}{payload}", if theme.get_dark() { 'd' } else { 'l' });
                 if let Some(chip) = chips.borrow().get(&key) {
                     result = chip.clone();
