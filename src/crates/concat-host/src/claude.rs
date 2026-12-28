@@ -108,6 +108,33 @@ fn parts(version: &str) -> Vec<u32> {
         .collect()
 }
 
+// ── a window opened for it ───────────────────────────────────────────────
+
+/// Keeps this process's standard input and output to itself from now on,
+/// out of the hands of what it starts.
+///
+/// Windows hands a child every handle that can be handed down, whatever the
+/// child is given for its own. Whoever started this process reads from it
+/// until nobody holds the other end: a window opened from here, which goes
+/// on without it, would keep the connector waiting for as long as it is up.
+/// Elsewhere they are not handed down in the first place.
+pub fn keep_pipes() {
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Foundation::{HANDLE_FLAG_INHERIT, SetHandleInformation};
+
+        for own in [
+            std::io::stdin().as_raw_handle(),
+            std::io::stdout().as_raw_handle(),
+            std::io::stderr().as_raw_handle(),
+        ] {
+            // SAFETY: a handle this process has, or none, which is refused.
+            unsafe { SetHandleInformation(own, HANDLE_FLAG_INHERIT, 0) };
+        }
+    }
+}
+
 // ── a chat with the request written in ───────────────────────────────────
 
 /// The link that opens a new chat in the Claude app with `text` written in

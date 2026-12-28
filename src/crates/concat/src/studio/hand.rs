@@ -1094,13 +1094,15 @@ fn page_name(page: Page) -> &'static str {
 
 /// The page a package's card is on.
 fn shelf(package: &str) -> Page {
+    if package == ADJUST_ID {
+        return Page::Adjustments;
+    }
     let kind = Catalogue::builtin()
         .get(package)
         .map(|package| package.manifest.effect.kind);
     match kind {
         Some(PackageKind::Filter) => Page::Filters,
         Some(PackageKind::Transition) => Page::Transitions,
-        _ if package == ADJUST_ID => Page::Adjustments,
         _ => Page::Effects,
     }
 }

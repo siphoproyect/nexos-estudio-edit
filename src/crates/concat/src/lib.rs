@@ -236,6 +236,7 @@ pub fn open_for_claude(folder: &std::path::Path) -> Result<(), String> {
         return Err("there is no screen here".to_owned());
     }
     let program = std::env::current_exe().map_err(|error| error.to_string())?;
+    concat_host::claude::keep_pipes();
     let window = |apart: bool| {
         let mut window = Command::new(&program);
         window

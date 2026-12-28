@@ -152,8 +152,11 @@ async function usar(name, args = {}, { falla = false } = {}) {
     await new Promise((listo) => setTimeout(listo, 5000));
     assert.match(fs.readFileSync(path.join(proyecto, 'project.concat'), 'utf8'), /Puesto por Claude/);
   }
+  // Con la ventana abierta: si se quedara con sus tuberías, no terminaría nunca.
+  const cierra = new Promise((listo) => { servidor.on('close', () => listo(true)); });
   servidor.stdin.end();
-  await new Promise((listo) => servidor.on('close', listo));
+  const plazo = new Promise((listo) => { setTimeout(listo, 20000, false); });
+  assert.ok(await Promise.race([cierra, plazo]), 'el conector termina aunque el editor siga abierto');
   console.log('✓ todo bien');
   process.exit(0);
 })().catch((error) => {

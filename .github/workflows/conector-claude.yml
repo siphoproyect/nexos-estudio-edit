@@ -151,6 +151,8 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          # El proyecto se arma sin ventana: se abre en el paso que sigue.
+          CONCAT_MCP_WINDOW: "0"
         run: |
           gh run download $env:CORRIDA --repo $env:GITHUB_REPOSITORY --name NexosEstudioEdit-windows-x86_64 --dir editor
           $setup = Get-ChildItem editor -Recurse -Filter "*-setup.exe" | Select-Object -First 1
