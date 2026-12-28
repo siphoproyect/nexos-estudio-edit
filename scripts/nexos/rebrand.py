@@ -21,6 +21,11 @@ BORRAR = [
     r"assets/editor(-dark)?\.png",
     r"assets/proxyon_sponsor_logo\.png",
     r"assets/icons/concat[^/]*",
+    # El paquete para la tienda de Microsoft: el fork tiene el suyo, con su
+    # marca, hecho a partir del commit 82622111 de Concat. Si Concat mejora el
+    # suyo, se trae a mano.
+    r"assets/windows/(store/.*|AppxManifest\.xml|priconfig\.xml)",
+    r"scripts/ci/(pack|smoke)-msix\.ps1",
 ]
 
 # Archivos y carpetas que cambian de nombre (prefijo viejo -> nuevo).

@@ -14,3 +14,13 @@ se resuelven dejándolos fuera, salvo que el dueño diga otra cosa.
 | 08b59d72 | El proyecto guarda copia de los efectos bajados | Está atado a la descarga del Hub |
 | 1fe16cc3 | Vista previa de paquetes en la línea de comandos | Herramienta para crear paquetes de esa biblioteca |
 | 89a88f7b | Textos de licencia de Concat (licencia gratis y comercial) | El editor tiene sus propios LICENSING.md y TRADEMARK.md |
+
+## Adelantados
+
+Commits posteriores a la marca que ya están en el editor porque hicieron falta
+antes de la sincronización. Al sincronizar, su parte de Rust coincide y se
+mezcla sola.
+
+| Commit de Concat | Qué hace | Cómo está aquí |
+|---|---|---|
+| 82622111 | Paquete .msix para la tienda de Microsoft | Con la marca propia; `rebrand.py` descarta los archivos de Concat |
