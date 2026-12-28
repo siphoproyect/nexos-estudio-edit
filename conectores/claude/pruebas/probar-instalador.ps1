@@ -11,7 +11,11 @@ param([Parameter(Mandatory = $true)][string]$Instalador)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$registro = "$env:LOCALAPPDATA\Claude\logs\main.log"
+# Claude cambia de sitio su registro entre el primer arranque y el segundo.
+function Registros {
+  "$env:LOCALAPPDATA\Claude", "$env:APPDATA\Claude", "$env:LOCALAPPDATA\Packages\Claude_pzs8sxrjxfjjc\LocalCache", "$env:LOCALAPPDATA\Claude-Data" |
+    ForEach-Object { Get-ChildItem $_ -Recurse -Filter "main*.log" -ErrorAction SilentlyContinue }
+}
 
 function Foto($nombre) {
   $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -21,11 +25,11 @@ function Foto($nombre) {
   $b.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg)
   Write-Host "FOTO $nombre $([Convert]::ToBase64String($m.ToArray()))"
 }
-function Veces($texto) { @(Select-String -Path $registro -SimpleMatch $texto -ErrorAction SilentlyContinue).Count }
+function Veces($texto) { @(Registros | ForEach-Object { Select-String -Path $_.FullName -SimpleMatch $texto }).Count }
 function Esperar($que, $segundos, $condicion) {
   for ($i = 0; $i -lt $segundos; $i++) { if (& $condicion) { Write-Host "✓ $que"; return }; Start-Sleep 1 }
   Foto "falla"
-  Get-Content $registro -Tail 40 -ErrorAction SilentlyContinue
+  Registros | ForEach-Object { Write-Host "-- $($_.FullName)"; Get-Content $_.FullName -Tail 60 | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) } | Out-Host }
   throw "✗ $que"
 }
 function Cerrar { Get-Process claude -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3 }
@@ -74,7 +78,7 @@ if (Get-Item $comando -ErrorAction SilentlyContinue) { throw "✗ no se pudo qui
 if ((Callado) -ne 0) { throw "✗ salió con error" }
 Esperar "sin el comando claude-desktop, por el programa del paquete" 60 { (Veces $recibe) -eq 3 }
 Start-Sleep 8
-if ((Veces $rechaza) -ne 0) { Get-Content $registro -Tail 40; throw "✗ Claude no entendió el conector" }
+if ((Veces $rechaza) -ne 0) { throw "✗ Claude no entendió el conector" }
 Write-Host "✓ Claude leyó el conector las tres veces sin quejarse"
 
 # Para saber que esa queja existe: uno roto sí la provoca.

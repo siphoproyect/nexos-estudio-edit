@@ -7,22 +7,22 @@ Con este conector le pides a Claude lo que quieres, con tus palabras, y él edit
 - **Nexos Estudio Edit** instalado, versión 0.2.14 o más nueva.
 - **La app Claude para escritorio**, en el mismo computador. No funciona desde el teléfono ni desde la página web.
 
-## Instalarlo
+## Instalarlo en Windows
 
-Primero instala la [app Claude de escritorio](https://claude.com/download), ábrela y entra con tu cuenta. Sin ella, Windows no sabe abrir el archivo del conector.
+Primero ten la [app Claude de escritorio](https://claude.com/download) instalada y abierta con tu cuenta.
 
-1. Haz doble clic en el archivo `Nexos-Estudio-Edit-para-Claude.mcpb`.
-2. En la ventana de Claude que se abre, pulsa **Instalar**.
+1. Haz doble clic en `Poner-Nexos-Estudio-Edit-en-Claude.exe` y pulsa **Poner en Claude**.
+2. Claude se abre y te muestra el conector. Pulsa **Instalar** (puede decir **Install**).
 
 No hay que configurar nada más: el conector encuentra solo el editor. La primera vez que use cada función, Claude te pedirá permiso.
 
-### Si Windows dice que no sabe cómo abrirlo
+**Si Windows muestra «Windows protegió su PC»:** pulsa **Más información** y luego **Ejecutar de todas formas**. Sale porque el programa no lleva firma digital de pago.
 
-Pasa cuando falta la app Claude, o cuando Windows no la asoció con estos archivos. No elijas otro programa ni busques en la tienda. Con la app Claude ya instalada:
+**Si Claude no muestra nada:** espera a que termine de abrirse y pulsa **Mostrar otra vez** en el instalador.
 
-1. En la app Claude, abre **Configuración** (**Settings**) y entra en **Extensiones** (**Extensions**). En algunas versiones está dentro de **App de escritorio** (**Desktop app**), con el botón **Administrar** (**Manage**).
-2. Arrastra el archivo a esa página. También puedes ir a **Configuración avanzada** (**Advanced settings**), pulsar **Instalar extensión…** (**Install Extension…**) y elegir el archivo.
-3. Pulsa **Instalar** (**Install**) y confirma.
+## Instalarlo en Mac
+
+Haz doble clic en `Nexos-Estudio-Edit-para-Claude.mcpb` y pulsa **Instalar** en la ventana de Claude. En Windows ese archivo no se abre con doble clic, porque la app Claude no se anota para abrirlo; por eso existe el instalador.
 
 ## Qué le puedes pedir
 
@@ -49,7 +49,7 @@ Si algo no te gusta, dile «deshaz eso».
 
 ## Si algo falla
 
-- **Windows no sabe cómo abrir el archivo:** mira [ese caso](#si-windows-dice-que-no-sabe-cómo-abrirlo), más arriba.
+- **Windows no sabe cómo abrir el archivo `.mcpb`:** usa el instalador `.exe`, explicado arriba.
 - **No aparece Extensiones en la app Claude:** si tu cuenta es de una empresa, puede tenerlas apagadas.
 - **«Nexos Estudio Edit no está instalado»:** instálalo con su instalador normal y pídelo de nuevo. No hace falta reiniciar Claude.
 - **Claude no parece conocer el editor:** dile «usa Nexos Estudio Edit». Si sigue igual, revisa en Claude, en **Configuración > Extensiones**, que esté encendido.
