@@ -1,5 +1,5 @@
 /* Llavero de Nexos: guarda la puerta y la app cifrada para que abran sin internet */
-const CACHE = 'llavero-v5', PAQ = 'llavero-paquetes';
+const CACHE = 'llavero-v6', PAQ = 'llavero-paquetes';
 const BASE = new URL('./', self.location).pathname;
 const ARCHIVOS = ['./', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())));
@@ -9,7 +9,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   await self.clients.claim();
   // Un equipo que abrió la versión anterior a las cuentas la tiene en pantalla: se le pone la nueva sin que recargue.
   // Sin esperar la respuesta: la página nueva necesita que esto ya haya terminado.
-  if (abierta) for (const c of await self.clients.matchAll({ type: 'window' })) { const u = new URL(c.url); u.searchParams.set('v', '5'); c.navigate(u.href).catch(() => {}); }
+  if (abierta) for (const c of await self.clients.matchAll({ type: 'window' })) { const u = new URL(c.url); u.searchParams.set('v', '6'); c.navigate(u.href).catch(() => {}); }
 })()));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
@@ -23,10 +23,13 @@ self.addEventListener('fetch', (e) => {
     }));
     return;
   }
-  const pide = e.request.mode === 'navigate' ? './' : e.request;
+  const abre = e.request.mode === 'navigate', pide = abre ? './' : e.request;
   e.respondWith(caches.open(CACHE).then(async (c) => {
     const g = await c.match(pide, { ignoreSearch: true });
-    const red = fetch(e.request).then((r) => { if (r && r.ok && !r.redirected) c.put(pide, r.clone()); return r; }).catch(() => g || Response.error());
-    return g || red;
+    const red = fetch(e.request).then((r) => { if (r.ok && !r.redirected) { const p = c.put(pide, r.clone()); try { e.waitUntil(p); } catch (x) { } } return r; });
+    if (!g) return red.catch(() => Response.error());
+    if (!abre) { red.catch(() => {}); return g; }
+    // La página llega siempre al día. La guardada queda para cuando no hay internet, el servidor falla o la señal no responde en 3 segundos.
+    return Promise.race([red.then((r) => (r.ok || r.type === 'opaqueredirect' ? r : g), () => g), new Promise((k) => setTimeout(() => k(g), 3000))]);
   }));
 });
