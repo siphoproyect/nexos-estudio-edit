@@ -19,7 +19,6 @@ jobs:
           Invoke-WebRequest https://claude.ai/api/desktop/win32/x64/msix/latest/redirect -OutFile C:\claude.msix
           Copy-Item C:\claude.msix C:\claude.zip
           Expand-Archive C:\claude.zip C:\claudepkg
-          Get-Content C:\claudepkg\AppxManifest.xml
       - name: Qué hace con los .mcpb y su configuración
         shell: bash
         run: |
@@ -37,32 +36,27 @@ jobs:
           $app = (Get-AppxPackage -Name Claude | Get-AppxPackageManifest).Package.Applications.Application.Id | Select-Object -First 1
           $sitios = @("$env:APPDATA\Claude", "$env:LOCALAPPDATA\Packages\$pfn\LocalCache\Roaming\Claude", "$env:LOCALAPPDATA\Claude-Data", "$env:LOCALAPPDATA\Packages\$pfn\LocalCache\Local\Claude-Data", "$env:LOCALAPPDATA\Claude")
           Start-Process "shell:AppsFolder\$pfn!$app"
-          Start-Sleep 40
-          Get-Process claude -ErrorAction SilentlyContinue | Select-Object Id, Path, MainWindowTitle | Format-Table -AutoSize
-          foreach ($s in $sitios) { Write-Host "== $s $(Test-Path $s)"; Get-ChildItem $s -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name }
-          foreach ($s in $sitios) { if (Test-Path "$s\claude_desktop_config.json") { Write-Host "-- $s"; Get-Content "$s\claude_desktop_config.json" } }
+          Start-Sleep 25
+          $d = "$env:LOCALAPPDATA\Claude-Data"
+          Get-Content "$d\README.txt"
+          Get-ChildItem "$d" -Recurse -Depth 1 | Select-Object -ExpandProperty FullName
+          Get-ChildItem "$d" -Recurse -Filter claude_desktop_config.json | ForEach-Object { $_.FullName; Get-Content $_.FullName }
+          Get-Process claude -ErrorAction SilentlyContinue | Select-Object Id, Path | Format-Table -AutoSize
           Get-Process claude -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep 3
-          # Una marca distinta en cada sitio: la que aparezca es la que se lee.
-          $n = 0
-          foreach ($s in $sitios) {
-            $n++
-            New-Item -ItemType Directory -Force $s | Out-Null
-            $f = "$s\claude_desktop_config.json"
-            $c = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json } else { New-Object PSObject }
-            $c | Add-Member -Force mcpServers @{ "marca$n" = @{ command = "cmd.exe"; args = @("/c", "echo si>C:\marca$n.txt") } }
-            [IO.File]::WriteAllText($f, ($c | ConvertTo-Json -Depth 20))
-          }
+          $f = (Get-ChildItem $d -Directory | Select-Object -First 1).FullName + "\claude_desktop_config.json"
+          $c = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json } else { New-Object PSObject }
+          $c | Add-Member -Force mcpServers @{ marca = @{ command = "cmd.exe"; args = @("/c", "echo si>C:\marca.txt") } }
+          [IO.File]::WriteAllText($f, ($c | ConvertTo-Json -Depth 20))
           Start-Process "shell:AppsFolder\$pfn!$app"
-          Start-Sleep 45
-          Get-ChildItem C:\marca*.txt | Out-String
-          # El archivo del conector, entregado a la app por su propio comando.
+          Start-Sleep 25
+          Write-Host "MARCA $(Test-Path C:\marca.txt)"
+          Get-Content $f
           Compress-Archive -Path conectores\claude\* -DestinationPath C:\prueba.zip; Copy-Item C:\prueba.zip C:\prueba.mcpb
           & "$env:LOCALAPPDATA\Microsoft\WindowsApps\claude-desktop.exe" C:\prueba.mcpb
-          Start-Sleep 15
-          Get-ChildItem C:\marca*.txt | Select-Object -ExpandProperty Name
-          foreach ($s in $sitios) { Get-ChildItem "$s\logs" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "LOG $($_.FullName)"; Get-Content $_.FullName -Tail 45 | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) } } }
-          foreach ($s in $sitios) { if (Test-Path "$s\claude_desktop_config.json") { Write-Host "-- $s"; Get-Content "$s\claude_desktop_config.json" } }
+          Start-Sleep 12
+          Get-Content "$env:LOCALAPPDATA\Claude\logs\main.log" | Select-String -Pattern "mcp|extension|dxt" | ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) }
+          Get-Content "$env:LOCALAPPDATA\Claude\logs\mcp.log" -Tail 30
       - name: Foto
         if: always()
         shell: powershell
