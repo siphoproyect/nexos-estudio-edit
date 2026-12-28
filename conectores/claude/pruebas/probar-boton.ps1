@@ -22,7 +22,6 @@ using System.Runtime.InteropServices;
 public class Ventana {
   [StructLayout(LayoutKind.Sequential)] public struct Marco { public int Izquierda, Arriba, Derecha, Abajo; }
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int que, out Marco m, int largo);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string clase, string titulo);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int como);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   public static Marco Donde(IntPtr h) { Marco m; DwmGetWindowAttribute(h, 9, out m, 16); return m; }
@@ -96,8 +95,9 @@ $pedidos | ForEach-Object { $proceso.StandardInput.WriteLine($_) }
 Esperar "el editor sabe que Claude está conectado" 60 { Test-Path "$DatosEditor\claude\connected" } | Out-Null
 
 function Al-Lado {
-  $claude = [Ventana]::FindWindow("Chrome_WidgetWin_1", "Claude")
-  if ($claude -eq [IntPtr]::Zero) { return $false }
+  # Por el programa: el título de su ventana cambia con lo que muestra.
+  $claude = (Get-Process claude -ErrorAction SilentlyContinue | Where-Object MainWindowHandle | Select-Object -First 1).MainWindowHandle
+  if (-not $claude) { return $false }
   $e = [Ventana]::Donde($editor); $c = [Ventana]::Donde($claude)
   $script:sitios = "editor $($e.Izquierda)-$($e.Derecha), Claude $($c.Izquierda)-$($c.Derecha), pantalla $([System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Width)"
   return ($e.Derecha -le $c.Izquierda + 2) -and ($c.Derecha -le [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Width + 2)
