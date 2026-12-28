@@ -146,6 +146,7 @@ const lee = async (DB, k) => { const r = await DB.prepare('SELECT v FROM config 
 const pon = (DB, k, v) => DB.prepare('INSERT INTO config (k, v) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify(v)).run();
 
 // Cada pedido va firmado: HMAC-SHA256 de los parámetros en orden alfabético (nombre y valor pegados) con la Secret Key.
+// Los errores van con 503 y no 502: Cloudflare cambia los 502 por una página suya y el cliente no vería el mensaje.
 async function flow(env, f, metodo, ruta, datos, tope = 12000) {
   const p = { apiKey: f.llave, ...datos }, orden = Object.keys(p).sort();
   const k = await crypto.subtle.importKey('raw', TE.encode(f.secreto), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -153,13 +154,14 @@ async function flow(env, f, metodo, ruta, datos, tope = 12000) {
   const q = new URLSearchParams(orden.map((x) => [x, String(p[x])])); q.append('s', firma);
   let r;
   try { r = await fetch((env.FLOW_API || 'https://www.flow.cl/api') + ruta + (metodo === 'GET' ? '?' + q : ''), { method: metodo, body: metodo === 'GET' ? undefined : q, signal: AbortSignal.timeout(tope) }); }
-  catch (e) { throw new Falla('flow', 'Flow no responde. Prueba de nuevo en un momento.', 502); }
+  catch (e) { throw new Falla('flow', 'Flow no responde. Prueba de nuevo en un momento.', 503); }
   const o = await r.json().catch(() => null);
   if (r.ok && o) return o;
-  if (r.status >= 500 && !o) throw new Falla('flow', 'Flow no responde. Prueba de nuevo en un momento.', 502, { codigo: r.status });
+  if (r.status >= 500 && !o) throw new Falla('flow', 'Flow no responde. Prueba de nuevo en un momento.', 503, { codigo: r.status });
   const m = o && o.message ? String(o.message).slice(0, 180) : '';
+  if (/e-?mail/i.test(m) && /valid/i.test(m)) throw new Falla('correo', 'No reconocemos ese correo. Revisa que esté bien escrito.', 400);   // Flow comprueba que el correo exista
   throw new Falla('flow', /signature|firma|parameter s\b|\bs param/i.test(m) ? 'La Secret Key no corresponde a esa API Key. Cópiala completa y pégala de nuevo.' : r.status === 401 || /credential|api ?key/i.test(m) ? 'Flow no reconoce esas llaves. Cópialas completas y pégalas de nuevo.'
-    : 'Flow no aceptó la operación' + (m ? ' (' + m + ')' : '') + '.', 502, { codigo: r.status });
+    : 'Flow no aceptó la operación' + (m ? ' (' + m + ')' : '') + '.', 503, { codigo: r.status });
 }
 // Flow da la hora de Chile sin decir la zona.
 function horaChile(s) {
@@ -242,9 +244,9 @@ const publico = {
     let o;
     try {
       try { o = await flow(x.env, f, 'POST', '/payment/create', { ...orden, paymentMethod: 1 }); }            // directo a Webpay
-      catch (e) { if (!e.extra || !(e.extra.codigo < 500)) throw e; o = await flow(x.env, f, 'POST', '/payment/create', { ...orden, paymentMethod: 9 }); }   // si no lo tiene activo, que elija
+      catch (e) { if (e.tipo === 'correo' || !e.extra || !(e.extra.codigo < 500)) throw e; o = await flow(x.env, f, 'POST', '/payment/create', { ...orden, paymentMethod: 9 }); }   // si no lo tiene activo, que elija
       if (!o.url || !o.token) throw new Error('sin dirección de pago');
-    } catch (e) { console.error('comprar', e.message); throw new Falla('flow', 'No se pudo abrir el pago. Prueba de nuevo en un momento.', 502); }
+    } catch (e) { console.error('comprar', e.message); if (e.tipo === 'correo') throw e; throw new Falla('flow', 'No se pudo abrir el pago. Prueba de nuevo en un momento.', 503); }
     const url = o.url + '?token=' + encodeURIComponent(o.token);
     await DB.prepare("INSERT INTO compras (id, ficha_hash, correo, checkout, url, monto, moneda, creado) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'clp', ?7)").bind(c.id, await sha(c.ficha), correo, o.token, url, String(p.monto), t).run();
     return { ok: true, compra: c.id, ficha: c.ficha, url };
@@ -404,8 +406,8 @@ async function esSuperadmin(env, request) {
   const m = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/.exec(request.headers.get('Authorization') || ''); if (!m || m[1].length > 6000) return false;
   const k = await sha(m[1]); if ((vistos.get(k) || 0) > Date.now()) return true;
   let r; try { r = await fetch(env.PANEL_LOGIN + '/rest/v1/rpc/es_superadmin', { method: 'POST', signal: AbortSignal.timeout(9000), headers: { apikey: env.PANEL_CLAVE, Authorization: 'Bearer ' + m[1], 'content-type': 'application/json' }, body: '{}' }); }
-  catch (e) { throw new Falla('panel', 'Nexos Control no responde. Prueba de nuevo en un momento.', 502); }
-  if (r.status >= 500) throw new Falla('panel', 'Nexos Control no responde. Prueba de nuevo en un momento.', 502);
+  catch (e) { throw new Falla('panel', 'Nexos Control no responde. Prueba de nuevo en un momento.', 503); }
+  if (r.status >= 500) throw new Falla('panel', 'Nexos Control no responde. Prueba de nuevo en un momento.', 503);
   if (!r.ok || (await r.text()).trim() !== 'true') return false;
   if (vistos.size > 200) vistos.clear(); vistos.set(k, Date.now() + 60000); return true;
 }
