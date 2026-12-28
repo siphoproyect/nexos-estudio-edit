@@ -23,12 +23,13 @@ jobs:
       - name: Qué hace con los .mcpb y su configuración
         shell: bash
         run: |
+          set +eo pipefail
           asar=$(find /c/claudepkg -name app.asar | head -1)
           npx --yes @electron/asar extract "$asar" /c/asar >/dev/null 2>&1
           cd /c/asar; find . -name '*.js' -size +20k | head -40
-          for p in 'claude_desktop_config' 'Claude-Data' '\.mcpb' 'FileSystemVirtualization|irtualization active' 'second-instance' 'mcpServers' 'install-extension|installExtension|dxt/install'; do
+          for p in 'claude_desktop_config' 'Claude-Data' '\.mcpb' 'FileSystemVirtualization|irtualization active' 'second-instance' 'index\.pre|devirtualize' 'process\.argv' 'mcpServers' 'install-extension|installExtension|dxt/install'; do
             echo "##### $p"
-            grep -rhoE --include=*.js ".{0,260}($p).{0,320}" .vite 2>/dev/null | cut -c1-620 | sort -u | head -14
+            grep -rhoE --include=*.js ".{0,260}($p).{0,320}" . 2>/dev/null | cut -c1-620 | sort -u | head -14
           done
       - name: Instalar y abrir
         shell: powershell
@@ -58,6 +59,11 @@ jobs:
           }
           Start-Process "shell:AppsFolder\$pfn!$app"
           Start-Sleep 45
+          Get-ChildItem C:\marca*.txt | Out-String
+          # El archivo del conector, entregado a la app por su propio comando.
+          Compress-Archive -Path conectores\claude\* -DestinationPath C:\prueba.zip; Copy-Item C:\prueba.zip C:\prueba.mcpb
+          & "$env:LOCALAPPDATA\Microsoft\WindowsApps\claude-desktop.exe" C:\prueba.mcpb
+          Start-Sleep 15
           Get-ChildItem C:\marca*.txt | Select-Object -ExpandProperty Name
           foreach ($s in $sitios) { Get-ChildItem "$s\logs" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "LOG $($_.FullName)"; Get-Content $_.FullName -Tail 45 | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) } } }
           foreach ($s in $sitios) { if (Test-Path "$s\claude_desktop_config.json") { Write-Host "-- $s"; Get-Content "$s\claude_desktop_config.json" } }
