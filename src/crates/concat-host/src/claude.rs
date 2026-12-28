@@ -274,14 +274,74 @@ fn window() -> Option<windows_sys::Win32::Foundation::HWND> {
     }
 }
 
+/// The Claude app's window, if it has one up. By its program and not by its
+/// title, which is free to say which chat is open.
 #[cfg(windows)]
 fn window_now() -> Option<windows_sys::Win32::Foundation::HWND> {
-    use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowW;
+    use windows_sys::Win32::Foundation::{HWND, LPARAM};
+    use windows_sys::Win32::UI::WindowsAndMessaging::EnumWindows;
 
-    let (class, title) = (wide("Chrome_WidgetWin_1"), wide("Claude"));
-    // SAFETY: both are strings with their terminators, alive for the call.
-    let found = unsafe { FindWindowW(class.as_ptr(), title.as_ptr()) };
-    (!found.is_null()).then_some(found)
+    unsafe extern "system" fn look(window: HWND, found: LPARAM) -> windows_sys::core::BOOL {
+        if !is_claude(window) {
+            return 1;
+        }
+        // SAFETY: the `found` below, which nothing else touches while
+        // EnumWindows runs.
+        unsafe { *(found as *mut Option<HWND>) = Some(window) };
+        0
+    }
+    let mut found: Option<HWND> = None;
+    // SAFETY: `look` is called before this returns and never after, with
+    // the address of `found`.
+    unsafe { EnumWindows(Some(look), &raw mut found as LPARAM) };
+    found
+}
+
+/// Whether `window` is one a person sees of the Claude app.
+#[cfg(windows)]
+fn is_claude(window: windows_sys::Win32::Foundation::HWND) -> bool {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GW_OWNER, GetClassNameW, GetWindow, GetWindowTextLengthW, GetWindowThreadProcessId,
+        IsWindowVisible,
+    };
+
+    let mut class = [0u16; 32];
+    let mut program = [0u16; 1024];
+    let mut length = program.len() as u32;
+    // SAFETY: calls about a window by its handle, each buffer as long as it
+    // is said to be, and a process handle opened, read once and closed.
+    unsafe {
+        if IsWindowVisible(window) == 0
+            || !GetWindow(window, GW_OWNER).is_null()
+            || GetWindowTextLengthW(window) == 0
+        {
+            return false;
+        }
+        // The class every window of an Electron app has.
+        let named = GetClassNameW(window, class.as_mut_ptr(), class.len() as i32);
+        if String::from_utf16_lossy(&class[..named.max(0) as usize]) != "Chrome_WidgetWin_1" {
+            return false;
+        }
+        let mut pid = 0;
+        GetWindowThreadProcessId(window, &mut pid);
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if process.is_null() {
+            return false;
+        }
+        let read = QueryFullProcessImageNameW(process, 0, program.as_mut_ptr(), &mut length);
+        CloseHandle(process);
+        if read == 0 {
+            return false;
+        }
+    }
+    let program = String::from_utf16_lossy(&program[..length as usize]);
+    Path::new(&program)
+        .file_name()
+        .is_some_and(|name| name.eq_ignore_ascii_case("claude.exe"))
 }
 
 #[cfg(windows)]
