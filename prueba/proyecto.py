@@ -17,13 +17,14 @@ def rpc(m,params=None,note=False):
         if r.get('id')==n:
             if 'error' in r: raise SystemExit(m+': '+json.dumps(r['error']))
             return r['result']
-def tool(name,**a):
+def tool(name,/,**a):
     r=rpc('tools/call',{'name':name,'arguments':a})
     if r.get('isError'): print('ERROR',name,r['content'][0]['text'][:600]); return None
     return r.get('structuredContent') or r['content'][0]['text']
 rpc('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'ficha','version':'1'}}); rpc('notifications/initialized',note=True)
 name='Valparaíso en un minuto'; tool('project_create',location=dest,name=name,video={'width':1920,'height':1080,'rateNum':30,'rateDen':1})
-P=os.path.join(dest,name); A=lambda t,**k:tool(t,path=P,**k)
+P=os.path.join(dest,name)
+def A(t,/,**k): return tool(t,path=P,**k)
 ids=[]
 for f in ['cerro al amanecer.mp4','lanchas en el muelle.mp4','casas de colores.mp4','ascensor.mp4','cerro de noche.mp4','guitarra.wav']:
     r=A('media_import',file=os.path.join(clips,f)); ids.append(r['createdId'])

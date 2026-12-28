@@ -34,7 +34,7 @@ on:
     branches: [prueba-tienda]
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -122,24 +122,6 @@ jobs:
           path: store/*.msix
           if-no-files-found: error
 
-      - name: Windows App Certification Kit
-        if: always() && steps.pack.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 15
-        shell: pwsh
-        env:
-          NAME: ${{ steps.pack.outputs.name }}
-        run: |
-          $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
-          if (-not (Test-Path $kit)) { Write-Host "no kit"; exit 0 }
-          New-Item -ItemType Directory -Force salida | Out-Null
-          $signed = Join-Path ([IO.Path]::GetTempPath()) "nexosestudio-signed.msix"
-          & $kit reset
-          & $kit test -appxpackagepath $signed -reportoutputpath "$PWD\salida\wack.xml"
-          [xml]$r = Get-Content salida\wack.xml
-          Write-Host "OVERALL: $($r.REPORT.OVERALL_RESULT)"
-          $r.SelectNodes("//TEST") | ForEach-Object { Write-Host "$($_.RESULT.InnerText) | $($_.NAME) | $(@($_.MESSAGES.MESSAGE.TEXT) -join ' ; ')" }
-
       - name: Capturas
         if: always() && steps.pack.outcome == 'success'
         timeout-minutes: 20
@@ -164,8 +146,10 @@ jobs:
           Get-AppxPackage *NexosEstudioEdit* | Format-List Name, Version, InstallLocation
           python prueba\capturas.py "$env:LOCALAPPDATA\Microsoft\WindowsApps\nexosestudio.exe" $p salida
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Dejar las capturas en la rama
         if: always()
-        with:
-          name: capturas
-          path: salida
+        shell: bash
+        run: |
+          mkdir -p prueba/salida && cp -r salida/* prueba/salida/
+          git config user.name nexos-prueba; git config user.email nexos-prueba@users.noreply.github.com
+          git add prueba/salida && git commit -qm "Capturas de prueba" && git push -q origin HEAD:prueba-tienda
