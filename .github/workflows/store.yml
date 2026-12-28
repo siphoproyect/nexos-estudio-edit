@@ -136,7 +136,7 @@ jobs:
           New-Item -ItemType Directory -Force $conf | Out-Null
           [IO.File]::WriteAllText("$conf\settings.json", '{"dark":true,"locale":"es"}')
           $env:PYTHONIOENCODING = "utf-8"
-          $videos = "$env:USERPROFILE\Videos"
+          $videos = "C:\Videos"
           New-Item -ItemType Directory -Force "$videos\material" | Out-Null
           Copy-Item prueba\clips\* "$videos\material"
           python prueba\proyecto.py "$env:PROGRAM\nexosestudio.exe" "$videos\material" "$videos\proyectos"

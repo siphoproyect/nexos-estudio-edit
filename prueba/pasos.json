@@ -1,2 +1,2 @@
-{"inicio":[["espera",25],["foto","00-inicio"]],
- "editor":[["espera",45],["foto","01-editor"],["tecla","win+up"],["espera",4],["foto","02-max"]]}
+{"inicio":[["espera",12],["foto","00-inicio"]],
+ "editor":[["espera",25],["clic",1461,147,5],["foto","01-max"],["clic",1100,500,1],["tecla","end"],["foto","02-fin"]]}
