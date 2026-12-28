@@ -54,10 +54,18 @@ function Esperar($que, $segundos, $condicion) {
   throw "✗ $que"
 }
 $DatosEditor = "$env:LOCALAPPDATA\cl.nexosestudio.app"
+# Se pide cada vez: la primera que aparece al abrir no es la que queda.
 function Ventana-Editor { (Get-Process nexosestudio -ErrorAction SilentlyContinue | Where-Object MainWindowHandle | Select-Object -First 1).MainWindowHandle }
 function Boton($nombre) {
   $es = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $nombre
   [System.Windows.Automation.AutomationElement]::FromHandle((Ventana-Editor)).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $es)
+}
+function Pantalla-Completa {
+  [Ventana]::ShowWindow((Ventana-Editor), 3) | Out-Null
+  Start-Sleep 3
+  $e = [Ventana]::Donde((Ventana-Editor))
+  Write-Host "a pantalla completa, el editor va de $($e.Izquierda) a $($e.Derecha)"
+  if ($e.Derecha - $e.Izquierda -lt [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Width) { throw "✗ el editor no quedó a pantalla completa" }
 }
 function Apretar($boton) { $boton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
 
@@ -71,12 +79,10 @@ Remove-Item "$DatosEditor\claude\connected" -ErrorAction SilentlyContinue
 $programa = "$env:LOCALAPPDATA\Programs\Nexos Estudio Edit\nexosestudio.exe"
 Start-Process $programa -ArgumentList "--project", "`"$Proyecto`""
 Esperar "abre el editor" 60 { Ventana-Editor } | Out-Null
-$editor = Ventana-Editor
-[Ventana]::ShowWindow($editor, 3) | Out-Null
-$boton = Esperar "el botón está en la ventana" 60 { Boton "Claude" }
-Start-Sleep 3
+Esperar "el botón está en la ventana" 60 { Boton "Claude" } | Out-Null
+Pantalla-Completa
 Foto "editor"
-Apretar $boton
+Apretar (Boton "Claude")
 Start-Sleep 3
 Foto "pregunta"
 (New-Object -ComObject WScript.Shell).AppActivate((Get-Process nexosestudio | Where-Object MainWindowHandle).Id) | Out-Null
@@ -98,9 +104,9 @@ function Al-Lado {
   # Por el programa: el título de su ventana cambia con lo que muestra.
   $claude = (Get-Process claude -ErrorAction SilentlyContinue | Where-Object MainWindowHandle | Select-Object -First 1).MainWindowHandle
   if (-not $claude) { return $false }
-  $e = [Ventana]::Donde($editor); $c = [Ventana]::Donde($claude)
+  $e = [Ventana]::Donde((Ventana-Editor)); $c = [Ventana]::Donde($claude)
   $script:sitios = "editor $($e.Izquierda)-$($e.Derecha), Claude $($c.Izquierda)-$($c.Derecha), pantalla $([System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Width)"
-  return ($e.Derecha -le $c.Izquierda + 2) -and ($c.Derecha -le [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Width + 2)
+  return ($e.Derecha -gt $e.Izquierda) -and ($e.Derecha -le $c.Izquierda + 2) -and ($c.Derecha -le [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Width + 2)
 }
 Esperar "Claude queda al lado del editor" 60 { Al-Lado } | Out-Null
 Write-Host $sitios
@@ -108,8 +114,7 @@ Start-Sleep 5
 Foto "al-lado"
 
 # La segunda vez no pregunta nada, y la persona lo tenía a pantalla completa.
-[Ventana]::ShowWindow($editor, 3) | Out-Null
-Start-Sleep 2
+Pantalla-Completa
 Apretar (Boton "Claude")
 Esperar "la segunda vez abre Claude directo" 60 { Al-Lado } | Out-Null
 Write-Host $sitios
