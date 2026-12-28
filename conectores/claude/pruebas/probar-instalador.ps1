@@ -57,6 +57,10 @@ $rechaza = "Failed to preview"
 # Con Claude cerrada: la abre y se lo entrega.
 if ((Callado) -ne 0) { throw "✗ salió con error" }
 Esperar "con Claude cerrada, la abre y le entrega el conector" 60 { (Veces $recibe) -eq 1 }
+Get-Process claude | Where-Object { $_.MainWindowTitle } | Format-Table Id, MainWindowTitle | Out-Host
+Cerrar
+if ((Callado) -ne 0) { throw "✗ salió con error" }
+Esperar "cerrada otra vez, igual" 60 { (Veces $recibe) -eq 2 }
 Start-Sleep 5
 
 # Con Claude abierta, y como una persona: Enter en cada página.
@@ -64,7 +68,7 @@ Start-Process $Instalador
 Start-Sleep 3
 Foto "inicio"
 [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-Esperar "con Claude abierta, desde la ventana del instalador" 40 { (Veces $recibe) -eq 2 }
+Esperar "con Claude abierta, desde la ventana del instalador" 40 { (Veces $recibe) -eq 3 }
 Start-Sleep 3
 Foto "final"
 Get-Process | Where-Object { $_.MainWindowTitle } | Format-Table Id, ProcessName, MainWindowTitle
@@ -76,10 +80,10 @@ $comando = "$env:LOCALAPPDATA\Microsoft\WindowsApps\claude-desktop.exe"
 Remove-Item -Force $comando
 if (Get-Item $comando -ErrorAction SilentlyContinue) { throw "✗ no se pudo quitar el comando para la prueba" }
 if ((Callado) -ne 0) { throw "✗ salió con error" }
-Esperar "sin el comando claude-desktop, por el programa del paquete" 60 { (Veces $recibe) -eq 3 }
+Esperar "sin el comando claude-desktop, por el programa del paquete" 60 { (Veces $recibe) -eq 4 }
 Start-Sleep 8
 if ((Veces $rechaza) -ne 0) { throw "✗ Claude no entendió el conector" }
-Write-Host "✓ Claude leyó el conector las tres veces sin quejarse"
+Write-Host "✓ Claude leyó el conector las cuatro veces sin quejarse"
 
 # Para saber que esa queja existe: uno roto sí la provoca.
 Set-Content C:\roto.mcpb "esto no es un conector"

@@ -29,6 +29,7 @@ RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Nexos Estudio\Conector para Claude"
 SetCompressor /SOLID lzma
 ShowInstDetails nevershow
+InstallButtonText "Poner en Claude"
 BrandingText "Nexos Estudio"
 VIProductVersion "1.0.0.0"
 VIAddVersionKey /LANG=1034 "ProductName" "Conector de Nexos Estudio Edit para Claude"
@@ -122,7 +123,32 @@ Function PaginaInicio
   nsDialogs::Show
 FunctionEnd
 
+; Abre Claude y espera su ventana. Lo que se le entrega al arrancar lo pierde:
+; solo atiende un archivo cuando ya está abierta.
+Function AbrirClaude
+  FindWindow $0 "Chrome_WidgetWin_1" "Claude"
+  ${If} $0 <> 0
+    Return
+  ${EndIf}
+  DetailPrint "Abriendo Claude. Puede tardar unos segundos."
+  ClearErrors
+  Exec '"$Claude"'
+  ${If} ${Errors}
+    Return
+  ${EndIf}
+  ; Medio minuto como mucho; si la ventana tiene otro título, se sigue igual.
+  ${ForEach} $1 1 60 + 1
+    Sleep 500
+    FindWindow $0 "Chrome_WidgetWin_1" "Claude"
+    ${If} $0 <> 0
+      Sleep 4000
+      ${Break}
+    ${EndIf}
+  ${Next}
+FunctionEnd
+
 Function Entregar
+  Call AbrirClaude
   ClearErrors
   Exec '"$Claude" "$INSTDIR\${ARCHIVO}"'
   ${If} ${Errors}
@@ -136,6 +162,7 @@ Section
   SetOutPath "$INSTDIR"
   ; Claude lo lee otra vez al pulsar «Instalar», así que se queda en el disco.
   File "/oname=${ARCHIVO}" "${CONECTOR}"
+  DetailPrint "Entregando el conector a Claude."
   Call Entregar
 SectionEnd
 
