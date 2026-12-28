@@ -58,11 +58,10 @@ async function usar(name, args = {}, { falla = false } = {}) {
   const { tools } = lista.mensaje.result;
   console.log(`✓ ${tools.length} herramientas, ${lista.bytes} bytes`);
   assert.ok(tools.length > 40, 'están las del programa');
-  const peso = tools.map((t) => [t.name, JSON.stringify(t).length]).sort((a, b) => b[1] - a[1]);
-  console.log('PESO', JSON.stringify(peso));
-  console.log('ESQUEMA', JSON.stringify(tools.find(({ name }) => name === 'edit_apply').inputSchema));
-  console.log('ESQUEMA2', JSON.stringify(tools.find(({ name }) => name === 'title_add').inputSchema));
-  assert.deepEqual(tools.filter(({ description }) => !/[áéíóúñ]|Pone|Quita|Dice|Muestra|Cambia/.test(description.split('\n')[0])).map(({ name }) => name).filter((name) => name.startsWith('nexos')), []);
+  // Se cargan en cada conversación: lo que pesan lo paga quien usa Claude.
+  assert.ok(lista.bytes < 80000, `la lista pesa ${lista.bytes} bytes`);
+  const ediciones = await usar('nexos_ficha_edicion', { ops: ['addTrack', 'batch', 'setCaptionLook'] });
+  assert.ok(ediciones.ediciones.batch.properties.commands, 'las ediciones se consultan aparte');
 
   const estado = await usar('nexos_estado');
   console.log(JSON.stringify({ ...estado, contenido: undefined }));
@@ -92,6 +91,8 @@ async function usar(name, args = {}, { falla = false } = {}) {
 
   await usar('title_add', { path: proyecto, start: 0.5, duration: 2, above: true, style: { content: '¡Mañana en acción!', fontSize: 0.14 } });
   await usar('captions_add', { path: proyecto, captions: [{ start: 3.2, end: 4.6, text: 'Así de fácil' }] });
+  await usar('edit_apply', { path: proyecto, command: { op: 'batch', commands: [{ op: 'addTrack' }, { op: 'addTrack', bottom: true }] } });
+  await usar('edit_undo', { path: proyecto });
   const final = await usar('timeline_read', { path: proyecto });
   console.log(JSON.stringify(final.timeline));
   assert.ok(Math.abs(final.timeline.duration - 5) < 0.1, 'quedan 5 segundos');

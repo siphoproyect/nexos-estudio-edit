@@ -3,8 +3,8 @@
 
 // El conector: por un lado habla MCP con Claude, por el otro con el programa
 // instalado (motor.js). Las herramientas de edición son las del programa, sin
-// inventar ninguna; aquí se nombran en español y se agregan tres que el
-// programa no puede tener: si está instalado, buscar archivos, y abrir en la
+// inventar ninguna; aquí se nombran en español y se agregan las que el programa
+// no puede tener, como saber si está instalado, buscar archivos o abrir en la
 // ventana lo que se editó.
 
 const { spawn } = require('child_process');
@@ -13,6 +13,7 @@ const os = require('os');
 const path = require('path');
 const { buscarPrograma } = require('./buscar-programa');
 const { buscarArchivos, carpetas } = require('./archivos');
+const { aligerar, ficha, podar } = require('./fichas');
 const { Motor, SinPrograma, SeCerro, Rechazo } = require('./motor');
 const textos = require('./textos.json');
 
@@ -81,6 +82,18 @@ const PROPIAS = [
   },
 ].map(enEspanol);
 
+const FICHA = enEspanol({
+  name: 'nexos_ficha_edicion',
+  description:
+    'The exact fields of the `edit_apply` commands named in `ops`, as JSON Schema. Without `ops`, a line on what each command does. Read it before an edit_apply whose fields you have not seen.',
+  inputSchema: {
+    type: 'object',
+    properties: { ops: { type: 'array', items: { type: 'string' }, maxItems: 10, description: 'Command names, from edit_apply.' } },
+    additionalProperties: false,
+  },
+  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+});
+
 /** Título en español para la persona, y la descripción en español primero. */
 function enEspanol(herramienta) {
   const texto = textos[herramienta.name];
@@ -95,7 +108,7 @@ function enEspanol(herramienta) {
 }
 
 const enTexto = (dato) => ({
-  content: [{ type: 'text', text: JSON.stringify(dato, null, 2) }],
+  content: [{ type: 'text', text: JSON.stringify(dato) }],
   structuredContent: dato,
   isError: false,
 });
@@ -133,6 +146,7 @@ class Conector {
     this.motor = new Motor({ buscar, registro });
     this.motor.alCerrar = (seCayo) => this.#alCerrarMotor(seCayo);
     this.herramientas = null;
+    this.fichas = null;
     /** Proyectos abiertos en el programa: clave -> { ruta, sucio }. */
     this.abiertos = new Map();
     /** Los que se soltaron al apagarlo, para reabrirlos sin que se note. */
@@ -210,12 +224,17 @@ class Conector {
       }
       this.#descansar();
     }
-    return [...PROPIAS, ...(this.herramientas || [])];
+    return [...PROPIAS, ...(this.fichas ? [FICHA] : []), ...(this.herramientas || [])];
   }
 
   async #leerHerramientas() {
     const { tools } = await this.motor.pedir('tools/list', {});
-    this.herramientas = tools.map(enEspanol);
+    this.herramientas = tools.map((herramienta) => {
+      if (herramienta.name !== 'edit_apply') return enEspanol(podar(herramienta));
+      const partida = aligerar(herramienta);
+      this.fichas = partida.fichas;
+      return enEspanol(partida.herramienta);
+    });
   }
 
   // ---- Herramientas ----
@@ -228,6 +247,10 @@ class Conector {
       const teniaLista = this.herramientas !== null;
       if (name === 'nexos_buscar_archivos') return enTexto(await buscarArchivos(args));
       if (name === 'nexos_estado') return enTexto(await this.#estado());
+      if (name === FICHA.name) {
+        await this.#avisarHerramientas();
+        return enTexto(this.fichas ? ficha(this.fichas, args.ops) : {});
+      }
       if (name === 'nexos_abrir_proyecto') return await this.#abrirEnVentana(args.path);
       const resultado = await this.#delPrograma(name, args, _meta, pedido);
       if (!teniaLista) await this.#avisarHerramientas();
@@ -274,6 +297,11 @@ class Conector {
       resultado = enTexto({ path: args.path, ...resultado.structuredContent });
     }
     this.#anotar(name, args, resultado);
+    // Sin los espacios de adorno, que Claude también paga por leer.
+    const { content, structuredContent } = resultado;
+    if (!resultado.isError && structuredContent && content?.length === 1 && content[0].type === 'text') {
+      resultado = enTexto(structuredContent);
+    }
     return resultado.isError ? explicar(resultado) : resultado;
   }
 

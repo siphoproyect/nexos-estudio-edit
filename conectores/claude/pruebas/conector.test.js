@@ -12,6 +12,7 @@ const path = require('path');
 const { Conector } = require('../server/conector');
 const { candidatos } = require('../server/buscar-programa');
 const { buscarArchivos } = require('../server/archivos');
+const { podar } = require('../server/fichas');
 const textos = require('../server/textos.json');
 const manifiesto = require('../manifest.json');
 
@@ -94,7 +95,7 @@ test('sin el programa lo dice claro, y lo toma en cuanto se instala', soloUnix, 
   const con = await llamar('nexos_estado');
   assert.equal(con.structuredContent.version, '0.2.14');
   assert.ok(recibidos.some(({ method }) => method === 'notifications/tools/list_changed'));
-  assert.equal((await pedir('tools/list', {})).result.tools.length, 4);
+  assert.equal((await pedir('tools/list', {})).result.tools.length, 6);
 });
 
 test('dice la carpeta del proyecto que creó, aunque el nombre tenga signos', soloUnix, async (t) => {
@@ -169,6 +170,46 @@ test('achica la imagen que no cabe y pasa el avance y las cancelaciones', soloUn
   await pausa(100);
   assert.ok(diario().some(({ cancelado }) => cancelado));
   assert.ok(!recibidos.some(({ id }) => id === 'larga'));
+});
+
+test('edit_apply viaja liviana, y sus ediciones se consultan aparte', soloUnix, async (t) => {
+  const { pedir, llamar } = armar(t);
+  const { tools } = (await pedir('tools/list', {})).result;
+  const editar = tools.find(({ name }) => name === 'edit_apply').inputSchema;
+  assert.equal(editar.$defs, undefined);
+  assert.deepEqual(editar.required, ['path', 'command']);
+  assert.deepEqual(editar.properties.command.properties.op.enum, ['addTrack', 'batch']);
+  assert.deepEqual((await llamar('nexos_ficha_edicion')).structuredContent.ediciones, { addTrack: 'Adds a lane.', batch: 'Several at once.' });
+  const pista = (await llamar('nexos_ficha_edicion', { ops: ['addTrack'] })).structuredContent;
+  assert.deepEqual(Object.keys(pista.$defs).sort(), ['Color', 'Look']);
+  const mala = await llamar('nexos_ficha_edicion', { ops: ['nada'] });
+  assert.equal(mala.isError, true);
+});
+
+test('poda lo repetido sin tocar los nombres de los campos', () => {
+  const { inputSchema } = podar({
+    name: 'captions_add',
+    inputSchema: {
+      type: 'object',
+      required: ['format'],
+      properties: {
+        format: { type: 'string', enum: ['srt'] },
+        at: { type: 'number', format: 'double', default: null },
+        size: { type: 'number', format: 'double', default: 0.04 },
+        style: { type: 'object', properties: { color: { type: 'string' } } },
+      },
+    },
+  });
+  assert.deepEqual(inputSchema, {
+    type: 'object',
+    required: ['format'],
+    properties: {
+      format: { type: 'string', enum: ['srt'] },
+      at: { type: 'number' },
+      size: { type: 'number', default: 0.04 },
+      style: { description: 'As `style` in title_add; its `content` is ignored.' },
+    },
+  });
 });
 
 test('un error del protocolo llega tal cual', soloUnix, async (t) => {

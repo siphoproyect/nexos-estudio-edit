@@ -2,6 +2,7 @@
   "nexos_estado": ["Ver si el editor está listo", "Dice si Nexos Estudio Edit está instalado, qué versión es y qué proyectos tiene abiertos Claude."],
   "nexos_buscar_archivos": ["Buscar videos, audios e imágenes", "Encuentra tus videos, audios e imágenes por nombre o por fecha. Solo mira los nombres, no abre los archivos."],
   "nexos_abrir_proyecto": ["Abrir el proyecto en la ventana", "Guarda el proyecto y lo abre en la ventana de Nexos Estudio Edit para que lo veas y lo sigas tú."],
+  "nexos_ficha_edicion": ["Consultar una edición", "Le explica a Claude cómo usar una edición poco común."],
   "concat_version": ["Versión del editor", "Dice qué versión del editor está respondiendo y qué sabe hacer."],
   "project_list": ["Proyectos recientes", "Muestra los proyectos abiertos hace poco."],
   "project_create": ["Crear un proyecto", "Crea un proyecto nuevo, horizontal, vertical o cuadrado."],

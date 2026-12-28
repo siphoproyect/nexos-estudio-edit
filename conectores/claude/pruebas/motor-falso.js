@@ -16,6 +16,27 @@ if (process.argv[2] !== '--mcp') {
 }
 anota({ enciende: process.argv.slice(2) });
 
+const EDITAR = {
+  name: 'edit_apply',
+  description: 'Applies any one edit command.',
+  inputSchema: {
+    type: 'object',
+    properties: { path: { type: 'string' }, command: { $ref: '#/$defs/Command' } },
+    required: ['path', 'command'],
+    $defs: {
+      Command: {
+        oneOf: [
+          { type: 'object', description: 'Adds a lane.', properties: { op: { const: 'addTrack' }, look: { $ref: '#/$defs/Look' } } },
+          { type: 'object', description: 'Several at once.', properties: { op: { const: 'batch' }, commands: { type: 'array', items: { $ref: '#/$defs/Command' } } } },
+        ],
+      },
+      Look: { type: 'object', properties: { color: { $ref: '#/$defs/Color' } } },
+      Color: { type: 'string' },
+      Otra: { type: 'string' },
+    },
+  },
+};
+
 const abiertos = new Set();
 const manda = (mensaje) => process.stdout.write(`${JSON.stringify(mensaje)}\n`);
 const bien = (dato) => ({ content: [{ type: 'text', text: JSON.stringify(dato) }], structuredContent: dato, isError: false });
@@ -78,7 +99,7 @@ process.stdin.on('data', (texto) => {
     }
     if (method === 'initialize') manda({ jsonrpc: '2.0', id, result: { protocolVersion: params.protocolVersion } });
     else if (method === 'tools/list') {
-      manda({ jsonrpc: '2.0', id, result: { tools: [{ name: 'title_add', title: 'Add a title', description: 'Places a title.', inputSchema: { type: 'object' }, annotations: { title: 'Add a title', readOnlyHint: false } }] } });
+      manda({ jsonrpc: '2.0', id, result: { tools: [{ name: 'title_add', title: 'Add a title', description: 'Places a title.', inputSchema: { type: 'object' }, annotations: { title: 'Add a title', readOnlyHint: false } }, EDITAR] } });
     } else if (params.name === 'lenta') {
       anota({ name: 'lenta' });
     } else if (params.name === 'no_existe') {

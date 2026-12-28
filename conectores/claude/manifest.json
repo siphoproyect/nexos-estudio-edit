@@ -42,6 +42,10 @@
       "description": "Guarda el proyecto y lo abre en la ventana de Nexos Estudio Edit para que lo veas y lo sigas tú."
     },
     {
+      "name": "nexos_ficha_edicion",
+      "description": "Le explica a Claude cómo usar una edición poco común."
+    },
+    {
       "name": "concat_version",
       "description": "Dice qué versión del editor está respondiendo y qué sabe hacer."
     },
