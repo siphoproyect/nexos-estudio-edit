@@ -58,6 +58,10 @@ async function usar(name, args = {}, { falla = false } = {}) {
   const { tools } = lista.mensaje.result;
   console.log(`✓ ${tools.length} herramientas, ${lista.bytes} bytes`);
   assert.ok(tools.length > 40, 'están las del programa');
+  const peso = tools.map((t) => [t.name, JSON.stringify(t).length]).sort((a, b) => b[1] - a[1]);
+  console.log('PESO', JSON.stringify(peso));
+  console.log('ESQUEMA', JSON.stringify(tools.find(({ name }) => name === 'edit_apply').inputSchema));
+  console.log('ESQUEMA2', JSON.stringify(tools.find(({ name }) => name === 'title_add').inputSchema));
   assert.deepEqual(tools.filter(({ description }) => !/[áéíóúñ]|Pone|Quita|Dice|Muestra|Cambia/.test(description.split('\n')[0])).map(({ name }) => name).filter((name) => name.startsWith('nexos')), []);
 
   const estado = await usar('nexos_estado');
