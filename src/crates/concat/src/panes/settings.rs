@@ -1395,6 +1395,7 @@ pub(crate) fn restart(project: Option<std::path::PathBuf>) {
 fn quit_for_switch(how: &'static str, after: impl FnOnce() + Send + 'static) {
     on_ui(move |studio, app, _| {
         crate::closing(how);
+        studio.stop_lending();
         studio.save_layout(slint::ComponentHandle::window(app));
         let closed = close_window(
             || studio.close_project(),

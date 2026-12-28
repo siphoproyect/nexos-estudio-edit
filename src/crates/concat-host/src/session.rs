@@ -62,6 +62,8 @@ use concat_doc::{Budget, Document, Entry, History, Origin};
 
 use crate::projects;
 
+mod twin;
+
 /// The name of the document's file in a project folder.
 pub const DOCUMENT: &str = "project.concat";
 
@@ -163,6 +165,8 @@ pub struct Session {
     /// The generation of every gesture; [`Session::end_gesture`] moves it
     /// on.
     gesture: u64,
+    /// The commands made here, which a [`Session::twin`] alone keeps.
+    made: Option<Vec<Command>>,
 }
 
 impl Session {
@@ -224,6 +228,7 @@ impl Session {
             upgraded,
             selection: Vec::new(),
             gesture: 0,
+            made: None,
         })
     }
 
@@ -396,6 +401,9 @@ impl Session {
         self.history
             .record(commit, entry)
             .map_err(|error| error.to_string())?;
+        if let Some(made) = &mut self.made {
+            made.push(command.clone());
+        }
         self.selection = after;
         Ok(self.change(outcome.applied, Some(changes)))
     }

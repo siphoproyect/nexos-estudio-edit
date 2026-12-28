@@ -31,6 +31,7 @@
 #[cfg(feature = "schema")]
 mod contract;
 mod job;
+mod live;
 pub mod message;
 #[cfg(test)]
 mod project_close_tests;
@@ -50,13 +51,16 @@ use concat_effects::Catalogue;
 use concat_effects::manifest::Kind;
 use concat_export::{ExportClip, ExportRequest};
 pub use concat_host::AppDirs;
+pub use concat_host::claude;
 use concat_host::cutout::{self, AnalyseRequest, Cutouts};
 use concat_host::export::{self, Exporter};
 pub use concat_host::jobs::alive;
+pub use concat_host::lock::window_with;
 use concat_host::preview::{FrameSpec, Monitor};
 use concat_host::stabilize::{StabilizeRequest, Stabilizers};
 use concat_host::templates::{self, SlotFill};
 use concat_host::{ProjectInfo, Session, Titles, lock, media, projects};
+pub use live::{Live, Visit};
 pub use wire::{Command, VideoSettings};
 
 pub use message::{
@@ -264,6 +268,9 @@ pub struct Api {
     speech: Arc<concat_speech::Speech>,
     /// The one-at-a-time slot reversed copies are written through.
     reversers: Arc<concat_host::Reversers>,
+    /// The window this API is embedded in, when it lends its project; see
+    /// [`Api::share_screen`].
+    live: Option<Box<dyn Live>>,
 }
 
 /// A way to stop the jobs of one [`Api`] from any thread, without waiting
@@ -332,6 +339,7 @@ impl Api {
             transcriber: Arc::new(concat_speech::Transcriber::new()),
             speech: Arc::new(concat_speech::Speech::new()),
             reversers: Arc::new(concat_host::Reversers::new()),
+            live: None,
         }
     }
 
@@ -456,6 +464,9 @@ impl Api {
     /// it begins reports through the sink from then on.
     pub fn dispatch(&mut self, request: Request) -> Response {
         self.jobs.reap(&self.book);
+        if let Some(answer) = self.run_on_screen(&request) {
+            return answer.into();
+        }
         self.run(request).into()
     }
 
@@ -732,7 +743,7 @@ impl Api {
             // go through that window instead of around it.
             let how = match &refusal {
                 Refusal::Elsewhere(owner) if owner.role == "window" => {
-                    ". To work on it from an agent, turn on Settings > Automation in that window and run the agent with `concat --mcp window`; the project on screen stays the window's until live mode lands"
+                    ". To work on it from an agent, turn on Settings > Automation in that window and run the agent with `concat --mcp window`; to have it edited there, in front of the person, they press the Claude button at the top of that window"
                 }
                 Refusal::Elsewhere(_) => ". Close it there first",
                 Refusal::Here(_) => "",

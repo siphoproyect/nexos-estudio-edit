@@ -30,10 +30,19 @@ Solo cuando usas una de estas funciones:
 | Cargar los sonidos de la biblioteca | GitHub | Bajar la lista y los sonidos que uses |
 | Buscar versiones en Ajustes | GitHub | Leer la lista de versiones publicadas |
 | Abrir un enlace, como «Informar de un problema» | Tu navegador | Mostrar esa página |
+| Pulsar el botón Claude | La app Claude, en tu propio computador | Abrir un chat para pedirle cambios |
 
 Como en cualquier descarga, esos servicios reciben la dirección IP de tu conexión
 y la tratan según sus propias políticas. La app no les envía tus archivos ni
 datos sobre ti.
+
+**El botón Claude** abre la app Claude con un mensaje empezado, que trae el nombre y la
+carpeta de tu proyecto. No se envía hasta que tú lo mandas. Si además instalas su
+conector, la ventana recibe los cambios que le pidas a Claude; los recibe solo desde
+tu propio equipo. Para trabajar, Claude lee los datos del proyecto, los nombres de los
+archivos que busca y las imágenes que mira para revisar, y eso le llega a Anthropic
+según la política de privacidad de Claude. Tus videos no salen del equipo. Si no usas el botón ni
+instalas el conector, nada de esto ocurre.
 
 La API para programas externos viene apagada. Si la activas, atiende en tu propio
 equipo, salvo que le pongas otra dirección, y puedes protegerla con una clave en

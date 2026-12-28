@@ -73,7 +73,9 @@ export component ConfirmDialog inherits Modal {
                 wrap: word-wrap;
             }
 
-            ActionPair {
+            // Made once it has its words: a button that was there without
+            // them stayed as narrow as it was, and cut them to a letter.
+            if root.data.action != "": ActionPair {
                 cancel-label: root.data.cancel == "" ? I18n.t("common.cancel") : root.data.cancel;
                 action-label: root.data.action;
                 danger: !root.data.calm;

@@ -98,6 +98,11 @@ windows-sys = { version = "0.61", features = [
   "Win32_System_Threading",
   # route.rs: the per-user proxy settings, and the proxy script they name.
   "Win32_Networking_WinHttp",
+  # claude.rs: the Claude app's window, found and put beside this one's.
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_HiDpi",
+  "Win32_UI_WindowsAndMessaging",
 ] }
 
 [dev-dependencies]

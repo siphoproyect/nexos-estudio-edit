@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Nexos Estudio
+
+import { I18n } from "i18n.slint";
+import { Theme } from "theme/theme.slint";
+import { Glyph, Icon } from "icons.slint";
+import { Tip } from "primitives/tooltip.slint";
+
+// Opens a chat in the Claude app about what is on screen; see
+// src/studio/claude.rs. Beside Export and of its size, without its accent:
+// the strip has one thing to press at the end of the work, and it is not
+// this one.
+export component ClaudeButton inherits Rectangle {
+    callback clicked();
+
+    accessible-role: button;
+    accessible-label: label.text;
+    accessible-action-default => { root.clicked(); }
+
+    width: label.width + icon.width + 24px;
+    height: 24px;
+    border-radius: Theme.r-sm;
+    background: touch.has-hover ? Theme.field-hover : Theme.field;
+
+    animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+
+    icon := Icon {
+        x: 8px;
+        y: (parent.height - self.height) / 2;
+        glyph: Glyph.chat;
+        size: 13px;
+        tint: Theme.fg;
+    }
+
+    label := Text {
+        x: icon.x + icon.width + 6px;
+        y: (parent.height - self.height) / 2;
+        // The app's name, the same in every language.
+        text: "Claude";
+        color: Theme.fg;
+        font-size: Theme.fs;
+        font-weight: Theme.weight-title;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    Tip {
+        text: I18n.t("claude.tip");
+        active: touch.has-hover;
+    }
+}

@@ -991,6 +991,44 @@ pub fn open_link(url: &str) -> Result<(), String> {
     opener::open(url).map_err(|error| error.to_string())
 }
 
+/// Opens a chat in the Claude app: a link made by
+/// [`concat_host::claude::chat_link`], and no other address of that app's.
+pub fn open_claude(link: &str) -> Result<(), String> {
+    if !link.starts_with("claude://claude.ai/new?q=") {
+        return Err("not a chat".to_owned());
+    }
+    opener::open(link).map_err(|error| error.to_string())
+}
+
+/// Puts the Claude app's window beside this one once it is up, so that it
+/// does not cover the edits it is asked for. On Windows; elsewhere a program
+/// does not get to move another's window.
+pub fn claude_beside(window: &slint::Window) {
+    #[cfg(windows)]
+    {
+        use slint::winit_030::WinitWindowAccessor;
+        use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        let ours = window.with_winit_window(|window| match window.window_handle().ok()?.as_raw() {
+            RawWindowHandle::Win32(handle) => Some(handle.hwnd.get()),
+            _ => None,
+        });
+        if let Some(ours) = ours.flatten() {
+            std::thread::spawn(move || concat_host::claude::beside(ours));
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = window;
+}
+
+/// Brings the window up in front of the person, minimised as it may be.
+pub fn bring_forward(window: &slint::Window) {
+    use slint::winit_030::WinitWindowAccessor;
+    window.with_winit_window(|window| {
+        window.set_minimized(false);
+        window.focus_window();
+    });
+}
+
 /// Asks where to write a file, starting in `directory` - or the nearest
 /// folder above it, when it is not made yet; see [`dialog_start`] - with
 /// `name` filled in, limited to the family `filter` names. None when the
