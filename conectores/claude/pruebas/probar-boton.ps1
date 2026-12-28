@@ -176,6 +176,9 @@ function A-La-Vista($nombre, $herramienta, $datos, $fotos = 4) {
   Write-Host "✓ $herramienta en $($reloj.ElapsedMilliseconds) ms, con sus fotos"
   $dado
 }
+# El conector recién encendió: que las fotos no salgan mientras abre el programa.
+Recibir (Mandar "timeline_read" @{ path = $Proyecto }) | Out-Null
+Start-Sleep 2
 $titulo = A-La-Vista "titulo" "title_add" @{ path = $Proyecto; start = 1; duration = 2; above = $true; style = @{ content = "Lo escribe Claude"; fontSize = 0.12 } } 5
 if (-not $titulo.createdId) { throw "✗ no quedó el título" }
 

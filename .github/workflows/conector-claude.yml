@@ -28,8 +28,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Los artefactos duran 90 días: la 0.2.16 vence el 28 de marzo de 2027.
-  CORRIDA: ${{ inputs.corrida || '52364920230' }}
+  # Los artefactos duran 90 días: la 0.2.17 vence el 28 de marzo de 2027.
+  CORRIDA: ${{ inputs.corrida || '52409021222' }}
   CORRIDA_TIENDA: ${{ inputs.corrida_tienda || '52274839426' }}
 
 jobs:
@@ -135,7 +135,8 @@ jobs:
             ~/Videos/Prueba*/*.png
 
   # El botón Claude del editor, desde que se aprieta hasta que las dos ventanas
-  # quedan una al lado de la otra. Lo tienen los editores desde la 0.2.16.
+  # quedan una al lado de la otra; y después, el programa trabajando a la vista.
+  # Lo primero está desde la 0.2.16, lo segundo desde la 0.2.17.
   boton:
     name: El botón del editor
     needs: piezas
