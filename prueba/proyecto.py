@@ -22,7 +22,7 @@ def tool(name,/,**a):
     if r.get('isError'): print('ERROR',name,r['content'][0]['text'][:600]); return None
     return r.get('structuredContent') or r['content'][0]['text']
 rpc('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'ficha','version':'1'}}); rpc('notifications/initialized',note=True)
-name='Valparaíso en un minuto'; tool('project_create',location=dest,name=name,video={'width':1920,'height':1080,'rateNum':30,'rateDen':1})
+GL=len(sys.argv)<5; name='Valparaíso en un minuto' if GL else 'Sin resplandor'; tool('project_create',location=dest,name=name,video={'width':1920,'height':1080,'rateNum':30,'rateDen':1})
 P=os.path.join(dest,name)
 def A(t,/,**k): return tool(t,path=P,**k)
 ids=[]
@@ -36,7 +36,7 @@ for c,tr in zip(cl[1:],['concat.dissolve','concat.whip-pan','concat.dissolve','c
 A('track_add',bottom=True); lane=A('timeline_read')['timeline']['tracks'][-1]['id']
 A('clip_add',mediaId=ids[5],trackId=lane,start=0)
 A('effect_layer_add',start=0,duration=7,effectId='concat.golden-hour',name='Hora dorada',trackId=None)
-A('effect_layer_add',start=25,duration=7,effectId='concat.glow',name='Resplandor',trackId=None)
+GL and A('effect_layer_add',start=25,duration=7,effectId='concat.glow',name='Resplandor',trackId=None)
 r=A('title_add',start=.8,duration=5.2,above=True,style={'content':'Valparaíso','fontFamily':'DM Serif Display','fontSize':.19,'fontWeight':400,'color':'#fff6e6','align':'center','shadow':True},offsetY=-.27)
 if r:
     c=r['createdId']
@@ -53,5 +53,5 @@ for c in t['clips']:
             d=(b-a)*.92*len(w)/L; ws.append({'start':round(u,3),'end':round(u+d,3),'from':k,'to':k+len(w)}); u+=d; k+=len(w)+1
         st=dict(content=x,fontFamily='Hanken Grotesk',fontWeight=800,fontSize=.052,color='#ffffff',strokeColor='#000000',strokeWidth=.004,shadow=True,words=ws,wordLooks={'spoken':{'color':'#ffd60a'}})
         A('clip_update',clipId=c['id'],patch={'text':st})
-for s in (3,9,21,28): A('preview_frame',time=s,width=1920,height=1080,output=os.path.join(dest,f'cuadro{s}.png'))
+for s in (28,) if GL else (): A('preview_frame',time=s,width=1920,height=1080,output=os.path.join(dest,f'cuadro{s}.png'))
 A('project_save'); A('project_close',save=True); print(P); p.stdin.close(); p.wait(20)

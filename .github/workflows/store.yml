@@ -140,11 +140,13 @@ jobs:
           New-Item -ItemType Directory -Force "$videos\material" | Out-Null
           Copy-Item prueba\clips\* "$videos\material"
           python prueba\proyecto.py "$env:PROGRAM\nexosestudio.exe" "$videos\material" "$videos\proyectos"
+          python prueba\proyecto.py "$env:PROGRAM\nexosestudio.exe" "$videos\material" "$videos\proyectos" sin
           $p = (Get-ChildItem "$videos\proyectos" -Directory | Select-Object -First 1).FullName
           New-Item -ItemType Directory -Force salida | Out-Null
           Copy-Item "$videos\proyectos\*.png" salida
           Get-AppxPackage *NexosEstudioEdit* | Format-List Name, Version, InstallLocation
-          python prueba\capturas.py "$env:LOCALAPPDATA\Microsoft\WindowsApps\nexosestudio.exe" $p salida
+          python prueba\capturas.py "$env:LOCALAPPDATA\Microsoft\WindowsApps\nexosestudio.exe" $p salida "$env:PROGRAM\nexosestudio.exe"
+          Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter "*.log" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "nexos" } | ForEach-Object { Copy-Item $_.FullName ("salida\" + $_.Directory.Parent.Name + "-" + $_.Name + ".txt") }
 
       - name: Dejar las capturas en la rama
         if: always()

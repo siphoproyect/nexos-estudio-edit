@@ -31,4 +31,7 @@ def run(args,seq):
         elif k=='foto': snap(s[1])
         if p.poll() is not None: print('se cerró',p.returncode,flush=True); break
     subprocess.run(['taskkill','/f','/im','nexosestudio.exe'],capture_output=True) if os.name=='nt' else p.kill(); time.sleep(3)
-run([],steps['inicio']); run(['--project',proj],steps['editor'])
+seq=lambda n:[["espera",20],["max"],["clic",1362,691,2],["clic",1000,722,8],["foto",n+"-1-22s"],["clic",1180,722,25],["foto",n+"-2-26s"],["clic",312,722,8],["foto",n+"-3-3s"]]
+d=os.path.dirname(proj); con=os.path.join(d,'Valparaíso en un minuto'); sin=os.path.join(d,'Sin resplandor')
+run(['--project',sin],seq('sin')); run(['--project',con],seq('con'))
+exe=sys.argv[4]; run(['--project',con],seq('fuera'))
