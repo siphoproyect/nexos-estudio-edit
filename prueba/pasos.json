@@ -1,8 +1,9 @@
 {"inicio":[["espera",12],["max"],["foto","00-inicio"]],
  "editor":[["espera",22],["max"],["clic",1362,691,2],
   ["clic",312,722,4],["foto","10-t3"],["clic",330,777,3],["foto","11-titulo"],
-  ["clic",550,722,4],["clic",183,66,3],["foto","12-subtitulos"],
-  ["clic",413,66,2],["foto","13-tabs"],["clic",413,66,2],["foto","14-tabs"],
-  ["clic",740,722,4],["clic",740,900,3],["foto","15-clip"],
-  ["clic",1300,722,4],["foto","16-noche"],
-  ["clic",1728,16,5],["foto","17-exportar"]]}
+  ["clic",508,722,6],["clic",183,66,3],["foto","12-subtitulos"],
+  ["clic",740,722,5],["clic",413,66,2],["clic",247,66,4],["foto","13-efectos"],
+  ["clic",298,66,4],["foto","14-filtros"],["clic",173,66,4],["foto","14-transiciones"],
+  ["clic",740,900,4],["foto","15-clip"],
+  ["clic",1290,722,6],["clic",1296,722,9],["foto","16-noche"],
+  ["clic",1728,16,6],["foto","17-exportar"]]}
