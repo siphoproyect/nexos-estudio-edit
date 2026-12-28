@@ -8,6 +8,8 @@ Copia propia del editor Concat (`jub0t/Concat`), en Rust + Slint, más una app A
 
 - **Nunca envíes nada a `jub0t/Concat`**: ni PR, ni issues, ni comentarios, ni menciones que enlacen allá. Solo se lee.
 - Los cambios de Concat llegan cada día a la rama `sync/upstream` con un PR en este repositorio. No se integran hasta que el dueño diga «agrégalos». No trabajes en esa rama: se sobrescribe.
+- **Antes de integrar algo de Concat, lee `.github/upstream-fuera.md`:** dice qué queda fuera a propósito y por qué (el Hub de cuentas y todo lo que baja estilos o efectos de sus servidores). Se resuelve dejándolo fuera, salvo que el dueño diga otra cosa, y al terminar se anota ahí lo nuevo.
+- Para integrar, parte de `main` y no de `sync/upstream`, y mezcla commit por commit: así se ve de cuál viene cada choque. Un archivo que el fork borró y Concat cambió vuelve al árbol **sin marcas** `<<<<<<<`; búscalos en la lista de choques del commit de `sync/upstream`, no con grep.
 - Los paquetes internos siguen llamándose `concat*` a propósito; no los renombres, porque cada sincronización chocaría. El programa sí se llama `nexosestudio`. Los cambios de marca repetidos van en `scripts/nexos/rebrand.py`.
 - Mantén los cambios propios pequeños y en archivos propios cuando se pueda: menos conflictos con Concat.
 - `CONTRIBUTING.md` y `src/README.md` vienen de Concat. Sirven para lo técnico; sus trámites (firma, CLA, Discord) son para contribuir a Concat, no aquí.

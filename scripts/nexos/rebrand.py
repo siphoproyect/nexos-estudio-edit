@@ -26,6 +26,28 @@ BORRAR = [
     # suyo, se trae a mano.
     r"assets/windows/(store/.*|AppxManifest\.xml|priconfig\.xml)",
     r"scripts/ci/(pack|smoke)-msix\.ps1",
+    # El Hub de Concat: la cuenta y la biblioteca que se baja de sus
+    # servidores (.github/upstream-fuera.md). El fork no los lleva, así que
+    # un cambio de Concat en ellos no debe volver a traerlos: sin esto, cada
+    # sincronización los dejaba otra vez en el árbol. Si el dueño decide
+    # sumar algo de aquí, se quita su línea y se trae a mano.
+    r"src/crates/concat-host/src/(account|carried|packs)\.rs",
+    r"src/crates/concat-host/src/packs/.*",
+    r"src/crates/concat/src/panes/account\.rs",
+    r"src/crates/concat/src/studio/(listed|text_shelf)\.rs",
+    r"src/crates/concat/ui/dialogs/account\.slint",
+    r"src/crates/concat/ui/inspector/library(-note)?\.slint",
+    r"src/crates/concat/ui/primitives/fetch-mark\.slint",
+    # El panel que arma un estilo de texto por partes, que Concat hizo sobre
+    # los estilos del Hub. Aquí los estilos vienen dentro del programa.
+    r"src/crates/concat-host/src/(finish|look_parts|text_presets)\.rs",
+    r"src/crates/concat-host/(src/text_presets|text-presets)/.*",
+    r"src/crates/concat-host/examples/text_cards\.rs",
+    r"src/crates/concat-text/src/finish(\.rs|/.*)",
+    r"src/crates/concat/src/studio/look_panel\.rs",
+    r"src/crates/concat/ui/inspector/look-panel\.slint",
+    # Las licencias de Concat: el fork tiene su propio LICENSING.md.
+    r"LICENSE-(COMMERCIAL|FREE)\.md",
 ]
 
 # Archivos y carpetas que cambian de nombre (prefijo viejo -> nuevo).
