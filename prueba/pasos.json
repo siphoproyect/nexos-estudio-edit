@@ -1,5 +1,5 @@
-{"inicio":[["espera",10]],
- "editor":[["espera",22],["clic",1461,147,5],["clic",1362,691,2],
+{"inicio":[["espera",12],["max"],["foto","00-inicio"]],
+ "editor":[["espera",22],["max"],["clic",1362,691,2],
   ["clic",312,722,4],["foto","10-t3"],["clic",330,777,3],["foto","11-titulo"],
   ["clic",550,722,4],["clic",183,66,3],["foto","12-subtitulos"],
   ["clic",413,66,2],["foto","13-tabs"],["clic",413,66,2],["foto","14-tabs"],

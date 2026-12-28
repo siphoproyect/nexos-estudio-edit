@@ -37,7 +37,7 @@ A('track_add',bottom=True); lane=A('timeline_read')['timeline']['tracks'][-1]['i
 A('clip_add',mediaId=ids[5],trackId=lane,start=0)
 A('effect_layer_add',start=0,duration=7,effectId='concat.golden-hour',name='Hora dorada',trackId=None)
 A('effect_layer_add',start=25,duration=7,effectId='concat.glow',name='Resplandor',trackId=None)
-r=A('title_add',start=.8,duration=5.2,above=True,style={'content':'Valparaíso','fontFamily':'Playfair Display','fontSize':.17,'fontWeight':700,'color':'#fff6e6','align':'center','shadow':True},offsetY=-.27)
+r=A('title_add',start=.8,duration=5.2,above=True,style={'content':'Valparaíso','fontFamily':'DM Serif Display','fontSize':.19,'fontWeight':400,'color':'#fff6e6','align':'center','shadow':True},offsetY=-.27)
 if r:
     c=r['createdId']
     A('keyframe_set',clipId=c,property='opacity',at=0,value=0); A('keyframe_set',clipId=c,property='opacity',at=.12,value=1); A('keyframe_set',clipId=c,property='scale',at=0,value=.94); A('keyframe_set',clipId=c,property='scale',at=1,value=1.04)
