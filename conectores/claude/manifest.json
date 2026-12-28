@@ -1,0 +1,268 @@
+{
+  "manifest_version": "0.3",
+  "name": "nexos-estudio-edit",
+  "display_name": "Nexos Estudio Edit",
+  "version": "1.0.0",
+  "description": "Edita videos pidiéndoselo a Claude, con el editor Nexos Estudio Edit instalado en tu computador.",
+  "long_description": "Pídele a Claude que corte, una, ponga títulos, subtítulos, efectos y música, y que exporte el video final. Claude lo hace con Nexos Estudio Edit, en tu propio computador.\n\n**Necesitas tener Nexos Estudio Edit instalado** (versión 0.2.14 o más nueva). El conector lo encuentra solo.\n\n- Tus archivos originales no se tocan: todo se edita en un proyecto aparte.\n- El editor trabaja en tu computador. Claude recibe lo que necesita para ayudarte: los nombres de los archivos, los datos del proyecto y las imágenes que mira para revisar el resultado.\n- No tiene costo adicional.",
+  "author": {
+    "name": "Nexos Estudio",
+    "url": "https://nexosestudio.cl"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/siphoproyect/nexos-estudio-edit.git"
+  },
+  "homepage": "https://nexosestudio.cl",
+  "documentation": "https://github.com/siphoproyect/nexos-estudio-edit/blob/main/docs/CONECTOR_CLAUDE.md",
+  "support": "https://github.com/siphoproyect/nexos-estudio-edit/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "nexos_estado",
+      "description": "Dice si Nexos Estudio Edit está instalado, qué versión es y qué proyectos tiene abiertos Claude."
+    },
+    {
+      "name": "nexos_buscar_archivos",
+      "description": "Encuentra tus videos, audios e imágenes por nombre o por fecha. Solo mira los nombres, no abre los archivos."
+    },
+    {
+      "name": "nexos_abrir_proyecto",
+      "description": "Guarda el proyecto y lo abre en la ventana de Nexos Estudio Edit para que lo veas y lo sigas tú."
+    },
+    {
+      "name": "nexos_ficha_edicion",
+      "description": "Le explica a Claude cómo usar una edición poco común."
+    },
+    {
+      "name": "concat_version",
+      "description": "Dice qué versión del editor está respondiendo y qué sabe hacer."
+    },
+    {
+      "name": "project_list",
+      "description": "Muestra los proyectos abiertos hace poco."
+    },
+    {
+      "name": "project_create",
+      "description": "Crea un proyecto nuevo, horizontal, vertical o cuadrado."
+    },
+    {
+      "name": "project_open",
+      "description": "Abre un proyecto guardado para poder editarlo."
+    },
+    {
+      "name": "project_save",
+      "description": "Guarda los cambios del proyecto."
+    },
+    {
+      "name": "project_close",
+      "description": "Cierra el proyecto."
+    },
+    {
+      "name": "project_get",
+      "description": "Lee todos los datos del proyecto."
+    },
+    {
+      "name": "project_set_video",
+      "description": "Cambia el tamaño del video y sus cuadros por segundo."
+    },
+    {
+      "name": "timeline_read",
+      "description": "Lee qué clips hay, dónde empiezan y cuánto duran."
+    },
+    {
+      "name": "media_probe",
+      "description": "Mira la duración, el tamaño y el formato de un video, audio o imagen."
+    },
+    {
+      "name": "media_import",
+      "description": "Agrega un video, audio o imagen al proyecto. El original no se toca."
+    },
+    {
+      "name": "edit_apply",
+      "description": "Aplica cualquier edición que el programa sepa hacer, o varias de una vez."
+    },
+    {
+      "name": "edit_undo",
+      "description": "Deshace el último cambio."
+    },
+    {
+      "name": "edit_redo",
+      "description": "Vuelve a hacer el cambio deshecho."
+    },
+    {
+      "name": "clip_add",
+      "description": "Pone un clip en la línea de tiempo."
+    },
+    {
+      "name": "clips_add_sequence",
+      "description": "Pone varios clips uno detrás de otro."
+    },
+    {
+      "name": "clip_trim",
+      "description": "Acorta o alarga un clip por el principio o por el final."
+    },
+    {
+      "name": "clips_split",
+      "description": "Corta un clip en dos en el momento indicado."
+    },
+    {
+      "name": "clips_move",
+      "description": "Mueve clips a otro momento o a otra pista."
+    },
+    {
+      "name": "clips_move_to_new_lane",
+      "description": "Crea una pista y mueve los clips ahí."
+    },
+    {
+      "name": "clips_remove",
+      "description": "Quita clips de la línea de tiempo. El archivo original no se borra."
+    },
+    {
+      "name": "clip_update",
+      "description": "Cambia volumen, transparencia, recorte, efectos o transición de un clip."
+    },
+    {
+      "name": "clip_masks",
+      "description": "Deja ver solo una parte del clip, con forma de círculo, corazón, estrella y otras."
+    },
+    {
+      "name": "mask_key_set",
+      "description": "Hace que la máscara se mueva o cambie con el tiempo."
+    },
+    {
+      "name": "clip_stabilize",
+      "description": "Quita el temblor de la cámara."
+    },
+    {
+      "name": "clip_frame",
+      "description": "Hace que el clip quepa entero o llene todo el cuadro."
+    },
+    {
+      "name": "timeline_background",
+      "description": "Pone fondo borroso, de color o con una imagen cuando el video no llena el cuadro."
+    },
+    {
+      "name": "timeline_linkage",
+      "description": "Decide si las demás pistas se mueven junto con la principal."
+    },
+    {
+      "name": "clip_transform",
+      "description": "Cambia el lugar, el tamaño o el giro del clip en la pantalla."
+    },
+    {
+      "name": "clip_speed",
+      "description": "Pone un clip en cámara lenta o rápida."
+    },
+    {
+      "name": "title_add",
+      "description": "Pone un texto sobre el video."
+    },
+    {
+      "name": "title_style_words",
+      "description": "Cambia el color o el tamaño de algunas palabras del título."
+    },
+    {
+      "name": "title_clear_word_styles",
+      "description": "Devuelve las palabras al estilo del título."
+    },
+    {
+      "name": "captions_add",
+      "description": "Pone subtítulos con el texto y los tiempos indicados."
+    },
+    {
+      "name": "keyframe_set",
+      "description": "Hace que el clip se mueva, crezca, gire o aparezca poco a poco."
+    },
+    {
+      "name": "keyframe_clear",
+      "description": "Quita un punto de la animación."
+    },
+    {
+      "name": "effect_layer_add",
+      "description": "Pone un efecto o filtro sobre un tramo del video."
+    },
+    {
+      "name": "effect_key_set",
+      "description": "Hace que un efecto cambie con el tiempo."
+    },
+    {
+      "name": "track_add",
+      "description": "Agrega una pista a la línea de tiempo."
+    },
+    {
+      "name": "effects_list",
+      "description": "Muestra los efectos, filtros y transiciones que hay."
+    },
+    {
+      "name": "project_cover",
+      "description": "Guarda la portada del video como imagen."
+    },
+    {
+      "name": "clips_bounds",
+      "description": "Dice cuánto espacio ocupan los títulos y las formas."
+    },
+    {
+      "name": "shapes_list",
+      "description": "Muestra los stickers y las formas que hay."
+    },
+    {
+      "name": "template_list",
+      "description": "Muestra las plantillas guardadas."
+    },
+    {
+      "name": "template_instantiate",
+      "description": "Crea un proyecto a partir de una plantilla."
+    },
+    {
+      "name": "export_start",
+      "description": "Empieza a crear el archivo de video final."
+    },
+    {
+      "name": "export_status",
+      "description": "Dice cuánto falta para terminar."
+    },
+    {
+      "name": "export_wait",
+      "description": "Espera a que el video esté listo."
+    },
+    {
+      "name": "export_cancel",
+      "description": "Detiene la exportación."
+    },
+    {
+      "name": "preview_frame",
+      "description": "Mira cómo se ve el video en un momento, para revisar el resultado."
+    }
+  ],
+  "tools_generated": true,
+  "keywords": [
+    "video",
+    "editor",
+    "edición",
+    "títulos",
+    "subtítulos",
+    "reels"
+  ],
+  "license": "AGPL-3.0-or-later",
+  "compatibility": {
+    "platforms": [
+      "win32",
+      "darwin"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  }
+}

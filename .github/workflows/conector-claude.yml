@@ -1,0 +1,165 @@
+# El conector de Claude (conectores/claude), contra el programa de verdad.
+#
+# No compila el editor: baja el instalador de una corrida de build-app.yml que
+# ya lo hizo, lo instala como lo haría una persona, y edita un video a través
+# del conector. Otra máquina, sin el editor, revisa el archivo que salió.
+name: Conector de Claude
+
+on:
+  push:
+    paths:
+      - conectores/claude/**
+      - .github/workflows/conector-claude.yml
+  workflow_dispatch:
+    inputs:
+      corrida:
+        description: La corrida de build-app.yml de la que sale el instalador
+        type: string
+      corrida_tienda:
+        description: La corrida de store.yml de la que sale el paquete de la tienda
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: conector-claude-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Los artefactos duran 90 días: la 0.2.14 vence el 28 de marzo de 2027.
+  CORRIDA: ${{ inputs.corrida || '52213705878' }}
+  CORRIDA_TIENDA: ${{ inputs.corrida_tienda || '52274839426' }}
+
+jobs:
+  piezas:
+    name: Pruebas y paquete
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Contra un programa de mentira
+        run: node --test conectores/claude/pruebas/conector.test.js
+      - name: Empacar
+        run: |
+          sudo apt-get install -y -qq nsis > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq nsis > /dev/null; }
+          bash conectores/claude/instalador/armar.sh paquete
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Nexos-Estudio-Edit-para-Claude
+          path: paquete/*
+          if-no-files-found: error
+
+  # El instalador del conector, con la app Claude de verdad y sin cuenta.
+  claude:
+    name: Ponerlo en la app Claude
+    needs: piezas
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Nexos-Estudio-Edit-para-Claude
+          path: paquete
+      - shell: powershell
+        run: conectores/claude/pruebas/probar-instalador.ps1 -Instalador "$PWD\paquete\Poner-Nexos-Estudio-Edit-en-Claude.exe"
+
+  windows:
+    name: Windows, ${{ matrix.de }}
+    needs: piezas
+    runs-on: windows-2022
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        de: [instalador, tienda]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Nexos-Estudio-Edit-para-Claude
+          path: paquete
+
+      - name: Instalar el editor con su instalador
+        if: matrix.de == 'instalador'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download $env:CORRIDA --repo $env:GITHUB_REPOSITORY --name NexosEstudioEdit-windows-x86_64 --dir editor
+          $setup = Get-ChildItem editor -Recurse -Filter "*-setup.exe" | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "el instalador salió con $($p.ExitCode)" }
+
+      # El mismo camino que store.yml: firma una copia con un certificado que
+      # solo conoce esta máquina, y la instala como lo haría la tienda.
+      - name: Instalar el editor como la tienda
+        if: matrix.de == 'tienda'
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download $env:CORRIDA_TIENDA --repo $env:GITHUB_REPOSITORY --name PRUEBA-NexosEstudio-0.2.14-windows-x86_64 --dir editor
+          $paquete = Get-ChildItem editor -Recurse -Filter "*.msix" | Select-Object -First 1
+          & scripts/ci/smoke-msix.ps1 -Package $paquete.FullName
+
+      # Como queda en el computador de la persona: solo lo que trae el paquete.
+      - name: Editar un video a través del conector
+        shell: pwsh
+        run: |
+          Copy-Item paquete/Nexos-Estudio-Edit-para-Claude.mcpb conector.zip
+          Expand-Archive conector.zip -DestinationPath conector
+          node conectores/claude/pruebas/real.js "$PWD\conector" "$env:USERPROFILE\Videos\Prueba ñandú" --ventana
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Foto de la pantalla
+        if: always()
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+          [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+          $carpeta = Get-Item "$env:USERPROFILE\Videos\Prueba*" | Select-Object -First 1
+          $b.Save("$($carpeta.FullName)\pantalla.png")
+          Get-Process nexosestudio -ErrorAction SilentlyContinue | Format-Table Id, MainWindowTitle
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: resultado-${{ matrix.de }}
+          path: |
+            ~/Videos/Prueba*/*.mp4
+            ~/Videos/Prueba*/*.png
+
+  revisar:
+    name: El video exportado
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        de: [instalador, tienda]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: resultado-${{ matrix.de }}
+          path: resultado
+      - name: Duración, sonido, corte y título
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          bash conectores/claude/pruebas/revisar-video.sh "$(find resultado -name final.mp4)"
+
+      # En el registro, porque es lo único que se puede mirar sin bajar nada.
+      - name: Fotos, en el registro
+        if: always()
+        run: |
+          final="$(find resultado -name final.mp4)"
+          ffmpeg -v error -ss 1.5 -i "$final" -frames:v 1 -vf scale=640:-2 titulo.jpg
+          ffmpeg -v error -ss 4 -i "$final" -frames:v 1 -vf scale=640:-2 subtitulo.jpg
+          ffmpeg -v error -i "$(find resultado -name pantalla.png)" -vf scale=960:-2 -q:v 6 ventana.jpg
+          for foto in titulo subtitulo ventana; do echo "FOTO $foto $(base64 -w0 $foto.jpg)"; done

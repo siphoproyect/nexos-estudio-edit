@@ -42,8 +42,11 @@ Qué datos toca la app y cuándo se conecta a internet: [política de privacidad
 
 ## Para agentes de IA (MCP)
 
+**Con la app Claude para escritorio**, se instala con un clic y se le pide en español lo
+que uno quiere: [cómo usar el conector](docs/CONECTOR_CLAUDE.md).
+
 Nexos Estudio Edit trae un servidor [MCP](https://modelcontextprotocol.io) dentro de la
-app. Apunta tu cliente al binario con el argumento `--mcp` y el agente puede crear
+app. Para otros programas, apunta tu cliente al binario con el argumento `--mcp` y el agente puede crear
 proyectos, importar material, cortar, rotular, subtitular, aplicar efectos y
 exportar. Los detalles están en [`docs/MCP.md`](docs/MCP.md).
 
