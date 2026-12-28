@@ -1,0 +1,73 @@
+# Temporal: cómo guarda su configuración la app Claude en Windows y por qué no
+# abre un .mcpb. Se borra cuando el instalador esté listo.
+name: Explorar la app Claude
+on:
+  push:
+    paths: [.github/workflows/conector-explorar.yml]
+permissions:
+  contents: read
+jobs:
+  mirar:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Bajar y leer
+        shell: pwsh
+        run: |
+          $ProgressPreference = "SilentlyContinue"
+          Invoke-WebRequest https://claude.ai/api/desktop/win32/x64/msix/latest/redirect -OutFile C:\claude.msix
+          Copy-Item C:\claude.msix C:\claude.zip
+          Expand-Archive C:\claude.zip C:\claudepkg
+          Get-Content C:\claudepkg\AppxManifest.xml
+      - name: Qué hace con los .mcpb y su configuración
+        shell: bash
+        run: |
+          asar=$(find /c/claudepkg -name app.asar | head -1)
+          npx --yes @electron/asar extract "$asar" /c/asar >/dev/null 2>&1
+          cd /c/asar; find . -name '*.js' -size +20k | head -40
+          for p in 'claude_desktop_config' 'Claude-Data' '\.mcpb' 'FileSystemVirtualization|irtualization active' 'second-instance' 'mcpServers' 'install-extension|installExtension|dxt/install'; do
+            echo "##### $p"
+            grep -rhoE --include=*.js ".{0,260}($p).{0,320}" .vite 2>/dev/null | cut -c1-620 | sort -u | head -14
+          done
+      - name: Instalar y abrir
+        shell: powershell
+        run: |
+          Add-AppxPackage -Path C:\claude.msix
+          Get-AppxPackage -Name Claude | Format-List Name, Version, PackageFamilyName, InstallLocation
+          cmd /c "assoc .mcpb"
+          $pfn = (Get-AppxPackage -Name Claude).PackageFamilyName
+          $app = (Get-AppxPackage -Name Claude | Get-AppxPackageManifest).Package.Applications.Application.Id | Select-Object -First 1
+          $sitios = @("$env:APPDATA\Claude", "$env:LOCALAPPDATA\Packages\$pfn\LocalCache\Roaming\Claude", "$env:LOCALAPPDATA\Claude-Data", "$env:LOCALAPPDATA\Packages\$pfn\LocalCache\Local\Claude-Data", "$env:LOCALAPPDATA\Claude")
+          Start-Process "shell:AppsFolder\$pfn!$app"
+          Start-Sleep 40
+          Get-Process claude -ErrorAction SilentlyContinue | Select-Object Id, Path, MainWindowTitle | Format-Table -AutoSize
+          foreach ($s in $sitios) { Write-Host "== $s $(Test-Path $s)"; Get-ChildItem $s -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name }
+          foreach ($s in $sitios) { if (Test-Path "$s\claude_desktop_config.json") { Write-Host "-- $s"; Get-Content "$s\claude_desktop_config.json" } }
+          Get-Process claude -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 3
+          # Una marca distinta en cada sitio: la que aparezca es la que se lee.
+          $n = 0
+          foreach ($s in $sitios) {
+            $n++
+            New-Item -ItemType Directory -Force $s | Out-Null
+            $f = "$s\claude_desktop_config.json"
+            $c = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json } else { New-Object PSObject }
+            $c | Add-Member -Force mcpServers @{ "marca$n" = @{ command = "cmd.exe"; args = @("/c", "echo si>C:\marca$n.txt") } }
+            [IO.File]::WriteAllText($f, ($c | ConvertTo-Json -Depth 20))
+          }
+          Start-Process "shell:AppsFolder\$pfn!$app"
+          Start-Sleep 45
+          Get-ChildItem C:\marca*.txt | Select-Object -ExpandProperty Name
+          foreach ($s in $sitios) { Get-ChildItem "$s\logs" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "LOG $($_.FullName)"; Get-Content $_.FullName -Tail 45 | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) } } }
+          foreach ($s in $sitios) { if (Test-Path "$s\claude_desktop_config.json") { Write-Host "-- $s"; Get-Content "$s\claude_desktop_config.json" } }
+      - name: Foto
+        if: always()
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+          [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+          $m = New-Object IO.MemoryStream; $b.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          Write-Host "FOTO $([Convert]::ToBase64String($m.ToArray()))"
