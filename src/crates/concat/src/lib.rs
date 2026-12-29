@@ -218,11 +218,12 @@ pub fn shown_already(project: &std::path::Path) -> bool {
 }
 
 /// Starts a window of this program on the project in `folder`, for Claude to
-/// work in. It is on its own: it goes on when this process ends.
+/// work in, and says which process it is. It is on its own: it goes on when
+/// this one ends.
 ///
 /// An error where there is no screen, or where `CONCAT_MCP_WINDOW=0` says
 /// that nobody is there to look at one.
-pub fn open_for_claude(folder: &std::path::Path) -> Result<(), String> {
+pub fn open_for_claude(folder: &std::path::Path) -> Result<Option<std::process::Child>, String> {
     use std::process::{Command, Stdio};
 
     if std::env::var("CONCAT_MCP_WINDOW").is_ok_and(|wanted| wanted == "0") {
@@ -261,7 +262,7 @@ pub fn open_for_claude(folder: &std::path::Path) -> Result<(), String> {
             let _ = apart;
             window.process_group(0);
         }
-        window.spawn().map(drop)
+        window.spawn().map(Some)
     };
     // Not every job lets a process out of it.
     window(true)

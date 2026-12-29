@@ -27,6 +27,7 @@
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
+use std::process::Child;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -44,9 +45,10 @@ const PATIENCE: Duration = Duration::from_secs(3);
 const OPENING: Duration = Duration::from_secs(60);
 
 /// Starts a window of the editor on the project in a folder, one that lends
-/// it ([`Screens`]) and goes on when this process ends. An error where there
-/// is no screen to open it on.
-pub type OpenWindow = Box<dyn Fn(&Path) -> Result<(), String> + Send>;
+/// it ([`Screens`]) and goes on when this process ends. Its process, when it
+/// has one of its own, tells when it is gone. An error where there is no
+/// screen to open it on.
+pub type OpenWindow = Box<dyn Fn(&Path) -> Result<Option<Child>, String> + Send>;
 
 /// What a tool's request is handed to.
 pub trait Backend: Send {
@@ -241,45 +243,46 @@ impl Headless {
     }
 
     /// Brings the project at `path` up in a window: one that is there with
-    /// nothing open, or a new one. False when none came up with it.
-    fn bring_up(&self, path: &Path) -> bool {
-        let Some(open) = &self.window else {
-            return false;
+    /// nothing open, or a new one, by `open`. False when that one went
+    /// before it came up with it.
+    fn bring_up(&self, open: &OpenWindow, path: &Path) -> Result<bool, String> {
+        let mut window = match screens::show(&self.api.dirs().config, path) {
+            true => None,
+            false => open(path)?,
         };
-        if !screens::show(&self.api.dirs().config, path)
-            && let Err(why) = open(path)
-        {
-            eprintln!("concat mcp: working unseen: {why}");
-            return false;
-        }
         let asked = Instant::now();
         while asked.elapsed() < OPENING {
             if self.screens.has(path) {
-                return true;
+                return Ok(true);
+            }
+            if let Some(window) = &mut window
+                && let Ok(Some(_)) = window.try_wait()
+            {
+                return Ok(false);
             }
             std::thread::sleep(Duration::from_millis(100));
         }
-        eprintln!(
-            "concat mcp: working unseen: no window came up with {}",
-            path.display()
-        );
-        false
+        Err(format!("no window came up with {}", path.display()))
     }
 
-    /// Opens the project at `path` in a window, as `open` asks, and answers
+    /// Opens the project at `path` in a window, as `ask` says, and answers
     /// with it as the window has it. None when it stays here.
     ///
-    /// A window can go as it comes up, by a graphics card that fails its
-    /// first frame. Another is opened then, and not a third.
-    fn shown(&mut self, path: &Path, open: &Request) -> Option<Result<Value, ApiError>> {
+    /// A window can go as it comes up, by a graphics card that fails it.
+    /// Another is opened then, and not a third.
+    fn shown(&mut self, path: &Path, ask: &Request) -> Option<Result<Value, ApiError>> {
         for _ in 0..2 {
-            if !self.bring_up(path) {
-                return None;
-            }
-            match self.screens.call(open) {
-                Some(Err(error)) if Client::dropped(&error) => {}
-                None => {}
-                answer => return answer,
+            match self.bring_up(self.window.as_ref()?, path) {
+                Ok(true) => match self.screens.call(ask) {
+                    Some(Err(error)) if Client::dropped(&error) => {}
+                    None => {}
+                    answer => return answer,
+                },
+                Ok(false) => {}
+                Err(why) => {
+                    eprintln!("concat mcp: working unseen: {why}");
+                    return None;
+                }
             }
             eprintln!("concat mcp: the window with {} went", path.display());
         }
@@ -436,7 +439,7 @@ mod tests {
             let (server, stage) = window(&place);
             stage.show(path.to_str().expect("a path"))?;
             started.lock().expect("the windows").push((server, stage));
-            Ok(())
+            Ok(None)
         }));
 
         agent.call(create(&home, "Mío: 1")).expect("made");
@@ -489,8 +492,11 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_window_that_goes_as_it_comes_up_gives_way_to_another() {
+    /// Has an agent make a project when the first window goes, the way
+    /// `first` has it go, and the second does as it should.
+    fn second_window(
+        first: impl Fn(&Path, &str) -> Result<Option<Child>, String> + Send + 'static,
+    ) {
         let home = tempfile::tempdir().expect("a folder");
         let home = home.path().to_path_buf();
         let opened: Arc<Mutex<Vec<(Server, Stage)>>> = Arc::default();
@@ -499,27 +505,7 @@ mod tests {
         let mut agent = agent(&home).showing(Box::new(move |path| {
             let path = path.to_str().expect("a path");
             if !std::mem::replace(&mut went.lock().expect("whether"), true) {
-                let (asked, was_asked) = mpsc::channel();
-                let (dirs, open) = (AppDirs::under(&place), OpenProjects::default());
-                let register = open.clone();
-                let config = Config {
-                    json: Some(([127, 0, 0, 1], 0).into()),
-                    discovery: Some(screens::listing(&place, std::process::id())),
-                    ..Config::default()
-                };
-                let server = Server::start(config, move |events| {
-                    let mut api = Api::with_dirs(dirs, events);
-                    api.share_open_projects(register);
-                    api.share_screen(Box::new(Going(Mutex::new(asked))));
-                    Ok(api)
-                })?;
-                open.claim(path, Holder::Window)
-                    .map_err(|refusal| refusal.to_string())?;
-                std::thread::spawn(move || {
-                    let _ = was_asked.recv();
-                    server.stop_within(Duration::ZERO);
-                });
-                return Ok(());
+                return first(&place, path);
             }
             let (server, stage) = window(&place);
             // The project is free once the first is all gone.
@@ -531,13 +517,56 @@ mod tests {
                 std::thread::sleep(Duration::from_millis(20));
             }
             started.lock().expect("the windows").push((server, stage));
-            Ok(())
+            Ok(None)
         }));
 
+        let asked = Instant::now();
         agent.call(create(&home, "Mine")).expect("made");
         let path = home.join("Mine").to_string_lossy().into_owned();
         assert_eq!(on_screen(&agent), serde_json::json!([{ "project": path }]));
         assert_eq!(opened.lock().expect("the windows").len(), 1);
+        assert!(asked.elapsed() < OPENING, "it was not waited for");
+    }
+
+    #[test]
+    fn a_window_that_goes_when_it_is_asked_gives_way_to_another() {
+        second_window(|place, path| {
+            let (asked, was_asked) = mpsc::channel();
+            let (dirs, open) = (AppDirs::under(place), OpenProjects::default());
+            let register = open.clone();
+            let config = Config {
+                json: Some(([127, 0, 0, 1], 0).into()),
+                discovery: Some(screens::listing(place, std::process::id())),
+                ..Config::default()
+            };
+            let server = Server::start(config, move |events| {
+                let mut api = Api::with_dirs(dirs, events);
+                api.share_open_projects(register);
+                api.share_screen(Box::new(Going(Mutex::new(asked))));
+                Ok(api)
+            })?;
+            open.claim(path, Holder::Window)
+                .map_err(|refusal| refusal.to_string())?;
+            std::thread::spawn(move || {
+                let _ = was_asked.recv();
+                server.stop_within(Duration::ZERO);
+            });
+            Ok(None)
+        });
+    }
+
+    #[test]
+    fn a_window_that_never_comes_up_gives_way_to_another() {
+        second_window(|_, _| {
+            let this = std::env::current_exe().map_err(|error| error.to_string())?;
+            // Says what tests there are, and ends.
+            std::process::Command::new(this)
+                .arg("--list")
+                .stdout(std::process::Stdio::null())
+                .spawn()
+                .map(Some)
+                .map_err(|error| error.to_string())
+        });
     }
 
     #[test]
