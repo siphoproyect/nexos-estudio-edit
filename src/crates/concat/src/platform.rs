@@ -787,6 +787,21 @@ mod terminate {
         }
     }
 
+    /// Puts the window `view` is in over every other, whichever app is the
+    /// active one.
+    pub(super) fn order_front(view: Object) {
+        // SAFETY: as in `send`. On the main thread, with the view of a
+        // window that is open; `orderFrontRegardless` returns nothing.
+        unsafe {
+            let window = send(view, c"window");
+            if !window.is_null() {
+                let send: unsafe extern "C" fn(Object, Selector) =
+                    std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+                send(window, sel_registerName(c"orderFrontRegardless".as_ptr()));
+            }
+        }
+    }
+
     pub(super) fn install(decide: Box<dyn Fn() -> bool>) {
         DECIDE.with(|slot| *slot.borrow_mut() = Some(decide));
         // SAFETY: on the main thread, after the event loop set its
@@ -1005,19 +1020,52 @@ pub fn open_claude(link: &str) -> Result<(), String> {
 /// does not get to move another's window.
 pub fn claude_beside(window: &slint::Window) {
     #[cfg(windows)]
-    {
-        use slint::winit_030::WinitWindowAccessor;
-        use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-        let ours = window.with_winit_window(|window| match window.window_handle().ok()?.as_raw() {
-            RawWindowHandle::Win32(handle) => Some(handle.hwnd.get()),
-            _ => None,
-        });
-        if let Some(ours) = ours.flatten() {
-            std::thread::spawn(move || concat_host::claude::beside(ours));
-        }
+    if let Some(ours) = handle_of(window) {
+        std::thread::spawn(move || concat_host::claude::beside(ours));
     }
     #[cfg(not(windows))]
     let _ = window;
+}
+
+/// Brings the window up where the person sees it, as Claude starts to work
+/// in it, and leaves the keyboard where it is: they may be typing to Claude.
+/// Beside Claude's window where a program gets to place another's, and in
+/// front of it where not.
+pub fn show_to_claude(window: &slint::Window) {
+    #[cfg(windows)]
+    if let Some(ours) = handle_of(window) {
+        std::thread::spawn(move || concat_host::claude::into_view(ours));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use slint::winit_030::WinitWindowAccessor;
+        use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        window.with_winit_window(|window| {
+            window.set_minimized(false);
+            if let Ok(handle) = window.window_handle()
+                && let RawWindowHandle::AppKit(ours) = handle.as_raw()
+            {
+                terminate::order_front(ours.ns_view.as_ptr());
+            }
+        });
+    }
+    // Asking for the front and for the keyboard is one thing here.
+    #[cfg(not(any(windows, target_os = "macos")))]
+    bring_forward(window);
+}
+
+/// The window, as Windows names it.
+#[cfg(windows)]
+fn handle_of(window: &slint::Window) -> Option<isize> {
+    use slint::winit_030::WinitWindowAccessor;
+    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+    window
+        .with_winit_window(|window| match window.window_handle().ok()?.as_raw() {
+            RawWindowHandle::Win32(handle) => Some(handle.hwnd.get()),
+            _ => None,
+        })
+        .flatten()
 }
 
 /// Brings the window up in front of the person, minimised as it may be.

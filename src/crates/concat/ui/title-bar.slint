@@ -303,6 +303,11 @@ export component TitleBar inherits Rectangle {
             padding-left: 4px;
 
             export-button := Rectangle {
+                accessible-role: button;
+                accessible-id: "export";
+                accessible-label: label.text;
+                accessible-action-default => { root.export-clicked(); }
+
                 width: label.width + icon.width + 26px;
                 height: 24px;
                 border-radius: Theme.r-sm;

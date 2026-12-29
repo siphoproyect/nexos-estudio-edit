@@ -1,6 +1,6 @@
 # Edita tus videos hablando con Claude
 
-Le pides a Claude lo que quieres, con tus palabras, y él edita el video en Nexos Estudio Edit, en tu computador. Si lo tienes abierto, ves aparecer cada cambio.
+Le pides a Claude lo que quieres, con tus palabras, y el video se edita en Nexos Estudio Edit, en tu computador y a la vista: el programa se abre solo y ves cada paso.
 
 ## Empezar
 
@@ -8,9 +8,19 @@ En Nexos Estudio Edit, aprieta **Claude**, arriba a la derecha. La primera vez t
 
 Desde ahí, el botón abre Claude con tu proyecto ya escrito en el mensaje. Dile lo que quieres y envíalo.
 
+También puedes empezar desde Claude, sin abrir nada: pídele un video y Nexos Estudio Edit se abre en tu pantalla con el proyecto.
+
+## Mientras edita
+
+Una mano que dice **Claude** trabaja en la ventana: abre los paneles, lleva los clips a la línea de tiempo, corta, escribe los títulos y exporta. Arriba, una barra dice qué está haciendo.
+
+- **¿Va lento?** Haz clic en cualquier parte del editor y ese paso termina al instante.
+- **¿No es lo que querías?** Pulsa **Detener**, en la barra. El paso que iba a medias no se hace.
+- **Ctrl+Z** deshace lo que hizo, paso por paso.
+
 ## Qué necesitas
 
-- **Nexos Estudio Edit** instalado, versión 0.2.16 o más nueva para tener el botón. Con la 0.2.14 y la 0.2.15 el conector funciona, pero se instala como se explica abajo y no edita el proyecto que tienes abierto.
+- **Nexos Estudio Edit** instalado, versión 0.2.18 o más nueva para verlo trabajar. La 0.2.16 tiene el botón, pero los cambios aparecen de golpe. Con la 0.2.14 y la 0.2.15 el conector funciona, pero se instala como se explica abajo y no edita el proyecto que tienes abierto.
 - **La app Claude para escritorio**, en el mismo computador. No funciona desde el teléfono ni desde la página web.
 
 ## Instalarlo sin el botón, en Windows
@@ -49,7 +59,7 @@ Si algo no te gusta, dile «deshaz eso».
 
 - **Tus videos originales no se tocan.**
 - **Los cambios de Claude son como los tuyos.** Aparecen en la ventana, se deshacen con Ctrl+Z y puedes seguir editando a la vez.
-- **Mientras Claude exporta el proyecto que tienes abierto, no cierres el editor.** La exportación se corta.
+- **Mientras exporta, no cierres el editor.** La exportación se corta.
 - **Claude no oye el video.** Para los subtítulos, dale el texto. O genera los subtítulos automáticos dentro del editor.
 - **Todo se guarda en tu carpeta personal** (Videos, Documentos y las demás), no en otros discos.
 - **Qué ve Claude:** los nombres de los archivos que busca, los datos del proyecto y las imágenes que mira para revisar. El video completo no sale de tu computador.

@@ -22,6 +22,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use concat_host::jobs::Tripwire;
@@ -118,6 +119,10 @@ pub(crate) fn install(watch: &Rc<StartWatch>) {
     });
 }
 
+/// The window's first frame is on the screen, for whoever is on another
+/// thread.
+pub(crate) static DREW: AtomicBool = AtomicBool::new(false);
+
 fn current() -> Option<Rc<StartWatch>> {
     WATCH.with(|slot| slot.borrow().upgrade())
 }
@@ -126,6 +131,10 @@ fn current() -> Option<Rc<StartWatch>> {
 /// [`DRAWN_FOR`] later, if the loop is still running then. Cheap after the
 /// first call; for the backends' hooks, on the window's thread.
 pub fn window_drew() {
+    if !DREW.load(Ordering::Relaxed) {
+        // Once this one is done, which takes some cards a while.
+        slint::Timer::single_shot(Duration::ZERO, || DREW.store(true, Ordering::Relaxed));
+    }
     let Some(watch) = current() else {
         return;
     };

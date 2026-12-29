@@ -17,6 +17,8 @@ concat-server.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+# A window to show projects in, in a test.
+concat-host.workspace = true
 tempfile = "3"
 
 [lints]

@@ -76,6 +76,63 @@ pub enum ExportMsg {
     },
     /// The render's worker is done: the file written, or why not.
     Finished(Result<String, Halt>),
+    /// An export that was asked for from outside the sheet has begun: it is
+    /// shown here like any other.
+    Elsewhere(Box<concat_api::ExportSpec>),
+}
+
+/// An export begun elsewhere, for the sheet to state in place of its own
+/// settings: those stay as the person left them.
+struct Asked {
+    name: String,
+    path: String,
+    format: String,
+    encoding: String,
+}
+
+impl Asked {
+    fn of(spec: &concat_api::ExportSpec, studio: &Studio) -> Asked {
+        let frame = showing_frame(studio);
+        let width = spec.width.unwrap_or(frame.width.get());
+        let height = spec.height.unwrap_or(frame.height.get());
+        let num = spec.rate_num.unwrap_or(i64::from(frame.rate.num()));
+        let den = spec.rate_den.unwrap_or(i64::from(frame.rate.den()));
+        let codec = spec
+            .codec
+            .as_deref()
+            .and_then(concat_media::VideoCodec::parse)
+            .unwrap_or(if is_hdr(&frame.color) && spec.hdr != Some(false) {
+                concat_media::VideoCodec::Hevc
+            } else {
+                concat_media::VideoCodec::H264
+            });
+        let name = std::path::Path::new(&spec.output).file_stem();
+        Asked {
+            name: name.unwrap_or_default().to_string_lossy().into_owned(),
+            path: spec.output.clone(),
+            format: format_line(width, height, num as f32 / den.max(1) as f32),
+            encoding: match spec.ten_bit {
+                Some(true) => format!("{} 10-bit", codec.label()),
+                _ => codec.label().to_owned(),
+            },
+        }
+    }
+}
+
+/// A picture's size and rate, as the sheet states them.
+fn format_line(width: u32, height: u32, rate: f32) -> String {
+    format!("{width} × {height} · {rate:.2} fps")
+}
+
+/// What a render says it is doing, in the person's language.
+pub fn stage_name(stage: &str) -> String {
+    match stage {
+        "rendering" => t("export.renderingVideo"),
+        concat_export::RENDERING_IN_SOFTWARE => t("export.renderingInSoftware"),
+        "mixing audio" => t("export.mixingAudio"),
+        "muxing" => t("export.finalisingFile"),
+        other => other.to_owned(),
+    }
 }
 
 /// The export sheet's state.
@@ -110,6 +167,8 @@ pub struct ExportPane {
     footage_bpp: Option<f32>,
     /// When the render started, for a real ETA.
     started_at: Option<std::time::Instant>,
+    /// The export on show, when it was begun elsewhere.
+    asked: Option<Asked>,
 }
 
 impl Default for ExportPane {
@@ -133,11 +192,17 @@ impl Default for ExportPane {
             written_bytes: 0,
             footage_bpp: None,
             started_at: None,
+            asked: None,
         }
     }
 }
 
 impl ExportPane {
+    /// The export on show was begun elsewhere.
+    pub fn elsewhere(&self) -> bool {
+        self.asked.is_some()
+    }
+
     /// Applies one message. The studio is the rest of the window, for
     /// what the sheet needs to know and to start; the pane's own state is
     /// `self`, and while this runs the studio's copy of it is a blank the
@@ -145,6 +210,7 @@ impl ExportPane {
     pub fn update(&mut self, msg: ExportMsg, studio: &mut Studio) {
         match msg {
             ExportMsg::Open => {
+                self.asked = None;
                 self.open = true;
                 self.phase = ExportPhase::Idle;
                 self.message.clear();
@@ -158,7 +224,19 @@ impl ExportPane {
                 self.follow_canvas(studio);
             }
             ExportMsg::Close => self.open = false,
-            ExportMsg::NameEdited(name) => self.name = name,
+            ExportMsg::Elsewhere(spec) => {
+                self.update(ExportMsg::Open, studio);
+                self.asked = Some(Asked::of(&spec, studio));
+                self.phase = ExportPhase::Running;
+                self.progress = 0.0;
+                self.stage = t("export.preparing");
+                self.written.clear();
+                self.started_at = Some(std::time::Instant::now());
+            }
+            ExportMsg::NameEdited(name) => {
+                self.asked = None;
+                self.name = name;
+            }
             ExportMsg::RateChanged(index) => {
                 self.rate = (index.max(0) as usize).min(Self::rates(studio).len() - 1);
             }
@@ -179,6 +257,7 @@ impl ExportPane {
                 }
             }
             ExportMsg::Again => {
+                self.asked = None;
                 self.phase = ExportPhase::Idle;
                 self.progress = 0.0;
             }
@@ -197,6 +276,7 @@ impl ExportPane {
                 );
             }
             ExportMsg::FolderChosen(folder) => {
+                self.asked = None;
                 self.folder = folder;
                 // Remember the Browse pick for this project so the next open
                 // uses it instead of the project folder (#836).
@@ -220,6 +300,7 @@ impl ExportPane {
             ExportMsg::Overwrite => self.begin(studio, true),
             ExportMsg::Cancel => {
                 studio.host.exporter.cancel();
+                self.asked = None;
                 self.phase = ExportPhase::Idle;
                 self.progress = 0.0;
             }
@@ -247,6 +328,7 @@ impl ExportPane {
             // so here rather than go on showing an export that has ended.
             ExportMsg::Finished(Err(Halt::Cancelled)) => {
                 if self.phase == ExportPhase::Running {
+                    self.asked = None;
                     self.phase = ExportPhase::Idle;
                     self.progress = 0.0;
                 }
@@ -550,13 +632,7 @@ impl ExportPane {
                     } else {
                         0.0
                     };
-                    let stage = match progress.stage {
-                        "rendering" => t("export.renderingVideo"),
-                        concat_export::RENDERING_IN_SOFTWARE => t("export.renderingInSoftware"),
-                        "mixing audio" => t("export.mixingAudio"),
-                        "muxing" => t("export.finalisingFile"),
-                        other => other.to_owned(),
-                    };
+                    let stage = stage_name(progress.stage);
                     on_ui(move |studio, _, _| {
                         studio.handle(Msg::Export(ExportMsg::Progress { fraction, stage }));
                     });
@@ -648,17 +724,24 @@ impl ExportPane {
             .count();
         let frame = showing_frame(studio);
         let container = self.codec(studio).container();
+        let asked = self.asked.as_ref();
         ExportData {
             open: self.open,
-            name: self.name.as_str().into(),
+            name: asked.map_or(&self.name, |asked| &asked.name).into(),
             // The name as it will be written: trimmed, as `begin` trims it.
-            path: format!(
-                "{}/{}.{container}",
-                self.folder.trim_end_matches('/'),
-                self.name.trim()
-            )
-            .into(),
-            format: format!("{width} × {height} · {rate:.2} fps").into(),
+            path: match asked {
+                Some(asked) => asked.path.as_str().into(),
+                None => format!(
+                    "{}/{}.{container}",
+                    self.folder.trim_end_matches('/'),
+                    self.name.trim()
+                )
+                .into(),
+            },
+            format: match asked {
+                Some(asked) => asked.format.as_str().into(),
+                None => format_line(width, height, rate).into(),
+            },
             duration: {
                 let whole = studio.duration().max(0.0) as i32;
                 format!("{}:{:02}", whole / 60, whole % 60).into()
@@ -718,7 +801,9 @@ impl ExportPane {
             }
             .into(),
             target: self.target_kbps(studio) as f32 / 1000.0,
-            encoding: {
+            encoding: if let Some(asked) = asked {
+                asked.encoding.clone()
+            } else {
                 // "HEVC 10-bit · hardware": the standard, the depth when it
                 // is the deeper one, and whether the platform's own encoder
                 // will be doing it.

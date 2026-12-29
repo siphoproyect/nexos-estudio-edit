@@ -108,6 +108,33 @@ fn parts(version: &str) -> Vec<u32> {
         .collect()
 }
 
+// ── a window opened for it ───────────────────────────────────────────────
+
+/// Keeps this process's standard input and output to itself from now on,
+/// out of the hands of what it starts.
+///
+/// Windows hands a child every handle that can be handed down, whatever the
+/// child is given for its own. Whoever started this process reads from it
+/// until nobody holds the other end: a window opened from here, which goes
+/// on without it, would keep the connector waiting for as long as it is up.
+/// Elsewhere they are not handed down in the first place.
+pub fn keep_pipes() {
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Foundation::{HANDLE_FLAG_INHERIT, SetHandleInformation};
+
+        for own in [
+            std::io::stdin().as_raw_handle(),
+            std::io::stdout().as_raw_handle(),
+            std::io::stderr().as_raw_handle(),
+        ] {
+            // SAFETY: a handle this process has, or none, which is refused.
+            unsafe { SetHandleInformation(own, HANDLE_FLAG_INHERIT, 0) };
+        }
+    }
+}
+
 // ── a chat with the request written in ───────────────────────────────────
 
 /// The link that opens a new chat in the Claude app with `text` written in
@@ -376,6 +403,56 @@ fn hand(app: &Path, file: &Path) -> Result<(), String> {
 /// or two, or when the screen has no room for both.
 #[cfg(windows)]
 pub fn beside(editor: isize) {
+    if let Some(claude) = window() {
+        // The app shows its window, or takes it out of the taskbar, a moment
+        // after it is given the link.
+        std::thread::sleep(Duration::from_millis(900));
+        side_by_side(editor as windows_sys::Win32::Foundation::HWND, claude);
+    }
+}
+
+/// Brings `editor`, the editor's window, up where it is seen, beside the
+/// Claude app's if that is up. The keyboard stays with whatever has it: the
+/// person may be typing to Claude.
+#[cfg(windows)]
+pub fn into_view(editor: isize) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        HWND_NOTOPMOST, HWND_TOPMOST, IsIconic, IsWindow, SW_SHOWNOACTIVATE, SWP_NOACTIVATE,
+        SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, ShowWindow,
+    };
+
+    let editor = editor as windows_sys::Win32::Foundation::HWND;
+    // SAFETY: calls on a window by its handle: one that has closed is left
+    // alone, or the call says so.
+    unsafe {
+        if IsWindow(editor) == 0 {
+            return;
+        }
+        if IsIconic(editor) != 0 {
+            ShowWindow(editor, SW_SHOWNOACTIVATE);
+        }
+        // Over the rest, and then one of them again. Asked only to come to
+        // the top, a window that does not have the keyboard stays where it is.
+        for layer in [HWND_TOPMOST, HWND_NOTOPMOST] {
+            let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+            SetWindowPos(editor, layer, 0, 0, 0, 0, flags);
+        }
+    }
+    // Minimised, it is not what the person is looking at.
+    // SAFETY: as above.
+    if let Some(claude) = window_now()
+        && unsafe { IsIconic(claude) } == 0
+    {
+        side_by_side(editor, claude);
+    }
+}
+
+/// Puts the two next to each other; see [`beside`].
+#[cfg(windows)]
+fn side_by_side(
+    editor: windows_sys::Win32::Foundation::HWND,
+    claude: windows_sys::Win32::Foundation::HWND,
+) {
     use windows_sys::Win32::Foundation::RECT;
     use windows_sys::Win32::Graphics::Gdi::{
         GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
@@ -390,13 +467,6 @@ pub fn beside(editor: isize) {
     const EDITOR: i32 = 900;
     const CLAUDE: i32 = 440;
 
-    let editor = editor as windows_sys::Win32::Foundation::HWND;
-    let Some(claude) = window() else {
-        return;
-    };
-    // The app shows its window, or takes it out of the taskbar, a moment
-    // after it is given the link.
-    std::thread::sleep(Duration::from_millis(900));
     // SAFETY: calls on two windows by their handles, which may have closed
     // by now: each then does nothing, or says so. `screen` says its size, as
     // it must.

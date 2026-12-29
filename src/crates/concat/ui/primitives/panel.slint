@@ -253,8 +253,18 @@ export component IconButton inherits Rectangle {
     /// and not as a row of lights; a tray whose marks should stand out on
     /// their ground raises it.
     in property <brush> idle: Theme.fg-muted;
+    /// What the window finds it by; see src/studio/hand.rs.
+    in property <string> name;
 
     callback clicked();
+
+    accessible-role: button;
+    accessible-id: root.name;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) { root.clicked(); }
+    }
 
     property <bool> lit: touch.has-hover && root.enabled;
     // Checked is a lime *glyph* on a darker chip, never dark ink on a lime

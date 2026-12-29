@@ -5345,11 +5345,23 @@ impl Device {
                 }
 
                 // Wait for all work to finish before configuring the surface.
-                let snatch_guard = self.snatchable_lock.read();
-
-                let maintain_result;
-                (user_callbacks, maintain_result) =
-                    self.maintain(wgt::PollType::wait_indefinitely(), snatch_guard);
+                //
+                // Nexos: and again while another thread submits. The window's
+                // device is the monitor's and the effect cards' too, and one
+                // frame of theirs between the wait and the look at the queue
+                // was a failure: the window closed as it opened.
+                let mut waits = 0;
+                let maintain_result = loop {
+                    let snatch_guard = self.snatchable_lock.read();
+                    let (callbacks, result) =
+                        self.maintain(wgt::PollType::wait_indefinitely(), snatch_guard);
+                    waits += 1;
+                    if waits == 100 || !matches!(result, Ok(wgt::PollStatus::WaitSucceeded)) {
+                        user_callbacks = callbacks;
+                        break result;
+                    }
+                    callbacks.fire();
+                };
 
                 match maintain_result {
                     // We're happy

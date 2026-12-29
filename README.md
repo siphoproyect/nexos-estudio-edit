@@ -27,7 +27,7 @@ internet una vez bajados los modelos.
 - ✨ Más de 100 efectos, filtros y transiciones.
 - 🎞️ Keyframes, rampas de velocidad, multipista y multitimeline.
 - 📤 Exporta H.264, HEVC y AV1 hasta 4K 60 con el codificador del equipo.
-- 🤖 Botón **Claude**: le dices lo que quieres y edita el proyecto que tienes abierto, mientras lo ves.
+- 🤖 **Con Claude**: le dices lo que quieres y el programa lo hace a la vista. Ves la mano abrir paneles, cortar, arrastrar clips y escribir títulos.
 - 🔌 Servidor MCP incorporado (`nexosestudio --mcp`), para otros agentes de IA.
 
 ## Descargar

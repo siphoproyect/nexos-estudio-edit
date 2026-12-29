@@ -218,6 +218,10 @@ component Header inherits Rectangle {
     in property <TrackData> track;
     in property <bool> removable;
 
+    // What the window finds it by; see src/studio/hand.rs.
+    accessible-role: groupbox;
+    accessible-id: "lane-\{root.track.id}";
+
     callback flag-changed(visible: bool, muted: bool, locked: bool);
     callback sized(size: TrackSize);
     callback removed();

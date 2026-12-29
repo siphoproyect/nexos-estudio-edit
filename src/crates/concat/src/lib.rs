@@ -217,6 +217,59 @@ pub fn shown_already(project: &std::path::Path) -> bool {
     }
 }
 
+/// Starts a window of this program on the project in `folder`, for Claude to
+/// work in, and says which process it is. It is on its own: it goes on when
+/// this one ends.
+///
+/// An error where there is no screen, or where `CONCAT_MCP_WINDOW=0` says
+/// that nobody is there to look at one.
+pub fn open_for_claude(folder: &std::path::Path) -> Result<Option<std::process::Child>, String> {
+    use std::process::{Command, Stdio};
+
+    if std::env::var("CONCAT_MCP_WINDOW").is_ok_and(|wanted| wanted == "0") {
+        return Err("CONCAT_MCP_WINDOW is 0".to_owned());
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    if ["DISPLAY", "WAYLAND_DISPLAY"]
+        .iter()
+        .all(|screen| std::env::var_os(screen).is_none())
+    {
+        return Err("there is no screen here".to_owned());
+    }
+    let program = std::env::current_exe().map_err(|error| error.to_string())?;
+    concat_host::claude::keep_pipes();
+    let window = |apart: bool| {
+        let mut window = Command::new(&program);
+        window
+            .arg("--project")
+            .arg(folder)
+            .env(studio::claude::LEND, "1")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const DETACHED_PROCESS: u32 = 0x8;
+            const CREATE_NEW_PROCESS_GROUP: u32 = 0x200;
+            const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
+            let job = if apart { CREATE_BREAKAWAY_FROM_JOB } else { 0 };
+            window.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | job);
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            let _ = apart;
+            window.process_group(0);
+        }
+        window.spawn().map(Some)
+    };
+    // Not every job lets a process out of it.
+    window(true)
+        .or_else(|_| window(false))
+        .map_err(|error| format!("the window could not be started: {error}"))
+}
+
 /// Starts the way [`run`] does, as far as the window's first publish, and
 /// exits the process with status 0 there instead of entering the event
 /// loop, so nothing is shown and nobody has to close anything.
@@ -446,12 +499,15 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         // project is saved here, as the last chance there is.
         // https://github.com/jub0t/Concat/issues/437
         || {
+            // Nobody asked for it: the loop ends on an error of its own.
+            let failed = !CLOSING.load(std::sync::atomic::Ordering::Relaxed);
+            let how = if failed { "by an error" } else { "by Quit" };
             let terminating = std::cell::Cell::new(false);
             // Whether the studio was free to borrow: `halt_exports` borrows it.
             let free = std::cell::Cell::new(false);
             Shell::with(|shell, _| {
                 let Ok(mut studio) = shell.studio.try_borrow_mut() else {
-                    closing("by Quit");
+                    closing(how);
                     log::warn!(
                         "close: wanted to save the project before quitting, but an edit was under way; it was not saved"
                     );
@@ -459,7 +515,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 };
                 free.set(true);
                 if studio.session.is_some() {
-                    closing("by Quit");
+                    closing(how);
                     terminating.set(true);
                     if let Err(error) = studio.close_project() {
                         log::error!(
@@ -479,9 +535,11 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             // running: whisper's, with a model loaded since the first
             // caption, asserts its Metal buffers were all freed and aborts
             // ("concat quit unexpectedly"). See `leave`.
+            //
+            // Not when it failed: `run` returns then, and says with what.
             #[cfg(target_os = "macos")]
-            {
-                closing("by Quit");
+            if !failed {
+                closing(how);
                 log::debug!("close: event loop exiting; leaving");
                 leave(0);
             }
@@ -2488,6 +2546,8 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_claude_clicked(on_window!(|state| {
         state.claude_pressed();
     }));
+    app.global::<ClaudeHand>().on_stop(studio::hand::stop);
+    app.global::<ClaudeHand>().on_hurry(studio::hand::hurry);
     // The theme is one bool on the Theme global, and every colour in the
     // tree is a binding away from it; it is also remembered.
     app.on_settings_theme_changed({

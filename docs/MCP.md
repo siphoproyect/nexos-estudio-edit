@@ -51,11 +51,15 @@ Either way the agent writes files - projects, exports, frames - only under your 
 
 ### The project on screen
 
-In `headless` mode the agent also edits the project a window has open, in that window, while the person watches. The person allows it by pressing **Claude** at the top right of the window; once the connector for the Claude app has been used, every window allows it from its start. Such a window serves on 127.0.0.1, on a port of its own, and lists its address and token in `windows/<process id>.json` in the app's config folder.
+In `headless` mode the agent works in a window, in front of the person. `project_create`, `project_open` and `template_instantiate` bring one up with the project - one of the app's that has nothing open, or a new one - and every edit after that is made there. Where there is no screen, or with `CONCAT_MCP_WINDOW=0` in the client's `env` for the server, the project stays unseen in the MCP server's own process, as an engine with no window.
+
+A window that is open already is edited too, when it lends its project. The person allows it by pressing **Claude** at the top right; once the connector for the Claude app has been used, every window allows it from its start. Such a window serves on 127.0.0.1, on a port of its own, and lists its address and token in `windows/<process id>.json` in the app's config folder.
+
+Each edit is acted out before it is made: a hand named Claude turns the library to its page, carries a card to the lanes, takes the playhead to the cut and presses the razor, types a title's words. The request is answered once the edit is in. A long batch goes by faster, and none takes more than a few seconds. A press anywhere on the window skips to the result. **Stop** on the bar at the top drops the edit under way, and for the next few seconds the agent is refused and told why.
 
 - `concat_version` says which windows allow it and what each has open: `mcp.windows`, a list of `{"project": <folder or null>}`.
 - The tools take the project's folder as `path`, as for any other. Each edit is one step of the window's own undo. `project_save` writes the file, which the window also does by itself; `project_close` leaves it open.
-- An export begun on such a project runs in the window's process, and ends with it.
+- An export begun on such a project runs in the window's process, on its Export sheet, and ends with it.
 - `nexosestudio --project <folder>` shows the project in such a window that has nothing open, rather than in a new one.
 
 ## What the agent can do

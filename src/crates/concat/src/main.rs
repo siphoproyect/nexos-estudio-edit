@@ -101,7 +101,10 @@ fn main() -> Result<(), slint::PlatformError> {
                 log::warn!("effects: an imported package was not loaded: {error}");
             }
         }
-        let served = concat_mcp::run(mode).map_err(|error| {
+        // What an agent works on is worked on in a window, in front of the
+        // person: this process only passes on what it asks for.
+        let window: concat_mcp::OpenWindow = Box::new(concat::open_for_claude);
+        let served = concat_mcp::run(mode, Some(window)).map_err(|error| {
             log::error!(
                 "api: the MCP server for an agent stopped: {error}; Nexos Estudio Edit exits"
             );

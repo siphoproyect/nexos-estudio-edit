@@ -19,6 +19,7 @@ import { SourcePreview } from "source-preview.slint";
 import { Sounds, SoundList, VoiceList } from "audio-page.slint";
 import { CaptionsForm, CaptionsSheetData } from "../dialogs/captions.slint";
 import { Transcript, TranscriptPage } from "transcript-page.slint";
+import { ClaudeHand } from "../claude-hand.slint";
 
 export { SourcePreview }
 
@@ -90,6 +91,11 @@ component RailItem inherits Rectangle {
     in property <bool> named;
 
     callback clicked();
+
+    accessible-role: tab;
+    accessible-label: root.label;
+    accessible-item-selected: root.current;
+    accessible-action-default => { root.clicked(); }
 
     border-radius: Theme.r-sm;
     // The current page is lifted by value and not by the accent, which is
@@ -286,6 +292,10 @@ component ImportButton inherits Rectangle {
 
     callback clicked();
 
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+
     /// where the straight runs start, i.e. clear of the rounded corners
     property <length> inset: Theme.r;
     property <length> run-h: Math.max(0px, root.width - 2 * root.inset);
@@ -395,6 +405,10 @@ component ImportButton inherits Rectangle {
 
 export component MediaCard inherits Rectangle {
     in property <MediaItemData> item;
+
+    accessible-role: list-item;
+    accessible-id: "file-\{root.item.id}";
+    accessible-label: root.item.name;
 
     /// Faded while it is in the air, so the ghost on the timeline reads as
     /// this card moved rather than as a second copy of it.
@@ -1110,6 +1124,10 @@ struct CatalogueItemData {
 // a plus on hover when it works, a "Soon" badge when it does not.
 component CatalogueCard inherits Rectangle {
     in property <CatalogueItemData> item;
+
+    accessible-role: list-item;
+    accessible-id: "card-\{root.item.id}";
+    accessible-label: root.item.label;
     in property <Glyph> glyph: root.item.glyph;
     /// A card that shows before it adds: a click is `auditioned`, and only
     /// a double-click or the plus is `applied`. Otherwise a click applies.
@@ -1315,6 +1333,10 @@ component CatalogueCard inherits Rectangle {
 // names being underneath.
 component PresetCard inherits Rectangle {
     in property <TextPresetData> preset;
+
+    accessible-role: list-item;
+    accessible-id: "card-\{root.preset.id}";
+    accessible-label: root.preset.name;
 
     /// When it was last pressed: a double-click is the one press it was
     /// meant as, not a second of the same thing on the timeline.
@@ -1607,6 +1629,10 @@ struct ShapeCardData {
 component ShapeCard inherits Rectangle {
     in property <ShapeCardData> shape;
 
+    accessible-role: list-item;
+    accessible-id: "card-\{root.shape.id}";
+    accessible-label: root.shape.label;
+
     /// When it was last pressed: a double-click is the one press it was
     /// meant as, not a second of the same thing on the timeline.
     property <duration> pressed: -1s;
@@ -1801,6 +1827,9 @@ export component MediaPane inherits Rectangle {
     /// See Editor.media-jump-token: turn to the Media page.
     in property <int> jump-token;
     changed jump-token => { root.tab = 0; }
+    /// Claude turns the page; see ClaudeHand.
+    property <int> hand-token: ClaudeHand.page-token;
+    changed hand-token => { root.tab = ClaudeHand.page; }
     /// Captions, on the Captions page; see Editor.captions.
     in property <CaptionsSheetData> captions;
     in property <[string]> caption-models;
@@ -1815,6 +1844,7 @@ export component MediaPane inherits Rectangle {
     property <bool> showing-captions: root.tab == 9;
     changed showing-captions => { root.captions-shown(self.showing-captions); }
     init => {
+        ClaudeHand.page-shown = root.tab;
         if (root.showing-captions) { root.captions-shown(true); }
     }
     callback captions-shown(shown: bool);
@@ -1925,6 +1955,7 @@ export component MediaPane inherits Rectangle {
     /// The Audio page is up, or not: a drop of sound files on the window
     /// goes into the library while it is.
     changed tab => {
+        ClaudeHand.page-shown = root.tab;
         Sounds.shown(root.tab == 8);
         if (root.tab != 10) { Transcript.shown(false); }
     }

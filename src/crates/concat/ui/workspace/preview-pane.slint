@@ -1161,6 +1161,10 @@ export component PreviewPane inherits Rectangle {
                 double-clicked => { viewport.fit(); }
 
             stage := Rectangle {
+                // What the window finds it by; see src/studio/hand.rs.
+                accessible-role: image;
+                accessible-id: "stage";
+                accessible-label: I18n.t("common.preview");
                 x: (parent.width - self.width) / 2 + viewport.shown-x;
                 y: (parent.height - self.height) / 2 + viewport.shown-y;
                 width: viewport.stage-w;

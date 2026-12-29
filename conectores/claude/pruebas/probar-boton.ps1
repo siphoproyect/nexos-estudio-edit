@@ -9,6 +9,9 @@
 # recibe el conector y, cuando lo tiene andando, se abre al lado del editor. Lo
 # único de mentira es el botón Instalar de Claude, que pide una cuenta: aquí el
 # conector se enciende a mano, que es lo que Claude hace después.
+#
+# Y luego lo que se le pide a Claude: se ve hacer en la ventana, y si no hay
+# ninguna, el editor se abre solo.
 param(
   [Parameter(Mandatory = $true)][string]$Conector,
   [Parameter(Mandatory = $true)][string]$Proyecto
@@ -119,6 +122,7 @@ Foto "conector"
 $pedidos = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{}}}', '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
 $inicio = New-Object Diagnostics.ProcessStartInfo "node", "`"$Conector\server\index.js`""
 $inicio.UseShellExecute = $false; $inicio.RedirectStandardInput = $true; $inicio.RedirectStandardOutput = $true
+$inicio.StandardOutputEncoding = [Text.Encoding]::UTF8
 $proceso = [Diagnostics.Process]::Start($inicio)
 $pedidos | ForEach-Object { $proceso.StandardInput.WriteLine($_) }
 Esperar "el editor sabe que Claude está conectado" 60 { Test-Path "$DatosEditor\claude\connected" } | Out-Null
@@ -143,6 +147,60 @@ Esperar "la segunda vez abre Claude directo" 60 { Al-Lado } | Out-Null
 Write-Host $sitios
 Start-Sleep 3
 Foto "segunda"
+
+$numero = 100
+function Mandar($herramienta, $datos) {
+  $script:numero++
+  $pedido = @{ jsonrpc = "2.0"; id = $script:numero; method = "tools/call"; params = @{ name = $herramienta; arguments = $datos } }
+  # Sin acentos sueltos: PowerShell escribe con la página de códigos de la consola.
+  $texto = [regex]::Replace((ConvertTo-Json $pedido -Depth 12 -Compress), '[^\x00-\x7F]', { '\u{0:x4}' -f [int][char]$args[0].Value })
+  $proceso.StandardInput.WriteLine($texto)
+  $script:numero
+}
+function Recibir($id) {
+  while ($true) {
+    $linea = $proceso.StandardOutput.ReadLine()
+    if ($null -eq $linea) { throw "✗ el conector se cerró" }
+    if ($linea -notmatch "`"id`":$id\b") { continue }
+    $mensaje = ConvertFrom-Json $linea
+    if ($mensaje.error -or $mensaje.result.isError) { throw "✗ $linea" }
+    return $mensaje.result.structuredContent
+  }
+}
+# Pide algo y le saca fotos mientras se ve hacer.
+function A-La-Vista($nombre, $herramienta, $datos, $fotos = 4) {
+  $reloj = [Diagnostics.Stopwatch]::StartNew()
+  $id = Mandar $herramienta $datos
+  for ($i = 1; $i -le $fotos; $i++) { Start-Sleep -Milliseconds 500; Foto "$nombre-$i" }
+  $dado = Recibir $id
+  Write-Host "✓ $herramienta en $($reloj.ElapsedMilliseconds) ms, con sus fotos"
+  $dado
+}
+# El conector recién encendió: que las fotos no salgan mientras abre el programa.
+Recibir (Mandar "timeline_read" @{ path = $Proyecto }) | Out-Null
+Start-Sleep 2
+$titulo = A-La-Vista "titulo" "title_add" @{ path = $Proyecto; start = 1; duration = 2; above = $true; style = @{ content = "Lo escribe Claude"; fontSize = 0.12 } } 5
+if (-not $titulo.createdId) { throw "✗ no quedó el título" }
+
+# La persona no tiene nada abierto y pide un video.
+Get-Process nexosestudio | Where-Object { [Ventana]::De([int[]]@($_.Id)) -ne [IntPtr]::Zero } | Stop-Process -Force
+Start-Sleep 2
+if (Ventana-De nexosestudio) { throw "✗ el editor sigue abierto" }
+$carpeta = Split-Path $Proyecto
+$nuevo = (Recibir (Mandar "project_create" @{ location = $carpeta; name = "Se abre solo"; video = @{ width = 1080; height = 1920; rateNum = 30; rateDen = 1 } })).path
+Esperar "el editor se abre solo con el proyecto" 5 { Ventana-De nexosestudio } | Out-Null
+$video = (Get-ChildItem $carpeta -Filter "Graba*.mp4" | Select-Object -First 1).FullName
+$medio = (A-La-Vista "importa" "media_import" @{ path = $nuevo; file = $video } 2).createdId
+Esperar "y queda al lado de Claude" 20 { Al-Lado } | Out-Null
+Write-Host $sitios
+$pista = @((Recibir (Mandar "timeline_read" @{ path = $nuevo })).timeline.tracks)[-1].id
+$clip = (A-La-Vista "pone" "clip_add" @{ path = $nuevo; mediaId = $medio; trackId = $pista; start = 0 } 4).createdId
+A-La-Vista "corta" "clips_split" @{ path = $nuevo; clipIds = @($clip); time = 3 } 5 | Out-Null
+A-La-Vista "exporta" "export_start" @{ path = $nuevo; output = "$carpeta\se-abre-solo.mp4" } 4 | Out-Null
+Esperar "el video quedó escrito" 90 { Test-Path "$carpeta\se-abre-solo.mp4" } | Out-Null
+Start-Sleep 2
+Foto "exportado"
+
 $proceso.StandardInput.Close()
 $proceso.WaitForExit(20000) | Out-Null
 Get-Process nexosestudio, claude -ErrorAction SilentlyContinue | Stop-Process -Force
