@@ -53,7 +53,7 @@ en_registros() { grep -rqF "$1" "$HOME/Library/Logs/Claude"; }
 # La primera vez el Mac pregunta si se abre algo bajado de internet. Si la
 # pregunta no se deja leer, se contesta por su sitio, en medio de la pantalla.
 claude_abierta() {
-  pgrep -x Claude && return 0
+  ls "$HOME"/Library/Logs/Claude/*.log && return 0
   osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1' && return 1
   local ancho alto
   screencapture -x /tmp/pantalla.png
@@ -63,9 +63,10 @@ claude_abierta() {
 }
 
 echo "== Claude $(defaults read /Applications/Claude.app/Contents/Info.plist CFBundleShortVersionString)"
+# La ventana de otra prueba, con el mismo proyecto, dejaría a esta sin abrirse.
+pkill -x nexosestudio || true
 open -a Claude &
-sleep 6
-esperar "abre Claude" 60 claude_abierta
+esperar "abre Claude" 90 claude_abierta
 sleep 8
 foto claude
 rm -f "$datos/claude/connected"

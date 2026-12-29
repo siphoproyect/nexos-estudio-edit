@@ -195,13 +195,14 @@ jobs:
           # Se muestran al final: node deja la salida de un modo que las corta.
           (while sleep 2.5; do screencapture -x "/tmp/vista-$(date +%H%M%S).png"; done) &
           fotos=$!
-          node conectores/claude/pruebas/real.js "$PWD/conector" "$HOME/Movies/Boton" --ventana
+          node conectores/claude/pruebas/real.js "$PWD/conector" "$HOME/Movies/Boton" --ventana || salio=$?
           kill "$fotos"
           pkill -x nexosestudio || true
           for una in /tmp/vista-*.png; do
             sips -s format jpeg -s formatOptions 60 --resampleWidth 1600 "$una" --out /tmp/vista.jpg > /dev/null
             echo "FOTO $(basename "$una" .png) $(base64 < /tmp/vista.jpg | tr -d '\n')"
           done
+          exit "${salio:-0}"
       - name: La app Claude
         if: ${{ !cancelled() }}
         run: brew install --quiet --cask claude && brew install --quiet cliclick
