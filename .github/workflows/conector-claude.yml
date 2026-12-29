@@ -208,6 +208,15 @@ jobs:
         run: |
           proyecto="$(find "$HOME/Movies/Boton" -mindepth 1 -maxdepth 1 -type d | head -1)"
           bash conectores/claude/pruebas/probar-boton-mac.sh "$PWD/conector" "$proyecto"
+      - name: Qué pasó
+        if: failure()
+        run: |
+          sleep 5
+          for uno in ~/Library/Logs/DiagnosticReports/nexosestudio*; do
+            echo "== $uno"
+            head -c 16000 "$uno" || true
+          done
+          find ~/Library -path '*nexosestudio*' -name '*.log' -mmin -30 -print -exec tail -60 {} \;
 
   revisar:
     name: El video exportado
