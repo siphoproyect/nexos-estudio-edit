@@ -14,13 +14,15 @@ const path = require('path');
 
 const [conector, trabajo, veces = '8'] = process.argv.slice(2);
 const casa = os.homedir();
-const ajustes = {
-  darwin: path.join(casa, 'Library', 'Application Support'),
-  win32: process.env.LOCALAPPDATA,
-}[process.platform] || process.env.XDG_CONFIG_HOME || path.join(casa, '.config');
+const carpeta = (mac, windows, xdg, linux) => path.join({
+  darwin: path.join(casa, 'Library', mac),
+  win32: process.env[windows],
+}[process.platform] || process.env[xdg] || path.join(casa, linux), 'cl.nexosestudio.app');
+const ajustes = carpeta('Application Support', 'APPDATA', 'XDG_CONFIG_HOME', '.config');
+const datos = carpeta('Application Support', 'LOCALAPPDATA', 'XDG_DATA_HOME', '.local/share');
 const ventanas = () => {
   try {
-    return fs.readdirSync(path.join(ajustes, 'cl.nexosestudio.app', 'windows')).map((nombre) => parseInt(nombre, 10));
+    return fs.readdirSync(path.join(ajustes, 'windows')).map((nombre) => parseInt(nombre, 10));
   } catch {
     return [];
   }
@@ -77,6 +79,8 @@ function encender() {
       try { process.kill(pid); } catch { /* ya se había cerrado */ }
     }
     await pausa(1500);
+    // Cerrada así, la próxima se abriría con cuidado y sin la tarjeta de video.
+    fs.rmSync(path.join(datos, 'startup'), { recursive: true, force: true });
   }
   assert.equal(fallas, 0, `${fallas} de ${veces} arranques salieron mal`);
   console.log('✓ todo bien');
