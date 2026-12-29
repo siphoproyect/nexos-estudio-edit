@@ -246,14 +246,86 @@ jobs:
           cp -R "$RUNNER_TEMP"/imagen/*.app /Applications/
           hdiutil detach -quiet "$RUNNER_TEMP/imagen"
           unzip -q paquete/*.mcpb -d conector
+      - name: El programa cuenta por qué termina
+        run: |
+          cat > /tmp/mira.c <<'FUENTE'
+          // Se mete en el programa y, cuando termina, cuenta desde dónde y con qué error.
+          #include <execinfo.h>
+          #include <mach/mach.h>
+          #include <mach/mach_vm.h>
+          #include <pthread.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <unistd.h>
+          #include <fcntl.h>
+
+          static const char *TEXTOS[] = {"Skia renderer", "Error configuring", "Failed to create", "WGPU surface", "WGPUSurface",
+                                         "Error initializing", "Error creating", "compatible with adapter", "submitting the rendering",
+                                         "Winit", "os error", "event loop"};
+          static char trozo[(1 << 20) + 512];
+
+          static void mira(int codigo) {
+            char nombre[64];
+            snprintf(nombre, sizeof nombre, "/tmp/cierre-%d.txt", getpid());
+            int f = open(nombre, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+            dprintf(f, "termina con %d, hilo principal: %d\n", codigo, pthread_main_np());
+            void *pila[64];
+            backtrace_symbols_fd(pila, backtrace(pila, 64), f);
+            mach_vm_address_t donde = 0;
+            mach_vm_size_t cuanto = 0;
+            natural_t hondo = 0;
+            for (;;) {
+              vm_region_submap_info_data_64_t que;
+              mach_msg_type_number_t n = VM_REGION_SUBMAP_INFO_COUNT_64;
+              if (mach_vm_region_recurse(mach_task_self(), &donde, &cuanto, &hondo, (vm_region_recurse_info_t)&que, &n) != KERN_SUCCESS) break;
+              if (que.is_submap) { hondo++; continue; }
+              if ((que.protection & VM_PROT_WRITE) && cuanto < (1ull << 30)) {
+                for (mach_vm_size_t va = 0; va < cuanto; va += 1 << 20) {
+                  mach_vm_size_t leido = 0, pide = cuanto - va;
+                  if (pide > sizeof trozo - 1) pide = sizeof trozo - 1;
+                  if (mach_vm_read_overwrite(mach_task_self(), donde + va, pide, (mach_vm_address_t)trozo, &leido) != KERN_SUCCESS) continue;
+                  for (size_t t = 0; t < sizeof TEXTOS / sizeof *TEXTOS; t++) {
+                    size_t largo = strlen(TEXTOS[t]);
+                    for (char *p = trozo; (p = memmem(p, leido - (p - trozo), TEXTOS[t], largo)); p += largo) {
+                      char *a = p, *b = p;
+                      while (a > trozo && a[-1] >= ' ' && a[-1] <= '~' && p - a < 160) a--;
+                      while (b < trozo + leido && *b >= ' ' && *b <= '~' && b - p < 240) b++;
+                      dprintf(f, "TEXTO [%u] %.*s\n", que.user_tag, (int)(b - a), a);
+                    }
+                  }
+                }
+              }
+              donde += cuanto;
+            }
+            close(f);
+            __asm__("");
+            syscall(1, codigo);
+          }
+          __attribute__((used)) static struct { const void *nuevo, *viejo; } cambio
+              __attribute__((section("__DATA,__interpose"))) = {(const void *)mira, (const void *)_exit};
+          FUENTE
+          clang -dynamiclib -Wno-deprecated-declarations -o /tmp/libmira.dylib /tmp/mira.c
+          cat > /tmp/nexosestudio <<'ENVOLTORIO'
+          #!/bin/bash
+          export DYLD_INSERT_LIBRARIES=/tmp/libmira.dylib
+          exec "/Applications/Nexos Estudio Edit.app/Contents/MacOS/nexosestudio" "$@"
+          ENVOLTORIO
+          chmod +x /tmp/nexosestudio
+          csrutil status
       - name: Una y otra vez
         env:
           CONCAT_LOG: debug
-        run: node conectores/claude/pruebas/arranques.js "$PWD/conector" "$HOME/Movies/Arranques" 25
+          NEXOS_ESTUDIO_EXE: /tmp/nexosestudio
+        run: node conectores/claude/pruebas/arranques.js "$PWD/conector" "$HOME/Movies/Arranques" 30
       - name: Qué pasó
-        if: failure()
+        if: always()
         run: |
-          sleep 5
+          for uno in /tmp/cierre-*.txt; do
+            grep -q "exiting\|concat5start\|EventLoop" "$uno" || continue
+            echo "== $uno"
+            head -c 20000 "$uno"
+          done
           for uno in ~/Library/Logs/DiagnosticReports/nexosestudio*.ips; do
             echo "== $uno"
             head -c 16000 "$uno" || true
