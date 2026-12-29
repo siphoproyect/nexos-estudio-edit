@@ -248,7 +248,7 @@ jobs:
           unzip -q paquete/*.mcpb -d conector
       - name: Una y otra vez
         env:
-          CONCAT_LOG: all=debug
+          CONCAT_LOG: debug
         run: node conectores/claude/pruebas/arranques.js "$PWD/conector" "$HOME/Movies/Arranques" 25
       - name: Qué pasó
         if: failure()
