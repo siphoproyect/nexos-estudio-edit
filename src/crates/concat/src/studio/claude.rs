@@ -24,6 +24,7 @@ use slint::ComponentHandle;
 
 use super::{Confirm, Studio, hand, same_folder};
 use crate::i18n::{t, tf};
+use crate::start_watch::DREW;
 use crate::ui::{ConfirmData, Glyph};
 use crate::{App, host, platform};
 
@@ -33,6 +34,10 @@ const PATIENCE: Duration = Duration::from_secs(10);
 
 /// How long it is waited for before an edit is made without acting it out.
 const HELD: Duration = Duration::from_secs(2);
+
+/// How long the window has to draw for the first time. Until it does there
+/// is nothing for the person to see.
+const FIRST_FRAME: Duration = Duration::from_secs(15);
 
 /// Set for a window that is opened for Claude to work in, which lends its
 /// project whatever connector it was asked through.
@@ -334,17 +339,24 @@ impl Live for Screen {
     }
 
     fn perform(&self, path: &str, act: Act) {
+        let asked = Instant::now();
+        while !DREW.load(Ordering::Relaxed) {
+            if asked.elapsed() > FIRST_FRAME {
+                // On a screen that is off, say. It is not waited for twice.
+                DREW.store(true, Ordering::Relaxed);
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
         let (done, over) = mpsc::channel::<()>();
         let (path, plan) = (path.to_owned(), hand::Plan::from(act));
         // Whoever gets to it first: the window, or this giving up on it.
         let taken = Arc::new(AtomicBool::new(false));
         let begun = Arc::clone(&taken);
-        host::on_ui(move |studio, app, _| {
-            let here = studio.session.as_ref().map(|session| session.path());
-            if here.is_some_and(|here| same_folder(here, &path))
-                && !begun.swap(true, Ordering::AcqRel)
-            {
-                hand::begin(studio, app, plan, done);
+        hand::on_shell(move |shell, app| {
+            let here = (shell.studio.borrow().session.as_ref())
+                .is_some_and(|session| same_folder(session.path(), &path));
+            if here && !begun.swap(true, Ordering::AcqRel) {
+                hand::begin(shell, app, plan, done);
             }
         });
         // Nothing is ever sent: it is over when nobody holds the other end.

@@ -31,7 +31,7 @@ use slint::private_unstable_api::re_exports::{
 };
 
 use super::*;
-use crate::host::{self, Shell};
+use crate::host::Shell;
 use crate::panes::Msg;
 use crate::panes::export::ExportMsg;
 
@@ -129,11 +129,12 @@ enum Changed {
 
 /// Acts `plan` out on the project on screen. `done` is let go of when it is
 /// time to make the edit, which is at once when there is nothing to show.
-pub(super) fn begin(studio: &mut Studio, app: &App, plan: Plan, done: Sender<()>) {
+pub(super) fn begin(shell: &Shell, app: &App, plan: Plan, done: Sender<()>) {
     if refused().is_some() {
         return;
     }
     arrive(app);
+    let studio = &mut *shell.studio.borrow_mut();
     cut(studio);
     // The sheet an export of Claude's left up, done.
     if studio.export.elsewhere()
@@ -370,7 +371,8 @@ pub(super) fn tell(event: &Event) {
         }
         _ => return,
     };
-    host::on_ui(move |studio, app, _| {
+    on_shell(move |shell, app| {
+        let mut studio = shell.studio.borrow_mut();
         if let Some(spec) = STAGE.with(|stage| stage.exporting.take()) {
             studio.handle(Msg::Export(ExportMsg::Elsewhere(spec)));
         }
@@ -381,12 +383,25 @@ pub(super) fn tell(event: &Event) {
             }
             return;
         }
-        if studio.export.phase == ExportPhase::Running {
+        let running = studio.export.phase == ExportPhase::Running;
+        drop(studio);
+        if running {
             arrive(app);
             app.global::<ClaudeHand>()
                 .set_doing(says(Doing::Exporting).into());
         }
-        studio.handle(Msg::Export(told));
+        shell.studio.borrow_mut().handle(Msg::Export(told));
+    });
+}
+
+/// Runs `body` on the window's thread with nobody holding the studio, which
+/// is what [`search`] asks for, and brings the window up to it.
+pub(super) fn on_shell(body: impl FnOnce(&Shell, &App) + Send + 'static) {
+    let _ = slint::invoke_from_event_loop(move || {
+        Shell::with(|shell, app| {
+            body(shell, &app);
+            shell.studio.borrow().publish(&app, &shell.models);
+        });
     });
 }
 
@@ -396,7 +411,7 @@ fn tick() {
             STAGE.with(|stage| stage.clock.stop());
             return;
         };
-        let (changed, over) = play.step(&mut shell.studio.borrow_mut(), &app);
+        let (changed, over) = play.step(&shell.studio, &app);
         if over {
             // Letting go of the play is what lets the edit be made.
             rest(&app);
@@ -469,16 +484,21 @@ fn between(from: f32, to: f32, t: f64) -> f32 {
 }
 
 impl Play {
-    /// Goes on by a frame: what changed, and whether it is over.
-    fn step(&mut self, studio: &mut Studio, app: &App) -> (Changed, bool) {
-        // The person edited meanwhile, and what is shown is of what was.
-        if let Some(scene) = &self.scene
-            && !studio
+    /// The person edited meanwhile, and what is shown is of what was.
+    fn stale(&self, studio: &Studio) -> bool {
+        self.scene.as_ref().is_some_and(|scene| {
+            !studio
                 .session
                 .as_ref()
                 .is_some_and(|session| Document::ptr_eq(&session.document(), &scene.docs[0]))
-        {
-            land(studio);
+        })
+    }
+
+    /// Goes on by a frame: what changed, and whether it is over.
+    fn step(&mut self, studio: &RefCell<Studio>, app: &App) -> (Changed, bool) {
+        let stale = self.stale(&studio.borrow());
+        if stale {
+            land(&mut studio.borrow_mut());
             return (Changed::All, true);
         }
         let mut changed = Changed::Nothing;
@@ -499,7 +519,7 @@ impl Play {
             } else {
                 1.0
             };
-            changed = changed.max(self.advance(&now, t, studio, app));
+            changed = changed.max(self.advance(&now, t, &mut studio.borrow_mut(), app));
             if t < 1.0 {
                 self.now = Some(now);
                 break;
@@ -530,12 +550,13 @@ impl Play {
         }
     }
 
-    fn start(&mut self, beat: Beat, studio: &mut Studio, app: &App) -> (Now, Changed) {
+    fn start(&mut self, beat: Beat, studio: &RefCell<Studio>, app: &App) -> (Now, Changed) {
         let hand = app.global::<ClaudeHand>();
         let from = STAGE.with(|stage| stage.tip.get()).unwrap_or_default();
         // A lane out of sight comes into it before the hand sets off for it.
+        let lane = self.lane_of(&beat, &studio.borrow());
         if !self.scrolled
-            && let Some(lane) = self.lane_of(&beat, studio)
+            && let Some(lane) = lane
             && let Some(by) = Panel::of(studio, app).and_then(|panel| panel.beyond(app, lane))
         {
             hand.set_marked(false);
@@ -565,15 +586,16 @@ impl Play {
             }
             Beat::Inspect(section) => {
                 let (tab, part) = section_name(*section);
-                studio.inspector_jump = (studio.inspector_jump.0 + 1, tab, part);
+                let jump = &mut studio.borrow_mut().inspector_jump;
+                *jump = (jump.0 + 1, tab, part);
                 changed = Changed::All;
                 lasts = lasts.max(LAID_OUT);
             }
             Beat::See(start, end) => {
                 let (start, end) = (doc_view::secs(*start) as f32, doc_view::secs(*end) as f32);
-                match to_see(&studio.lanes, start, end) {
+                let lanes = &studio.borrow().lanes;
+                match to_see(lanes, start, end) {
                     Some(view) => {
-                        let lanes = &studio.lanes;
                         going = Some(([lanes.scroll_left, lanes.seconds_per_pixel], view));
                     }
                     None => lasts = 0.0,
@@ -581,7 +603,8 @@ impl Play {
             }
             Beat::Go(spot) => {
                 hand.set_marked(false);
-                match place(spot, studio.doc(), studio, app) {
+                let doc = studio.borrow().doc().clone();
+                match place(spot, &doc, studio, app) {
                     Some(place) => {
                         to = place.at;
                         self.around = place.around;
@@ -604,13 +627,14 @@ impl Play {
                 hand.set_carrying(SharedString::default());
             }
             Beat::Select(items) => {
+                let mut studio = studio.borrow_mut();
                 studio.selection = items.iter().map(ItemId::to_string).collect();
                 studio.transition_selected = None;
                 changed = Changed::All;
             }
             Beat::Scrub(at) => {
                 let at = doc_view::secs(*at) as f32;
-                going = Some(([studio.playhead, 0.0], [at, 0.0]));
+                going = Some(([studio.borrow().playhead, 0.0], [at, 0.0]));
                 if let Some(view) = Panel::of(studio, app) {
                     to = (view.across(at), view.y + RULER / 2.0);
                 }
@@ -641,7 +665,8 @@ impl Play {
                 hand.set_marked(false);
                 if let Some(scene) = &self.scene {
                     let model = scene.shown(*step, without, *wordless);
-                    show(studio, model);
+                    let mut studio = studio.borrow_mut();
+                    show(&mut studio, model);
                     studio.assign_media_rows();
                     studio.request_preview();
                     changed = Changed::All;
@@ -810,9 +835,26 @@ impl Control {
     }
 }
 
+/// Whether nobody holds the studio.
+fn let_go() -> bool {
+    let mut free = false;
+    Shell::with(|shell, _| free = shell.studio.try_borrow_mut().is_ok());
+    free
+}
+
 /// The first control `wanted` takes, by its id and its label, and whether it
 /// is in sight: one that is, before one that is not.
+///
+/// Looking the window over builds whatever of it has not been drawn yet, and
+/// a pane that is built tells the studio its size. So the studio is let go
+/// of first: held, that ends the program (it did, on a Mac that had not
+/// drawn its first frame when Claude asked).
 fn search(app: &App, wanted: impl Fn(&str, &str) -> bool) -> Option<(ItemRc, bool)> {
+    let free = let_go();
+    debug_assert!(free, "the window is looked over with the studio held");
+    if !free {
+        return None;
+    }
     let root = WindowInner::from_pub(ComponentHandle::window(app)).try_component()?;
     let mut hidden = None;
     let seen = ItemRc::new_root(root).visit_descendants(|item| {
@@ -860,8 +902,9 @@ struct Panel {
 }
 
 impl Panel {
-    fn of(studio: &Studio, app: &App) -> Option<Panel> {
+    fn of(studio: &RefCell<Studio>, app: &App) -> Option<Panel> {
         let lanes = find(app, |id, _| id == "lanes")?;
+        let studio = studio.borrow();
         Some(Panel {
             x: lanes.x,
             y: lanes.y,
@@ -915,7 +958,7 @@ fn row(app: &App, lane: LaneId) -> Option<Control> {
 }
 
 /// A clip as `doc` has it, on the window.
-fn clip_box(studio: &Studio, app: &App, doc: &Doc, id: ItemId) -> Option<[f32; 4]> {
+fn clip_box(studio: &RefCell<Studio>, app: &App, doc: &Doc, id: ItemId) -> Option<[f32; 4]> {
     let item = doc_view::item(doc, id)?;
     let panel = Panel::of(studio, app)?;
     let from = panel.across(doc_view::start_s(item) as f32);
@@ -925,8 +968,9 @@ fn clip_box(studio: &Studio, app: &App, doc: &Doc, id: ItemId) -> Option<[f32; 4
 }
 
 /// The box of a view, where it is up.
-fn pane(studio: &Studio, app: &App, kind: PaneKind) -> Option<Control> {
+fn pane(studio: &RefCell<Studio>, app: &App, kind: PaneKind) -> Option<Control> {
     let seat = studio
+        .borrow()
         .dock_layout()
         .seats
         .into_iter()
@@ -935,17 +979,17 @@ fn pane(studio: &Studio, app: &App, kind: PaneKind) -> Option<Control> {
     find(app, |id, _| id == name)
 }
 
-fn place(spot: &Spot, doc: &Doc, studio: &Studio, app: &App) -> Option<Place> {
+fn place(spot: &Spot, doc: &Doc, studio: &RefCell<Studio>, app: &App) -> Option<Place> {
     let named = |name: &str| find(app, |id, _| id == name).map(|control| Place::on(&control));
     let labelled = |label: String| find(app, |_, said| said == label).map(|at| Place::on(&at));
     match spot {
         Spot::Rail(page) => labelled(t(page_name(*page))),
         Spot::Import => labelled(t("mediaPane.import")),
-        Spot::File(media) => studio
-            .media
-            .row_of(&media.to_string())
-            .and_then(|row| named(&format!("file-{row}")))
-            .or_else(|| library(studio, app)),
+        Spot::File(media) => {
+            let row = studio.borrow().media.row_of(&media.to_string());
+            row.and_then(|row| named(&format!("file-{row}")))
+                .or_else(|| library(studio, app))
+        }
         Spot::Card(package) => {
             named(&format!("card-{package}")).or_else(|| place(&Spot::FirstCard, doc, studio, app))
         }
@@ -1026,7 +1070,7 @@ fn place(spot: &Spot, doc: &Doc, studio: &Studio, app: &App) -> Option<Place> {
 }
 
 /// Somewhere in the library, for what is not on its page by a name.
-fn library(studio: &Studio, app: &App) -> Option<Place> {
+fn library(studio: &RefCell<Studio>, app: &App) -> Option<Place> {
     let library = pane(studio, app, PaneKind::Media)?;
     Some(Place {
         at: (

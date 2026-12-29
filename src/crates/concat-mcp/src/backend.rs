@@ -39,8 +39,9 @@ use serde_json::Value;
 /// How long a connection to the window's server may take to open.
 const PATIENCE: Duration = Duration::from_secs(3);
 
-/// How long a window may take to come up with its project.
-const OPENING: Duration = Duration::from_secs(30);
+/// How long a window may take to come up with its project: the first time
+/// after it is installed, on a slow computer.
+const OPENING: Duration = Duration::from_secs(60);
 
 /// Starts a window of the editor on the project in a folder, one that lends
 /// it ([`Screens`]) and goes on when this process ends. An error where there

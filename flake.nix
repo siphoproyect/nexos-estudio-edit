@@ -118,7 +118,7 @@
         default = concat;
         concat = pkgs.rustPlatform.buildRustPackage {
           pname = "concat";
-          version = "0.2.17";
+          version = "0.2.18";
           src = self;
 
           cargoRoot = "src";

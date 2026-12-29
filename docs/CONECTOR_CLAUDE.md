@@ -20,7 +20,7 @@ Una mano que dice **Claude** trabaja en la ventana: abre los paneles, lleva los 
 
 ## Qué necesitas
 
-- **Nexos Estudio Edit** instalado, versión 0.2.17 o más nueva para verlo trabajar. La 0.2.16 tiene el botón, pero los cambios aparecen de golpe. Con la 0.2.14 y la 0.2.15 el conector funciona, pero se instala como se explica abajo y no edita el proyecto que tienes abierto.
+- **Nexos Estudio Edit** instalado, versión 0.2.18 o más nueva para verlo trabajar. La 0.2.16 tiene el botón, pero los cambios aparecen de golpe. Con la 0.2.14 y la 0.2.15 el conector funciona, pero se instala como se explica abajo y no edita el proyecto que tienes abierto.
 - **La app Claude para escritorio**, en el mismo computador. No funciona desde el teléfono ni desde la página web.
 
 ## Instalarlo sin el botón, en Windows
