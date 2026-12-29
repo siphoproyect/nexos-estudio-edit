@@ -14,7 +14,7 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError, mpsc};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
 use concat_api::{Act, Live, Visit};
@@ -35,10 +35,11 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// How long it is waited for before an edit is made without acting it out.
 const HELD: Duration = Duration::from_secs(2);
 
-/// How long the window has to draw for the first time. The first time after
-/// it is installed that can hold its thread for longer than [`PATIENCE`],
-/// and until it is done there is nothing for the person to see.
-const FIRST_FRAME: Duration = Duration::from_secs(45);
+/// How long a window that has just come up has for all of that, and to draw
+/// for the first time: the first frames after it is installed can hold its
+/// thread for many seconds, and until they are done there is nothing for
+/// the person to see.
+const COMING_UP: Duration = Duration::from_secs(45);
 
 /// Set for a window that is opened for Claude to work in, which lends its
 /// project whatever connector it was asked through.
@@ -354,7 +355,7 @@ impl Live for Screen {
             }
         });
         // Nothing is ever sent: it is over when nobody holds the other end.
-        if over.recv_timeout(HELD) == Err(mpsc::RecvTimeoutError::Timeout)
+        if over.recv_timeout(patience(HELD)) == Err(mpsc::RecvTimeoutError::Timeout)
             && taken.swap(true, Ordering::AcqRel)
         {
             let _ = over.recv_timeout(hand::PATIENCE);
@@ -366,10 +367,20 @@ impl Live for Screen {
 fn drawn() {
     let asked = Instant::now();
     while !DREW.load(Ordering::Relaxed) {
-        if asked.elapsed() > FIRST_FRAME {
+        if asked.elapsed() > COMING_UP {
             DREW.store(true, Ordering::Relaxed);
         }
         std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// `usual`, or as long as a window takes to come up when Claude has only
+/// begun to ask for things in this one.
+fn patience(usual: Duration) -> Duration {
+    static BEGAN: OnceLock<Instant> = OnceLock::new();
+    match BEGAN.get_or_init(Instant::now).elapsed() < COMING_UP {
+        true => COMING_UP,
+        false => usual,
     }
 }
 
@@ -387,7 +398,7 @@ fn on_screen(
             let _ = answer.send(body(studio, app));
         }
     });
-    if let Ok(said) = answered.recv_timeout(PATIENCE) {
+    if let Ok(said) = answered.recv_timeout(patience(PATIENCE)) {
         return said;
     }
     // Taken back, so that it is not done later behind the back of whoever
