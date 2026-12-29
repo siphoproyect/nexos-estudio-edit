@@ -142,5 +142,16 @@ slow frame.
 One change, marked `Concat:` in `src/device/resource.rs`
 (`Device::maintain`): whether the wait got there is kept, and an empty
 queue after a wait that did not is answered as the timeout it was. wgpu 31
-does the same. Nothing else differs from the published crate; `Cargo.lock`
-and the registry metadata files are left out. Drop the copy with wgpu 31.
+does the same.
+
+And one of Nexos Estudio Edit's own, marked `Nexos:` in the same file
+(`Device::configure_surface`). Before it sets up a window's surface the
+published crate waits for the queue to be empty, and refuses if another
+thread has submitted since. The window draws on the device the monitor and
+the effect cards draw on, so a window that opens with a project, as Claude
+opens them, met this about once in thirty times, and closed. The wait is
+repeated, up to a hundred times. Before dropping the copy with wgpu 31,
+see whether that one still refuses.
+
+Nothing else differs from the published crate; `Cargo.lock` and the
+registry metadata files are left out.

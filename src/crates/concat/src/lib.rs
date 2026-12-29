@@ -498,12 +498,15 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         // project is saved here, as the last chance there is.
         // https://github.com/jub0t/Concat/issues/437
         || {
+            // Nobody asked for it: the loop ends on an error of its own.
+            let failed = !CLOSING.load(std::sync::atomic::Ordering::Relaxed);
+            let how = if failed { "by an error" } else { "by Quit" };
             let terminating = std::cell::Cell::new(false);
             // Whether the studio was free to borrow: `halt_exports` borrows it.
             let free = std::cell::Cell::new(false);
             Shell::with(|shell, _| {
                 let Ok(mut studio) = shell.studio.try_borrow_mut() else {
-                    closing("by Quit");
+                    closing(how);
                     log::warn!(
                         "close: wanted to save the project before quitting, but an edit was under way; it was not saved"
                     );
@@ -511,7 +514,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 };
                 free.set(true);
                 if studio.session.is_some() {
-                    closing("by Quit");
+                    closing(how);
                     terminating.set(true);
                     if let Err(error) = studio.close_project() {
                         log::error!(
@@ -531,9 +534,11 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             // running: whisper's, with a model loaded since the first
             // caption, asserts its Metal buffers were all freed and aborts
             // ("concat quit unexpectedly"). See `leave`.
+            //
+            // Not when it failed: `run` returns then, and says with what.
             #[cfg(target_os = "macos")]
-            {
-                closing("by Quit");
+            if !failed {
+                closing(how);
                 log::debug!("close: event loop exiting; leaving");
                 leave(0);
             }

@@ -35,9 +35,10 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// How long it is waited for before an edit is made without acting it out.
 const HELD: Duration = Duration::from_secs(2);
 
-/// How long the window has to draw for the first time. Until it does there
-/// is nothing for the person to see.
-const FIRST_FRAME: Duration = Duration::from_secs(15);
+/// How long the window has to draw for the first time. The first time after
+/// it is installed that can hold its thread for longer than [`PATIENCE`],
+/// and until it is done there is nothing for the person to see.
+const FIRST_FRAME: Duration = Duration::from_secs(45);
 
 /// Set for a window that is opened for Claude to work in, which lends its
 /// project whatever connector it was asked through.
@@ -339,14 +340,7 @@ impl Live for Screen {
     }
 
     fn perform(&self, path: &str, act: Act) {
-        let asked = Instant::now();
-        while !DREW.load(Ordering::Relaxed) {
-            if asked.elapsed() > FIRST_FRAME {
-                // On a screen that is off, say. It is not waited for twice.
-                DREW.store(true, Ordering::Relaxed);
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        drawn();
         let (done, over) = mpsc::channel::<()>();
         let (path, plan) = (path.to_owned(), hand::Plan::from(act));
         // Whoever gets to it first: the window, or this giving up on it.
@@ -368,10 +362,22 @@ impl Live for Screen {
     }
 }
 
+/// Waits for the window to have drawn, once.
+fn drawn() {
+    let asked = Instant::now();
+    while !DREW.load(Ordering::Relaxed) {
+        if asked.elapsed() > FIRST_FRAME {
+            DREW.store(true, Ordering::Relaxed);
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 /// Runs `body` on the window's thread and waits for what it says.
 fn on_screen(
     body: impl FnOnce(&mut Studio, &App) -> Result<(), String> + Send + 'static,
 ) -> Result<(), String> {
+    drawn();
     let body = Arc::new(Mutex::new(Some(body)));
     let (answer, answered) = mpsc::channel();
     let turn = Arc::clone(&body);

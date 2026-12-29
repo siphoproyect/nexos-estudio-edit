@@ -266,6 +266,26 @@ impl Headless {
         false
     }
 
+    /// Opens the project at `path` in a window, as `open` asks, and answers
+    /// with it as the window has it. None when it stays here.
+    ///
+    /// A window can go as it comes up, by a graphics card that fails its
+    /// first frame. Another is opened then, and not a third.
+    fn shown(&mut self, path: &Path, open: &Request) -> Option<Result<Value, ApiError>> {
+        for _ in 0..2 {
+            if !self.bring_up(path) {
+                return None;
+            }
+            match self.screens.call(open) {
+                Some(Err(error)) if Client::dropped(&error) => {}
+                None => {}
+                answer => return answer,
+            }
+            eprintln!("concat mcp: the window with {} went", path.display());
+        }
+        None
+    }
+
     /// Hands the project just made at `path` to a window, and answers with
     /// it as the window has it. None when it stays here.
     fn hand_over(&mut self, path: &Path) -> Option<Value> {
@@ -277,9 +297,7 @@ impl Headless {
         })
         .ok()?;
         let open = Request::ProjectOpen { path: name };
-        if self.bring_up(path)
-            && let Some(Ok(shown)) = self.screens.call(&open)
-        {
+        if let Some(Ok(shown)) = self.shown(path, &open) {
             return Some(shown);
         }
         self.run(open).ok()
@@ -294,8 +312,7 @@ impl Backend for Headless {
         if let Request::ProjectOpen { path } = &request
             && !self.api.is_open(path)
             && is_project(Path::new(path))
-            && self.bring_up(Path::new(path))
-            && let Some(answer) = self.screens.call(&request)
+            && let Some(answer) = self.shown(Path::new(path), &request)
         {
             return answer;
         }
@@ -332,7 +349,7 @@ impl Backend for Headless {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::{Mutex, PoisonError};
+    use std::sync::{Mutex, PoisonError, mpsc};
 
     use concat_api::{Holder, Live, OpenProjects, Visit};
     use concat_host::{Session, projects};
@@ -454,6 +471,73 @@ mod tests {
         agent.call(create(home, "Mine")).expect("made");
         assert!(stage.session.lock().expect("its project").is_some());
         server.stop();
+    }
+
+    /// A window that goes when it is first asked for something.
+    struct Going(Mutex<mpsc::Sender<()>>);
+
+    impl Live for Going {
+        fn visit(&self, _: &str, _: Visit) -> Result<(), String> {
+            let asked = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            let _ = asked.send(());
+            std::thread::sleep(Duration::from_millis(300));
+            Err("nobody hears this".to_owned())
+        }
+
+        fn show(&self, _: &str) -> Result<(), String> {
+            Err("it has one open".to_owned())
+        }
+    }
+
+    #[test]
+    fn a_window_that_goes_as_it_comes_up_gives_way_to_another() {
+        let home = tempfile::tempdir().expect("a folder");
+        let home = home.path().to_path_buf();
+        let opened: Arc<Mutex<Vec<(Server, Stage)>>> = Arc::default();
+        let (started, place) = (Arc::clone(&opened), home.clone());
+        let went = Mutex::new(false);
+        let mut agent = agent(&home).showing(Box::new(move |path| {
+            let path = path.to_str().expect("a path");
+            if !std::mem::replace(&mut went.lock().expect("whether"), true) {
+                let (asked, was_asked) = mpsc::channel();
+                let (dirs, open) = (AppDirs::under(&place), OpenProjects::default());
+                let register = open.clone();
+                let config = Config {
+                    json: Some(([127, 0, 0, 1], 0).into()),
+                    discovery: Some(screens::listing(&place, std::process::id())),
+                    ..Config::default()
+                };
+                let server = Server::start(config, move |events| {
+                    let mut api = Api::with_dirs(dirs, events);
+                    api.share_open_projects(register);
+                    api.share_screen(Box::new(Going(Mutex::new(asked))));
+                    Ok(api)
+                })?;
+                open.claim(path, Holder::Window)
+                    .map_err(|refusal| refusal.to_string())?;
+                std::thread::spawn(move || {
+                    let _ = was_asked.recv();
+                    server.stop_within(Duration::ZERO);
+                });
+                return Ok(());
+            }
+            let (server, stage) = window(&place);
+            // The project is free once the first is all gone.
+            let asked = Instant::now();
+            while let Err(why) = stage.show(path) {
+                if asked.elapsed() > Duration::from_secs(20) {
+                    return Err(why);
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            started.lock().expect("the windows").push((server, stage));
+            Ok(())
+        }));
+
+        agent.call(create(&home, "Mine")).expect("made");
+        let path = home.join("Mine").to_string_lossy().into_owned();
+        assert_eq!(on_screen(&agent), serde_json::json!([{ "project": path }]));
+        assert_eq!(opened.lock().expect("the windows").len(), 1);
     }
 
     #[test]
