@@ -50,9 +50,16 @@ GUION
   cliclick "m:$sitio" w:300 "c:$sitio"
 }
 en_registros() { grep -rqF "$1" "$HOME/Library/Logs/Claude"; }
-# La primera vez el Mac pregunta si se abre algo bajado de internet.
+# La primera vez el Mac pregunta si se abre algo bajado de internet. Si la
+# pregunta no se deja leer, se contesta por su sitio, en medio de la pantalla.
 claude_abierta() {
-  osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1' || true
+  pgrep -x Claude && return 0
+  local ancho alto
+  osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1' || {
+    IFS=', ' read -r _ _ ancho alto < <(osascript -e 'tell application "Finder" to get bounds of window of desktop')
+    cliclick "c:$((ancho * 531 / 1000)),$((alto * 412 / 1000))"
+  }
+  sleep 1
   pgrep -x Claude
 }
 

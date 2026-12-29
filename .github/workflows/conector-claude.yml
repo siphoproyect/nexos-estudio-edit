@@ -203,8 +203,10 @@ jobs:
             echo "FOTO $(basename "$una" .png) $(base64 < /tmp/vista.jpg | tr -d '\n')"
           done
       - name: La app Claude
+        if: ${{ !cancelled() }}
         run: brew install --quiet --cask claude && brew install --quiet cliclick
       - name: Apretarlo
+        if: ${{ !cancelled() }}
         run: |
           proyecto="$(find "$HOME/Movies/Boton" -mindepth 1 -maxdepth 1 -type d | head -1)"
           bash conectores/claude/pruebas/probar-boton-mac.sh "$PWD/conector" "$proyecto"
