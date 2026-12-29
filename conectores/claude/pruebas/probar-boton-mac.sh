@@ -54,18 +54,18 @@ en_registros() { grep -rqF "$1" "$HOME/Library/Logs/Claude"; }
 # pregunta no se deja leer, se contesta por su sitio, en medio de la pantalla.
 claude_abierta() {
   pgrep -x Claude && return 0
+  osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1' && return 1
   local ancho alto
-  osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1' || {
-    IFS=', ' read -r _ _ ancho alto < <(osascript -e 'tell application "Finder" to get bounds of window of desktop')
-    cliclick "c:$((ancho * 531 / 1000)),$((alto * 412 / 1000))"
-  }
-  sleep 1
-  pgrep -x Claude
+  screencapture -x /tmp/pantalla.png
+  read -r ancho alto < <(sips -g pixelWidth -g pixelHeight /tmp/pantalla.png | awk '/pixel/ {printf "%s ", $2}')
+  cliclick "c:$((ancho * 531 / 1000)),$((alto * 412 / 1000))"
+  return 1
 }
 
 echo "== Claude $(defaults read /Applications/Claude.app/Contents/Info.plist CFBundleShortVersionString)"
-open -a Claude
-esperar "abre Claude" 90 claude_abierta
+open -a Claude &
+sleep 6
+esperar "abre Claude" 60 claude_abierta
 sleep 8
 foto claude
 rm -f "$datos/claude/connected"
