@@ -50,8 +50,17 @@ GUION
   cliclick "m:$sitio" w:300 "c:$sitio"
 }
 en_registros() { grep -rqF "$1" "$HOME/Library/Logs/Claude"; }
+# La primera vez el Mac pregunta si se abre algo bajado de internet.
+claude_abierta() {
+  osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1' || true
+  pgrep -x Claude
+}
 
 echo "== Claude $(defaults read /Applications/Claude.app/Contents/Info.plist CFBundleShortVersionString)"
+open -a Claude
+esperar "abre Claude" 90 claude_abierta
+sleep 8
+foto claude
 rm -f "$datos/claude/connected"
 "/Applications/Nexos Estudio Edit.app/Contents/MacOS/nexosestudio" --project "$proyecto" > /tmp/editor.log 2>&1 &
 editor=$!
