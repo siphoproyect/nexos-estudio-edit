@@ -248,7 +248,7 @@ jobs:
           unzip -q paquete/*.mcpb -d conector
       - name: Una y otra vez
         env:
-          CONCAT_LOG: debug
+          CONCAT_LOG: all=debug
         run: node conectores/claude/pruebas/arranques.js "$PWD/conector" "$HOME/Movies/Arranques" 25
       - name: Qué pasó
         if: failure()
@@ -258,12 +258,6 @@ jobs:
             echo "== $uno"
             head -c 16000 "$uno" || true
           done
-          # Las ventanas que se cerraron sin que nadie lo pidiera, enteras.
-          grep -l "by Quit\|panicked" ~/Library/Application\ Support/cl.nexosestudio.app/logs/*.log | while read -r uno; do
-            echo "== $uno"
-            grep -v "audio stream" "$uno"
-          done
-          log show --last 20m --style compact --info --predicate 'process == "nexosestudio" AND (eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "quit" OR eventMessage CONTAINS[c] "drawable" OR eventMessage CONTAINS[c] "abort")' | cut -c1-300 | tail -150
 
   revisar:
     name: El video exportado

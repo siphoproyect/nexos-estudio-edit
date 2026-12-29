@@ -27,6 +27,13 @@ const ventanas = () => {
     return [];
   }
 };
+// Lo último que escribió la ventana más nueva: el programa guarda pocos registros.
+const registro = () => {
+  const lugar = path.join(datos, 'logs');
+  const hay = fs.readdirSync(lugar).filter((nombre) => /^concat-\d/.test(nombre)).sort();
+  if (!hay.length) return '';
+  return fs.readFileSync(path.join(lugar, hay.at(-1)), 'utf8').split('\n').filter((linea) => !linea.includes('audio stream')).slice(-120).join('\n');
+};
 const pausa = (ms) => new Promise((listo) => { setTimeout(listo, ms); });
 
 function encender() {
@@ -72,7 +79,10 @@ function encender() {
     const { enPantalla } = await usar('nexos_estado');
     const bien = !mal && enPantalla.includes(proyecto);
     console.log(`${bien ? '✓' : '✗'} arranque ${vez}: se abre en ${abre} ms, importa en ${importa} ms${bien ? '' : `. En pantalla: ${JSON.stringify(enPantalla)}. ${mal ?? ''}`}`);
-    if (!bien) fallas += 1;
+    if (!bien) {
+      fallas += 1;
+      console.log(registro());
+    }
     servidor.stdin.end();
     await Promise.race([new Promise((listo) => { servidor.on('close', listo); }), pausa(10000)]);
     for (const pid of ventanas()) {
