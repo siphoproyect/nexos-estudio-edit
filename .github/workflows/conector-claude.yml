@@ -28,8 +28,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Los artefactos duran 90 días: la 0.2.17 vence el 28 de marzo de 2027.
-  CORRIDA: ${{ inputs.corrida || '52409021222' }}
+  # Los artefactos duran 90 días: la 0.2.18 vence el 29 de marzo de 2027.
+  CORRIDA: ${{ inputs.corrida || '52432749399' }}
   CORRIDA_TIENDA: ${{ inputs.corrida_tienda || '52274839426' }}
 
 jobs:
