@@ -846,6 +846,8 @@
   "settings.unpacking": "Mengekstrak…",
   "settings.upToDate": "Nexos Estudio Edit {0} adalah rilis terbaru.",
   "settings.updateAvailable": "Nexos Estudio Edit {0} sudah tersedia. Ini versi {1}.",
+  "settings.updateCheck": "Periksa pembaruan saat mulai",
+  "settings.updateCheckHint": "Jika aktif, Nexos Estudio Edit menanyakan versi yang lebih baru ke GitHub saat dibuka.",
   "settings.version": "Versi",
   "settings.versionInstalled": "Nexos Estudio Edit {0} sudah terinstal. Nexos Estudio Edit dimulai ulang sekarang.",
   "settings.violet": "Ungu",
@@ -1072,6 +1074,8 @@
   "studio.customPackagesDidNot": "{0} paket kustom gagal dimuat; yang pertama: {1}",
   "studio.deleteClip": "Hapus klip",
   "studio.deleteClips": "Hapus {0} klip",
+  "studio.deleteTemplateMessage": "“{0}” beserta file yang disimpan di dalamnya akan dihapus. Anda tidak dapat mengurungkannya.",
+  "studio.deleteTemplateTitle": "Hapus template?",
   "studio.detachAlready": "Audio klip ini sudah dilepas.",
   "studio.detachAudio": "Lepas audio",
   "studio.detachNoSound": "Klip ini tidak punya audio untuk dilepas.",
@@ -1183,6 +1187,11 @@
   "sysinfo.processor": "Prosesor",
   "sysinfo.renderer": "Perender",
   "sysinfo.toolchain": "Rantai alat",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+  "textPanel.acrossLines": "Di semua baris",
+  "textPanel.applyToAllCaptions": "Terapkan ke semua subtitel",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.background": "Latar belakang",
   "textPanel.backgroundColor": "Warna latar belakang",
   "textPanel.backgroundOpacity": "Opasitas latar belakang",
@@ -1207,9 +1216,17 @@
   "textPanel.newTitlesUseThisStyle": "Judul dan subtitel baru akan memakai gaya ini",
   "textPanel.noFontsMatch": "Tidak ada font yang cocok",
   "textPanel.padding": "Jarak tepi",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.position": "Posisi",
   "textPanel.regular": "Reguler",
   "textPanel.resetWords": "Atur ulang",
+=======
+  "textPanel.perLine": "Per baris",
+  "textPanel.regular": "Reguler",
+  "textPanel.resetWords": "Atur ulang",
+  "textPanel.saveAsDefault": "Simpan sebagai gaya bawaan",
+  "textPanel.saveStyle": "Simpan gaya ini",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.searchFonts": "Cari font",
   "textPanel.semibold": "Semi Tebal",
   "textPanel.sentenceCase": "Huruf kalimat",
@@ -1218,17 +1235,27 @@
   "textPanel.strikethrough": "Coret",
   "textPanel.stroke": "Garis tepi",
   "textPanel.style": "Gaya",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.stylingTitle": "Menata seluruh judul. Pilih kata di atas untuk menata kata itu saja.",
   "textPanel.stylingWords": "Menata kata yang dipilih",
+=======
+  "textPanel.styleNotSaved": "Gaya tidak dapat disimpan: {0}",
+  "textPanel.styleNumber": "Gaya {0}",
+  "textPanel.styleSaved": "Disimpan ke Gaya saya, di halaman Teks",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.textAlign": "Perataan Teks",
   "textPanel.tracking": "Spasi huruf",
   "textPanel.typography": "Tipografi",
   "textPanel.underline": "Garis bawah",
   "textPanel.unlockThePaddings": "Buka kunci jarak tepi",
   "textPanel.uppercase": "Huruf besar",
-  "textPanel.useForNewTitles": "Gunakan untuk judul baru",
   "textPanel.vertical": "Tegak",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.wholeTitle": "Seluruh judul",
+=======
+  "textPanel.wholeStyle": "Seluruh gaya",
+  "textPanel.wordByWord": "Kata demi kata",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "timeline.deleteTrackClips": "Trek ini beserta {0} klip di dalamnya akan dihapus. Anda dapat mengurungkannya.",
   "timeline.deleteTrackEmpty": "Trek kosong ini akan dihapus. Anda dapat mengurungkannya.",
   "timeline.deleteTrackOneClip": "Trek ini beserta klip di dalamnya akan dihapus. Anda dapat mengurungkannya.",
@@ -1301,6 +1328,11 @@
   "tray.turnOnPreviewAxis": "Nyalakan Sumbu Pratinjau ({0})",
   "tray.undo": "Urungkan ({0})",
   "tray.zoomToFit": "Zoom agar pas",
+  "update.closes": "Proyek Anda disimpan dulu, lalu Nexos Estudio Edit ditutup untuk menyelesaikannya.",
+  "update.notes": "Catatan rilis",
+  "update.now": "Perbarui sekarang",
+  "update.title": "Pembaruan tersedia",
+  "update.youHave": "Anda memakai Nexos Estudio Edit {0}.",
   "voice.backgroundLevel": "Latar",
   "voice.downloading": "Mengunduh model vokal… {0}%",
   "voice.isolating": "Memisahkan suara… {0}%",

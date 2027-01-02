@@ -846,6 +846,8 @@
   "settings.unpacking": "Розпакування…",
   "settings.upToDate": "Nexos Estudio Edit {0} — найновіший випуск.",
   "settings.updateAvailable": "Вийшов Nexos Estudio Edit {0}. Зараз встановлено {1}.",
+  "settings.updateCheck": "Перевіряти оновлення під час запуску",
+  "settings.updateCheckHint": "Якщо ввімкнено, Nexos Estudio Edit під час відкриття запитує в GitHub про новіші версії.",
   "settings.version": "Версія",
   "settings.versionInstalled": "Nexos Estudio Edit {0} встановлено. Nexos Estudio Edit зараз перезапуститься.",
   "settings.violet": "Фіалка",
@@ -1072,6 +1074,8 @@
   "studio.customPackagesDidNot": "Не завантажено власних пакетів: {0}; перший: {1}",
   "studio.deleteClip": "Видалити кліп",
   "studio.deleteClips": "Видалити кліпи ({0})",
+  "studio.deleteTemplateMessage": "«{0}» і збережені в ньому файли буде видалено. Цю дію не можна скасувати.",
+  "studio.deleteTemplateTitle": "Видалити шаблон?",
   "studio.detachAlready": "Аудіо цього кліпу вже від’єднано.",
   "studio.detachAudio": "Від’єднати аудіо",
   "studio.detachNoSound": "У цього кліпу немає аудіо для від’єднання.",
@@ -1183,6 +1187,11 @@
   "sysinfo.processor": "Процесор",
   "sysinfo.renderer": "Рендерер",
   "sysinfo.toolchain": "Інструментарій",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+  "textPanel.acrossLines": "Через усі рядки",
+  "textPanel.applyToAllCaptions": "Застосувати до всіх субтитрів",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.background": "Фон",
   "textPanel.backgroundColor": "Колір фону",
   "textPanel.backgroundOpacity": "Непрозорість фону",
@@ -1207,9 +1216,17 @@
   "textPanel.newTitlesUseThisStyle": "Нові титри й субтитри використовуватимуть цей стиль",
   "textPanel.noFontsMatch": "Шрифтів не знайдено",
   "textPanel.padding": "Відступ",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.position": "Позиція",
   "textPanel.regular": "Звичайний",
   "textPanel.resetWords": "Скинути",
+=======
+  "textPanel.perLine": "За рядками",
+  "textPanel.regular": "Звичайний",
+  "textPanel.resetWords": "Скинути",
+  "textPanel.saveAsDefault": "Зберегти як стиль за замовчуванням",
+  "textPanel.saveStyle": "Зберегти цей стиль",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.searchFonts": "Пошук шрифтів",
   "textPanel.semibold": "Напівжирний",
   "textPanel.sentenceCase": "Як у реченні",
@@ -1218,17 +1235,27 @@
   "textPanel.strikethrough": "Закреслений",
   "textPanel.stroke": "Контур",
   "textPanel.style": "Стиль",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.stylingTitle": "Оформлюється весь заголовок. Виділіть слова вище, щоб оформити лише їх.",
   "textPanel.stylingWords": "Оформлюються виділені слова",
+=======
+  "textPanel.styleNotSaved": "Не вдалося зберегти стиль: {0}",
+  "textPanel.styleNumber": "Стиль {0}",
+  "textPanel.styleSaved": "Збережено в «Мої стилі» на сторінці «Текст»",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.textAlign": "Вирівнювання тексту",
   "textPanel.tracking": "Трекінг",
   "textPanel.typography": "Типографіка",
   "textPanel.underline": "Підкреслений",
   "textPanel.unlockThePaddings": "Роз’єднати відступи",
   "textPanel.uppercase": "Усі великі",
-  "textPanel.useForNewTitles": "Використовувати для нових титрів",
   "textPanel.vertical": "По вертикалі",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.wholeTitle": "Увесь заголовок",
+=======
+  "textPanel.wholeStyle": "Увесь стиль",
+  "textPanel.wordByWord": "По словах",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "timeline.deleteTrackClips": "Цю доріжку й кліпи на ній ({0}) буде видалено. Цю дію можна скасувати.",
   "timeline.deleteTrackEmpty": "Цю порожню доріжку буде видалено. Цю дію можна скасувати.",
   "timeline.deleteTrackOneClip": "Цю доріжку й кліп на ній буде видалено. Цю дію можна скасувати.",
@@ -1301,6 +1328,11 @@
   "tray.turnOnPreviewAxis": "Увімкнути вісь попереднього перегляду ({0})",
   "tray.undo": "Скасувати ({0})",
   "tray.zoomToFit": "Вмістити все",
+  "update.closes": "Спочатку збережеться проєкт, потім Nexos Estudio Edit закриється, щоб завершити оновлення.",
+  "update.notes": "Примітки до випуску",
+  "update.now": "Оновити зараз",
+  "update.title": "Доступне оновлення",
+  "update.youHave": "У вас Nexos Estudio Edit {0}.",
   "voice.backgroundLevel": "Фон",
   "voice.downloading": "Завантаження вокальної моделі… {0}%",
   "voice.isolating": "Виділення голосу… {0}%",

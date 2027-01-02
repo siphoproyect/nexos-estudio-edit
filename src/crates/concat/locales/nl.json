@@ -846,6 +846,8 @@
   "settings.unpacking": "Uitpakken…",
   "settings.upToDate": "Nexos Estudio Edit {0} is de nieuwste release.",
   "settings.updateAvailable": "Nexos Estudio Edit {0} is uit. Dit is {1}.",
+  "settings.updateCheck": "Bij het starten op updates controleren",
+  "settings.updateCheckHint": "Als dit aan staat, vraagt Nexos Estudio Edit bij het openen aan GitHub of er nieuwere versies zijn.",
   "settings.version": "Versie",
   "settings.versionInstalled": "Nexos Estudio Edit {0} is geïnstalleerd. Nexos Estudio Edit start nu opnieuw.",
   "settings.violet": "Violet",
@@ -1072,6 +1074,8 @@
   "studio.customPackagesDidNot": "{0} eigen pakketten zijn niet geladen; het eerste: {1}",
   "studio.deleteClip": "Clip verwijderen",
   "studio.deleteClips": "{0} clips verwijderen",
+  "studio.deleteTemplateMessage": "‘{0}’ en de bestanden die erin zijn opgeslagen worden verwijderd. Je kunt dit niet ongedaan maken.",
+  "studio.deleteTemplateTitle": "Sjabloon verwijderen?",
   "studio.detachAlready": "De audio van deze clip is al losgekoppeld.",
   "studio.detachAudio": "Audio loskoppelen",
   "studio.detachNoSound": "Deze clip heeft geen audio om los te koppelen.",
@@ -1183,6 +1187,11 @@
   "sysinfo.processor": "Processor",
   "sysinfo.renderer": "Renderer",
   "sysinfo.toolchain": "Toolchain",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+  "textPanel.acrossLines": "Over alle regels",
+  "textPanel.applyToAllCaptions": "Op alle ondertitels toepassen",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.background": "Achtergrond",
   "textPanel.backgroundColor": "Achtergrondkleur",
   "textPanel.backgroundOpacity": "Achtergronddekking",
@@ -1207,9 +1216,17 @@
   "textPanel.newTitlesUseThisStyle": "Nieuwe titels en ondertitels gebruiken deze stijl",
   "textPanel.noFontsMatch": "Geen lettertypen gevonden",
   "textPanel.padding": "Opvulling",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.position": "Positie",
   "textPanel.regular": "Normaal",
   "textPanel.resetWords": "Herstellen",
+=======
+  "textPanel.perLine": "Per regel",
+  "textPanel.regular": "Normaal",
+  "textPanel.resetWords": "Herstellen",
+  "textPanel.saveAsDefault": "Opslaan als standaardstijl",
+  "textPanel.saveStyle": "Deze stijl opslaan",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.searchFonts": "Lettertypen zoeken",
   "textPanel.semibold": "Halfvet",
   "textPanel.sentenceCase": "Als in een zin",
@@ -1218,17 +1235,27 @@
   "textPanel.strikethrough": "Doorhalen",
   "textPanel.stroke": "Omlijning",
   "textPanel.style": "Stijl",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.stylingTitle": "Stijl voor de hele titel. Selecteer hierboven woorden om alleen die op te maken.",
   "textPanel.stylingWords": "Stijl voor de geselecteerde woorden",
+=======
+  "textPanel.styleNotSaved": "De stijl kon niet worden opgeslagen: {0}",
+  "textPanel.styleNumber": "Stijl {0}",
+  "textPanel.styleSaved": "Opgeslagen in Mijn stijlen, op de tekstpagina",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.textAlign": "Tekstuitlijning",
   "textPanel.tracking": "Spatiëring",
   "textPanel.typography": "Typografie",
   "textPanel.underline": "Onderstrepen",
   "textPanel.unlockThePaddings": "Opvulling ontkoppelen",
   "textPanel.uppercase": "Hoofdletters",
-  "textPanel.useForNewTitles": "Gebruiken voor nieuwe titels",
   "textPanel.vertical": "Verticaal",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.wholeTitle": "Hele titel",
+=======
+  "textPanel.wholeStyle": "Hele stijl",
+  "textPanel.wordByWord": "Woord voor woord",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "timeline.deleteTrackClips": "Dit spoor en de clips erop ({0}) worden verwijderd. Je kunt dit ongedaan maken.",
   "timeline.deleteTrackEmpty": "Dit lege spoor wordt verwijderd. Je kunt dit ongedaan maken.",
   "timeline.deleteTrackOneClip": "Dit spoor en de clip erop worden verwijderd. Je kunt dit ongedaan maken.",
@@ -1301,6 +1328,11 @@
   "tray.turnOnPreviewAxis": "Voorbeeldas inschakelen ({0})",
   "tray.undo": "Ongedaan maken ({0})",
   "tray.zoomToFit": "Passend zoomen",
+  "update.closes": "Je project wordt eerst opgeslagen, daarna sluit Nexos Estudio Edit om het af te ronden.",
+  "update.notes": "Release-opmerkingen",
+  "update.now": "Nu bijwerken",
+  "update.title": "Update beschikbaar",
+  "update.youHave": "Je hebt Nexos Estudio Edit {0}.",
   "voice.backgroundLevel": "Achtergrond",
   "voice.downloading": "Zangmodel downloaden… {0}%",
   "voice.isolating": "Stem wordt gescheiden… {0}%",

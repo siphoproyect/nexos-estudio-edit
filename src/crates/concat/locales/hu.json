@@ -846,6 +846,8 @@
   "settings.unpacking": "Kicsomagolás…",
   "settings.upToDate": "A Nexos Estudio Edit {0} a legújabb kiadás.",
   "settings.updateAvailable": "Megjelent a Nexos Estudio Edit {0}. Ez a(z) {1}.",
+  "settings.updateCheck": "Frissítések keresése indításkor",
+  "settings.updateCheckHint": "Bekapcsolva a Nexos Estudio Edit megnyitáskor újabb verziókat keres a GitHubon.",
   "settings.version": "Verzió",
   "settings.versionInstalled": "A Nexos Estudio Edit {0} telepítve. A Nexos Estudio Edit most újraindul.",
   "settings.violet": "Ibolya",
@@ -1072,6 +1074,8 @@
   "studio.customPackagesDidNot": "{0} egyéni csomag nem töltődött be; az első: {1}",
   "studio.deleteClip": "Klip törlése",
   "studio.deleteClips": "{0} klip törlése",
+  "studio.deleteTemplateMessage": "A(z) „{0}” és a benne mentett fájlok törlődnek. Ez nem vonható vissza.",
+  "studio.deleteTemplateTitle": "Törlöd a sablont?",
   "studio.detachAlready": "Ennek a klipnek a hangja már le van választva.",
   "studio.detachAudio": "Hang leválasztása",
   "studio.detachNoSound": "Ennek a klipnek nincs leválasztható hangja.",
@@ -1183,6 +1187,11 @@
   "sysinfo.processor": "Processzor",
   "sysinfo.renderer": "Renderelő",
   "sysinfo.toolchain": "Eszközlánc",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+  "textPanel.acrossLines": "Minden soron át",
+  "textPanel.applyToAllCaptions": "Alkalmazás minden feliratra",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.background": "Háttér",
   "textPanel.backgroundColor": "Háttérszín",
   "textPanel.backgroundOpacity": "Háttér átlátszatlansága",
@@ -1207,9 +1216,17 @@
   "textPanel.newTitlesUseThisStyle": "Az új címek és feliratok ezt a stílust használják",
   "textPanel.noFontsMatch": "Nincs megfelelő betűtípus",
   "textPanel.padding": "Belső margó",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.position": "Pozíció",
   "textPanel.regular": "Normál",
   "textPanel.resetWords": "Visszaállítás",
+=======
+  "textPanel.perLine": "Soronként",
+  "textPanel.regular": "Normál",
+  "textPanel.resetWords": "Visszaállítás",
+  "textPanel.saveAsDefault": "Mentés alapértelmezett stílusként",
+  "textPanel.saveStyle": "Stílus mentése",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.searchFonts": "Betűtípusok keresése",
   "textPanel.semibold": "Középkövér",
   "textPanel.sentenceCase": "Mondatkezdő nagybetű",
@@ -1218,17 +1235,27 @@
   "textPanel.strikethrough": "Áthúzott",
   "textPanel.stroke": "Körvonal",
   "textPanel.style": "Stílus",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.stylingTitle": "Az egész cím formázása. Jelölj ki fent szavakat, hogy csak azokat formázd.",
   "textPanel.stylingWords": "A kijelölt szavak formázása",
+=======
+  "textPanel.styleNotSaved": "A stílust nem sikerült menteni: {0}",
+  "textPanel.styleNumber": "{0}. stílus",
+  "textPanel.styleSaved": "Mentve a Saját stílusok közé, a Szöveg oldalon",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.textAlign": "Szövegigazítás",
   "textPanel.tracking": "Betűköz",
   "textPanel.typography": "Tipográfia",
   "textPanel.underline": "Aláhúzott",
   "textPanel.unlockThePaddings": "Belső margók szétválasztása",
   "textPanel.uppercase": "Nagybetűs",
-  "textPanel.useForNewTitles": "Használat új címekhez",
   "textPanel.vertical": "Függőleges",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.wholeTitle": "Teljes cím",
+=======
+  "textPanel.wholeStyle": "Teljes stílus",
+  "textPanel.wordByWord": "Szavanként",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "timeline.deleteTrackClips": "Ez a sáv és a rajta lévő {0} klip törlődik. Ez visszavonható.",
   "timeline.deleteTrackEmpty": "Ez az üres sáv törlődik. Ez visszavonható.",
   "timeline.deleteTrackOneClip": "Ez a sáv és a rajta lévő klip törlődik. Ez visszavonható.",
@@ -1301,6 +1328,11 @@
   "tray.turnOnPreviewAxis": "Előnézeti tengely bekapcsolása ({0})",
   "tray.undo": "Visszavonás ({0})",
   "tray.zoomToFit": "Nagyítás a teljes nézethez",
+  "update.closes": "Előbb a projekt mentése történik meg, majd a Nexos Estudio Edit bezárul a befejezéshez.",
+  "update.notes": "Kiadási megjegyzések",
+  "update.now": "Frissítés most",
+  "update.title": "Frissítés érhető el",
+  "update.youHave": "Jelenleg a Nexos Estudio Edit {0} van telepítve.",
   "voice.backgroundLevel": "Háttér",
   "voice.downloading": "Az énekhangmodell letöltése… {0}%",
   "voice.isolating": "A hang leválasztása… {0}%",

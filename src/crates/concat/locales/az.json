@@ -846,6 +846,8 @@
   "settings.unpacking": "Açılır…",
   "settings.upToDate": "Nexos Estudio Edit {0} ən son buraxılışdır.",
   "settings.updateAvailable": "Nexos Estudio Edit {0} çıxıb. Bu, {1}-dir.",
+  "settings.updateCheck": "Başlayanda yeniləmələri yoxla",
+  "settings.updateCheckHint": "Aktiv olanda Nexos Estudio Edit açılarkən GitHub-dan yeni versiyaları soruşur.",
   "settings.version": "Versiya",
   "settings.versionInstalled": "Nexos Estudio Edit {0} quraşdırıldı. Nexos Estudio Edit indi yenidən başlayır.",
   "settings.violet": "Bənövşəyi",
@@ -1072,6 +1074,8 @@
   "studio.customPackagesDidNot": "{0} fərdi paket yüklənmədi; birincisi: {1}",
   "studio.deleteClip": "Klipi sil",
   "studio.deleteClips": "{0} klipi sil",
+  "studio.deleteTemplateMessage": "“{0}” və onda saxlanılan fayllar silinəcək. Bunu geri ala bilməzsiniz.",
+  "studio.deleteTemplateTitle": "Şablon silinsin?",
   "studio.detachAlready": "Bu klipin səsi artıq ayrılıb.",
   "studio.detachAudio": "Səsi ayır",
   "studio.detachNoSound": "Bu klipdə ayırmaq üçün səs yoxdur.",
@@ -1183,6 +1187,11 @@
   "sysinfo.processor": "Prosessor",
   "sysinfo.renderer": "Render",
   "sysinfo.toolchain": "Alətlər zənciri",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+  "textPanel.acrossLines": "Bütün sətirlər boyu",
+  "textPanel.applyToAllCaptions": "Bütün subtitrlərə tətbiq et",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.background": "Fon",
   "textPanel.backgroundColor": "Fon rəngi",
   "textPanel.backgroundOpacity": "Fon şəffaflığı",
@@ -1207,9 +1216,17 @@
   "textPanel.newTitlesUseThisStyle": "Yeni başlıqlar və subtitrlər bu üslubdan istifadə edəcək",
   "textPanel.noFontsMatch": "Uyğun şrift yoxdur",
   "textPanel.padding": "Boşluq",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.position": "Mövqe",
   "textPanel.regular": "Adi",
   "textPanel.resetWords": "Sıfırla",
+=======
+  "textPanel.perLine": "Hər sətir",
+  "textPanel.regular": "Adi",
+  "textPanel.resetWords": "Sıfırla",
+  "textPanel.saveAsDefault": "Standart üslub kimi saxla",
+  "textPanel.saveStyle": "Bu üslubu saxla",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.searchFonts": "Şrift axtar",
   "textPanel.semibold": "Yarımqalın",
   "textPanel.sentenceCase": "Cümlə registri",
@@ -1218,17 +1235,27 @@
   "textPanel.strikethrough": "Üstündən xətt",
   "textPanel.stroke": "Kontur",
   "textPanel.style": "Üslub",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.stylingTitle": "Bütün başlıq üslublanır. Yalnız onları üslublamaq üçün yuxarıda söz seçin.",
   "textPanel.stylingWords": "Seçilmiş sözlər üslublanır",
+=======
+  "textPanel.styleNotSaved": "Üslubu saxlamaq olmadı: {0}",
+  "textPanel.styleNumber": "Üslub {0}",
+  "textPanel.styleSaved": "Mətn səhifəsində Üslublarım bölməsinə saxlanıldı",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.textAlign": "Mətn düzləndirməsi",
   "textPanel.tracking": "Hərf aralığı",
   "textPanel.typography": "Tipoqrafiya",
   "textPanel.underline": "Altından xətt",
   "textPanel.unlockThePaddings": "Boşluqların kilidini aç",
   "textPanel.uppercase": "Böyük hərflər",
-  "textPanel.useForNewTitles": "Yeni başlıqlar üçün istifadə et",
   "textPanel.vertical": "Şaquli",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.wholeTitle": "Bütün başlıq",
+=======
+  "textPanel.wholeStyle": "Bütün üslub",
+  "textPanel.wordByWord": "Söz-söz",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "timeline.deleteTrackClips": "Bu trek və üzərindəki {0} klip silinəcək. Bunu geri ala bilərsiniz.",
   "timeline.deleteTrackEmpty": "Bu boş trek silinəcək. Bunu geri ala bilərsiniz.",
   "timeline.deleteTrackOneClip": "Bu trek və üzərindəki klip silinəcək. Bunu geri ala bilərsiniz.",
@@ -1301,6 +1328,11 @@
   "tray.turnOnPreviewAxis": "Önbaxış oxunu yandır ({0})",
   "tray.undo": "Geri al ({0})",
   "tray.zoomToFit": "Sığdırmaq üçün miqyasla",
+  "update.closes": "Əvvəlcə layihəniz saxlanılır, sonra tamamlamaq üçün Nexos Estudio Edit bağlanır.",
+  "update.notes": "Buraxılış qeydləri",
+  "update.now": "İndi yenilə",
+  "update.title": "Yeniləmə var",
+  "update.youHave": "Sizdə Nexos Estudio Edit {0} var.",
   "voice.backgroundLevel": "Fon",
   "voice.downloading": "Vokal modeli yüklənir… {0}%",
   "voice.isolating": "Səs ayrılır… {0}%",

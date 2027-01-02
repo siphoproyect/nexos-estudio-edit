@@ -1500,6 +1500,7 @@ dependencies = [
  "unicode-bidi",
  "unicode-linebreak",
  "unicode-script",
+ "unicode-segmentation",
 ]
 
 [[package]]

@@ -21,12 +21,7 @@ impl Studio {
         if self.mask_set(field, f64::from(value)) {
             return;
         }
-        // A title's look on a caption is every caption's on its lane.
-        let mut ids = if text_style_field(field) {
-            self.style_targets()
-        } else {
-            self.edit_targets()
-        };
+        let mut ids = self.edit_targets();
         // A batch of sounds takes the level alone; see `batch_volume`.
         let level_only = ids.is_empty() && field == ClipField::Volume;
         if level_only {
@@ -111,12 +106,7 @@ impl Studio {
     }
 
     fn set_text_at(&mut self, field: ClipTextField, value: &str, caret: Option<usize>) {
-        // The words are the caption's own; its face is its lane's.
-        let ids = if field == ClipTextField::Content {
-            self.edit_targets()
-        } else {
-            self.style_targets()
-        };
+        let ids = self.edit_targets();
         if ids.is_empty() {
             return;
         }
@@ -173,6 +163,7 @@ impl Studio {
     }
 }
 
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
 /// Whether `field` is part of a title's look - what a caption shares with
 /// every caption on its lane - rather than its placement, timing or chain.
 fn text_style_field(field: ClipField) -> bool {
@@ -200,6 +191,8 @@ fn text_style_field(field: ClipField) -> bool {
     )
 }
 
+=======
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
 /// One of the inspector's fields onto `clip`, an item of `kind` on the
 /// echo, `at` the playhead's place on its content time - where a keyed
 /// number is written, as a key - and `streams` its file's sound streams,
@@ -238,8 +231,14 @@ fn set_field(clip: &mut Item, kind: Kind, field: ClipField, value: f64, at: Tick
         ClipField::StretchY => {
             write_keyable(clip, KeyProperty::StretchY, value.clamp(0.1, 10.0), at)
         }
-        ClipField::OffsetX => write_keyable(clip, KeyProperty::OffsetX, value.clamp(-1.0, 1.0), at),
-        ClipField::OffsetY => write_keyable(clip, KeyProperty::OffsetY, value.clamp(-1.0, 1.0), at),
+        ClipField::OffsetX => {
+            let reach = doc_view::reach(clip);
+            write_keyable(clip, KeyProperty::OffsetX, value.clamp(-reach, reach), at)
+        }
+        ClipField::OffsetY => {
+            let reach = doc_view::reach(clip);
+            write_keyable(clip, KeyProperty::OffsetY, value.clamp(-reach, reach), at)
+        }
         ClipField::Rotation => {
             write_keyable(clip, KeyProperty::Rotation, value.clamp(-180.0, 180.0), at)
         }

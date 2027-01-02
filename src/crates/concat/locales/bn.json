@@ -846,6 +846,8 @@
   "settings.unpacking": "আনপ্যাক হচ্ছে…",
   "settings.upToDate": "Nexos Estudio Edit {0}-ই সর্বশেষ রিলিজ।",
   "settings.updateAvailable": "Nexos Estudio Edit {0} এসেছে। এটি {1}।",
+  "settings.updateCheck": "চালু হওয়ার সময় আপডেট দেখুন",
+  "settings.updateCheckHint": "চালু থাকলে Nexos Estudio Edit খোলার সময় GitHub-এ নতুন সংস্করণ আছে কি না দেখে।",
   "settings.version": "ভার্সন",
   "settings.versionInstalled": "Nexos Estudio Edit {0} ইনস্টল হয়েছে। Nexos Estudio Edit এখন আবার চালু হচ্ছে।",
   "settings.violet": "ভায়োলেট",
@@ -1072,6 +1074,8 @@
   "studio.customPackagesDidNot": "{0}টি কাস্টম প্যাকেজ লোড হয়নি; প্রথমটি: {1}",
   "studio.deleteClip": "ক্লিপ মুছুন",
   "studio.deleteClips": "{0}টি ক্লিপ মুছুন",
+  "studio.deleteTemplateMessage": "“{0}” ও এতে সেভ করা ফাইলগুলো মুছে যাবে। এটি আনডু করা যায় না।",
+  "studio.deleteTemplateTitle": "টেমপ্লেট মুছবেন?",
   "studio.detachAlready": "এই ক্লিপের অডিও আগেই আলাদা করা হয়েছে।",
   "studio.detachAudio": "অডিও আলাদা করুন",
   "studio.detachNoSound": "এই ক্লিপে আলাদা করার মতো কোনো অডিও নেই।",
@@ -1183,6 +1187,11 @@
   "sysinfo.processor": "প্রসেসর",
   "sysinfo.renderer": "রেন্ডারার",
   "sysinfo.toolchain": "টুলচেইন",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+  "textPanel.acrossLines": "সব লাইন জুড়ে",
+  "textPanel.applyToAllCaptions": "সব ক্যাপশনে প্রয়োগ করুন",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.background": "ব্যাকগ্রাউন্ড",
   "textPanel.backgroundColor": "ব্যাকগ্রাউন্ডের রঙ",
   "textPanel.backgroundOpacity": "ব্যাকগ্রাউন্ডের অপাসিটি",
@@ -1207,9 +1216,17 @@
   "textPanel.newTitlesUseThisStyle": "নতুন টাইটেল ও ক্যাপশন এই স্টাইল ব্যবহার করবে",
   "textPanel.noFontsMatch": "কোনো ফন্ট মেলেনি",
   "textPanel.padding": "প্যাডিং",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.position": "অবস্থান",
   "textPanel.regular": "রেগুলার",
   "textPanel.resetWords": "রিসেট",
+=======
+  "textPanel.perLine": "প্রতি লাইনে",
+  "textPanel.regular": "রেগুলার",
+  "textPanel.resetWords": "রিসেট",
+  "textPanel.saveAsDefault": "ডিফল্ট স্টাইল হিসেবে সংরক্ষণ করুন",
+  "textPanel.saveStyle": "এই স্টাইল সংরক্ষণ করুন",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.searchFonts": "ফন্ট খুঁজুন",
   "textPanel.semibold": "সেমিবোল্ড",
   "textPanel.sentenceCase": "বাক্যের ধরন",
@@ -1218,17 +1235,27 @@
   "textPanel.strikethrough": "স্ট্রাইকথ্রু",
   "textPanel.stroke": "স্ট্রোক",
   "textPanel.style": "স্টাইল",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.stylingTitle": "পুরো শিরোনামের স্টাইল দেওয়া হচ্ছে। শুধু কিছু শব্দের জন্য উপরে সেগুলো নির্বাচন করুন।",
   "textPanel.stylingWords": "নির্বাচিত শব্দগুলোর স্টাইল দেওয়া হচ্ছে",
+=======
+  "textPanel.styleNotSaved": "স্টাইলটি সংরক্ষণ করা যায়নি: {0}",
+  "textPanel.styleNumber": "স্টাইল {0}",
+  "textPanel.styleSaved": "টেক্সট পাতায় আমার স্টাইলে সংরক্ষিত হয়েছে",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.textAlign": "টেক্সট অ্যালাইন",
   "textPanel.tracking": "ট্র্যাকিং",
   "textPanel.typography": "টাইপোগ্রাফি",
   "textPanel.underline": "আন্ডারলাইন",
   "textPanel.unlockThePaddings": "প্যাডিং আনলক করুন",
   "textPanel.uppercase": "বড় হাতের অক্ষর",
-  "textPanel.useForNewTitles": "নতুন টাইটেলে ব্যবহার করুন",
   "textPanel.vertical": "উল্লম্ব",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.wholeTitle": "পুরো শিরোনাম",
+=======
+  "textPanel.wholeStyle": "পুরো স্টাইল",
+  "textPanel.wordByWord": "শব্দে শব্দে",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "timeline.deleteTrackClips": "এই ট্র্যাক ও এর ওপরের {0}টি ক্লিপ মুছে যাবে। এটি আনডু করা যায়।",
   "timeline.deleteTrackEmpty": "এই খালি ট্র্যাক মুছে যাবে। এটি আনডু করা যায়।",
   "timeline.deleteTrackOneClip": "এই ট্র্যাক ও এর ওপরের ক্লিপটি মুছে যাবে। এটি আনডু করা যায়।",
@@ -1301,6 +1328,11 @@
   "tray.turnOnPreviewAxis": "প্রিভিউ অক্ষ চালু করুন ({0})",
   "tray.undo": "আনডু ({0})",
   "tray.zoomToFit": "ফিট করতে জুম করুন",
+  "update.closes": "আগে আপনার প্রজেক্ট সংরক্ষণ হয়, তারপর শেষ করতে Nexos Estudio Edit বন্ধ হয়।",
+  "update.notes": "রিলিজ নোট",
+  "update.now": "এখনই আপডেট করুন",
+  "update.title": "আপডেট পাওয়া যাচ্ছে",
+  "update.youHave": "আপনার কাছে Nexos Estudio Edit {0} আছে।",
   "voice.backgroundLevel": "পটভূমি",
   "voice.downloading": "ভোকাল মডেল ডাউনলোড হচ্ছে… {0}%",
   "voice.isolating": "কণ্ঠ আলাদা করা হচ্ছে… {0}%",

@@ -846,6 +846,8 @@
   "settings.unpacking": "กำลังแตกไฟล์…",
   "settings.upToDate": "Nexos Estudio Edit {0} เป็นรุ่นล่าสุดแล้ว",
   "settings.updateAvailable": "Nexos Estudio Edit {0} ออกแล้ว ตอนนี้ใช้ {1}",
+  "settings.updateCheck": "ตรวจหาอัปเดตเมื่อเริ่ม",
+  "settings.updateCheckHint": "เมื่อเปิดไว้ Nexos Estudio Edit จะถาม GitHub ว่ามีเวอร์ชันใหม่หรือไม่ทุกครั้งที่เปิด",
   "settings.version": "เวอร์ชัน",
   "settings.versionInstalled": "ติดตั้ง Nexos Estudio Edit {0} แล้ว Nexos Estudio Edit จะเริ่มใหม่ตอนนี้",
   "settings.violet": "ม่วง",
@@ -1072,6 +1074,8 @@
   "studio.customPackagesDidNot": "แพ็กเกจกำหนดเอง {0} รายการโหลดไม่สำเร็จ รายการแรก: {1}",
   "studio.deleteClip": "ลบคลิป",
   "studio.deleteClips": "ลบ {0} คลิป",
+  "studio.deleteTemplateMessage": "“{0}” และไฟล์ที่บันทึกไว้ในเทมเพลตจะถูกลบ คุณเลิกทำไม่ได้",
+  "studio.deleteTemplateTitle": "ลบเทมเพลตไหม",
   "studio.detachAlready": "เสียงของคลิปนี้ถูกแยกออกแล้ว",
   "studio.detachAudio": "แยกเสียง",
   "studio.detachNoSound": "คลิปนี้ไม่มีเสียงให้แยก",
@@ -1183,6 +1187,11 @@
   "sysinfo.processor": "โปรเซสเซอร์",
   "sysinfo.renderer": "ตัวเรนเดอร์",
   "sysinfo.toolchain": "ทูลเชน",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+  "textPanel.acrossLines": "ข้ามทุกบรรทัด",
+  "textPanel.applyToAllCaptions": "ใช้กับคำบรรยายทั้งหมด",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.background": "พื้นหลัง",
   "textPanel.backgroundColor": "สีพื้นหลัง",
   "textPanel.backgroundOpacity": "ความทึบพื้นหลัง",
@@ -1207,9 +1216,17 @@
   "textPanel.newTitlesUseThisStyle": "ไตเติลและคำบรรยายใหม่จะใช้สไตล์นี้",
   "textPanel.noFontsMatch": "ไม่พบฟอนต์ที่ตรงกัน",
   "textPanel.padding": "ระยะขอบใน",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.position": "ตำแหน่ง",
   "textPanel.regular": "ปกติ",
   "textPanel.resetWords": "รีเซ็ต",
+=======
+  "textPanel.perLine": "ต่อบรรทัด",
+  "textPanel.regular": "ปกติ",
+  "textPanel.resetWords": "รีเซ็ต",
+  "textPanel.saveAsDefault": "บันทึกเป็นสไตล์เริ่มต้น",
+  "textPanel.saveStyle": "บันทึกสไตล์นี้",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.searchFonts": "ค้นหาฟอนต์",
   "textPanel.semibold": "กึ่งหนา",
   "textPanel.sentenceCase": "แบบประโยค",
@@ -1218,17 +1235,27 @@
   "textPanel.strikethrough": "ขีดทับ",
   "textPanel.stroke": "เส้นขอบ",
   "textPanel.style": "สไตล์",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.stylingTitle": "กำลังจัดรูปแบบทั้งชื่อเรื่อง เลือกคำด้านบนเพื่อจัดรูปแบบเฉพาะคำนั้น",
   "textPanel.stylingWords": "กำลังจัดรูปแบบคำที่เลือก",
+=======
+  "textPanel.styleNotSaved": "บันทึกสไตล์ไม่ได้: {0}",
+  "textPanel.styleNumber": "สไตล์ {0}",
+  "textPanel.styleSaved": "บันทึกไว้ในสไตล์ของฉัน ในหน้าข้อความแล้ว",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.textAlign": "การจัดแนวข้อความ",
   "textPanel.tracking": "ระยะห่างตัวอักษร",
   "textPanel.typography": "ตัวอักษร",
   "textPanel.underline": "ขีดเส้นใต้",
   "textPanel.unlockThePaddings": "ปลดล็อกระยะขอบใน",
   "textPanel.uppercase": "ตัวพิมพ์ใหญ่",
-  "textPanel.useForNewTitles": "ใช้กับไตเติลใหม่",
   "textPanel.vertical": "แนวตั้ง",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.wholeTitle": "ทั้งชื่อเรื่อง",
+=======
+  "textPanel.wholeStyle": "ทั้งสไตล์",
+  "textPanel.wordByWord": "ทีละคำ",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "timeline.deleteTrackClips": "แทร็กนี้และคลิป {0} คลิปในแทร็กจะถูกลบ คุณเลิกทำได้",
   "timeline.deleteTrackEmpty": "แทร็กว่างนี้จะถูกลบ คุณเลิกทำได้",
   "timeline.deleteTrackOneClip": "แทร็กนี้และคลิปในแทร็กจะถูกลบ คุณเลิกทำได้",
@@ -1301,6 +1328,11 @@
   "tray.turnOnPreviewAxis": "เปิดแกนพรีวิว ({0})",
   "tray.undo": "เลิกทำ ({0})",
   "tray.zoomToFit": "ซูมให้พอดี",
+  "update.closes": "ระบบจะบันทึกโปรเจกต์ก่อน แล้ว Nexos Estudio Edit จะปิดเพื่อทำให้เสร็จ",
+  "update.notes": "บันทึกประจำรุ่น",
+  "update.now": "อัปเดตเลย",
+  "update.title": "มีอัปเดตใหม่",
+  "update.youHave": "คุณใช้ Nexos Estudio Edit {0} อยู่",
   "voice.backgroundLevel": "พื้นหลัง",
   "voice.downloading": "กำลังดาวน์โหลดโมเดลเสียงร้อง… {0}%",
   "voice.isolating": "กำลังแยกเสียงพูด… {0}%",

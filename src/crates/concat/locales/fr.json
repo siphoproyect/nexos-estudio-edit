@@ -846,6 +846,8 @@
   "settings.unpacking": "Décompression…",
   "settings.upToDate": "Nexos Estudio Edit {0} est la dernière version.",
   "settings.updateAvailable": "Nexos Estudio Edit {0} est sorti. Ceci est la {1}.",
+  "settings.updateCheck": "Rechercher les mises à jour au démarrage",
+  "settings.updateCheckHint": "Activé, Nexos Estudio Edit demande à GitHub s’il existe des versions plus récentes à l’ouverture.",
   "settings.version": "Version",
   "settings.versionInstalled": "Nexos Estudio Edit {0} est installé. Nexos Estudio Edit redémarre maintenant.",
   "settings.violet": "Violet",
@@ -1072,6 +1074,8 @@
   "studio.customPackagesDidNot": "{0} paquets personnalisés n'ont pas été chargés ; le premier : {1}",
   "studio.deleteClip": "Supprimer le clip",
   "studio.deleteClips": "Supprimer {0} clips",
+  "studio.deleteTemplateMessage": "« {0} » et les fichiers qu'il contient seront supprimés. Vous ne pourrez pas l'annuler.",
+  "studio.deleteTemplateTitle": "Supprimer le modèle ?",
   "studio.detachAlready": "L'audio de ce clip est déjà détaché.",
   "studio.detachAudio": "Détacher l'audio",
   "studio.detachNoSound": "Ce clip n'a pas d'audio à détacher.",
@@ -1183,6 +1187,11 @@
   "sysinfo.processor": "Processeur",
   "sysinfo.renderer": "Moteur de rendu",
   "sysinfo.toolchain": "Chaîne d'outils",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+  "textPanel.acrossLines": "Sur toutes les lignes",
+  "textPanel.applyToAllCaptions": "Appliquer à tous les sous-titres",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.background": "Arrière-plan",
   "textPanel.backgroundColor": "Couleur d'arrière-plan",
   "textPanel.backgroundOpacity": "Opacité de l'arrière-plan",
@@ -1207,9 +1216,17 @@
   "textPanel.newTitlesUseThisStyle": "Les nouveaux titres et sous-titres utiliseront ce style",
   "textPanel.noFontsMatch": "Aucune police ne correspond",
   "textPanel.padding": "Marge intérieure",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.position": "Position",
   "textPanel.regular": "Normal",
   "textPanel.resetWords": "Réinitialiser",
+=======
+  "textPanel.perLine": "Par ligne",
+  "textPanel.regular": "Normal",
+  "textPanel.resetWords": "Réinitialiser",
+  "textPanel.saveAsDefault": "Enregistrer comme style par défaut",
+  "textPanel.saveStyle": "Enregistrer ce style",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.searchFonts": "Rechercher des polices",
   "textPanel.semibold": "Demi-gras",
   "textPanel.sentenceCase": "Casse de phrase",
@@ -1218,17 +1235,27 @@
   "textPanel.strikethrough": "Barré",
   "textPanel.stroke": "Trait",
   "textPanel.style": "Style",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.stylingTitle": "Mise en forme de tout le titre. Sélectionnez des mots ci-dessus pour ne mettre en forme qu’eux.",
   "textPanel.stylingWords": "Mise en forme des mots sélectionnés",
+=======
+  "textPanel.styleNotSaved": "Le style n’a pas pu être enregistré : {0}",
+  "textPanel.styleNumber": "Style {0}",
+  "textPanel.styleSaved": "Enregistré dans Mes styles, sur la page Texte",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.textAlign": "Alignement du texte",
   "textPanel.tracking": "Approche",
   "textPanel.typography": "Typographie",
   "textPanel.underline": "Souligné",
   "textPanel.unlockThePaddings": "Délier les marges",
   "textPanel.uppercase": "Majuscules",
-  "textPanel.useForNewTitles": "Utiliser pour les nouveaux titres",
   "textPanel.vertical": "Vertical",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.wholeTitle": "Tout le titre",
+=======
+  "textPanel.wholeStyle": "Style entier",
+  "textPanel.wordByWord": "Mot par mot",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "timeline.deleteTrackClips": "Cette piste et les {0} clips qu'elle contient seront supprimés. Vous pourrez l'annuler.",
   "timeline.deleteTrackEmpty": "Cette piste vide sera supprimée. Vous pourrez l'annuler.",
   "timeline.deleteTrackOneClip": "Cette piste et le clip qu'elle contient seront supprimés. Vous pourrez l'annuler.",
@@ -1301,6 +1328,11 @@
   "tray.turnOnPreviewAxis": "Activer l'axe d'aperçu ({0})",
   "tray.undo": "Annuler ({0})",
   "tray.zoomToFit": "Ajuster à la vue",
+  "update.closes": "Votre projet est d’abord enregistré, puis Nexos Estudio Edit se ferme pour terminer.",
+  "update.notes": "Notes de version",
+  "update.now": "Mettre à jour",
+  "update.title": "Mise à jour disponible",
+  "update.youHave": "Vous avez Nexos Estudio Edit {0}.",
   "voice.backgroundLevel": "Arrière-plan",
   "voice.downloading": "Téléchargement du modèle vocal… {0} %",
   "voice.isolating": "Séparation de la voix… {0} %",

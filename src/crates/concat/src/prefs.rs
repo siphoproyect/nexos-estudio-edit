@@ -321,6 +321,16 @@ impl PlayheadStep {
     }
 }
 
+/// A release somebody was offered and said Later to.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdatePutOff {
+    /// Its number, `0.2.16`.
+    pub version: String,
+    /// When, in seconds since 1970.
+    pub at: u64,
+}
+
 /// Remembered preferences.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -398,6 +408,20 @@ pub struct Preferences {
     /// `None` is a frame of the timeline's rate. Read it through
     /// [`Preferences::playhead_step`].
     pub playhead_step: Option<PlayheadStep>,
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+    /// Whether the library's packs are brought level at start: the
+    /// effects, filters and transitions beyond the built-ins, fetched from
+    /// the Hub; see concat_host::packs. `None` is on. Off, no request is
+    /// made and the shelves keep the packs they already have.
+    pub library_sync: Option<bool>,
+    /// Whether a launch asks GitHub for a newer release, to offer it; see
+    /// `panes::update`. `None` is on. Read it through
+    /// [`Preferences::checks_for_updates`].
+    pub update_check: Option<bool>,
+    /// The release last put off, and when.
+    pub update_put_off: Option<UpdatePutOff>,
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
     /// Drawing in software: the window and the compositor on the
     /// platform's software rasteriser (WARP, lavapipe) instead of the GPU,
     /// as the person chose by turning Hardware acceleration off in
@@ -584,6 +608,19 @@ impl Preferences {
         self.playhead_step.unwrap_or_default()
     }
 
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+    /// Whether a launch looks for a newer release; see `update_check`.
+    pub fn checks_for_updates(&self) -> bool {
+        self.update_check.unwrap_or(true)
+    }
+
+    /// Whether the library's packs are fetched; see `library_sync`.
+    pub fn syncs_library(&self) -> bool {
+        self.library_sync.unwrap_or(true)
+    }
+
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
     /// Which of `names` — the theme's accents, in its order — the remembered
     /// accent is. The first when nothing is remembered, and the first when
     /// the name is one the list no longer has: it is the default, and a

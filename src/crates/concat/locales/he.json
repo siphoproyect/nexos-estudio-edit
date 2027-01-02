@@ -846,6 +846,8 @@
   "settings.unpacking": "פורס…",
   "settings.upToDate": "Nexos Estudio Edit {0} היא הגרסה האחרונה.",
   "settings.updateAvailable": "Nexos Estudio Edit {0} יצא. זו גרסה {1}.",
+  "settings.updateCheck": "בדיקת עדכונים בהפעלה",
+  "settings.updateCheckHint": "כשפעיל, Nexos Estudio Edit בודק ב-GitHub אם יש גרסאות חדשות כשהוא נפתח.",
   "settings.version": "גרסה",
   "settings.versionInstalled": "Nexos Estudio Edit {0} הותקן. Nexos Estudio Edit מופעל מחדש עכשיו.",
   "settings.violet": "סגול",
@@ -1072,6 +1074,8 @@
   "studio.customPackagesDidNot": "{0} חבילות מותאמות לא נטענו; הראשונה: {1}",
   "studio.deleteClip": "מחיקת הקליפ",
   "studio.deleteClips": "מחיקת {0} קליפים",
+  "studio.deleteTemplateMessage": "״{0}״ והקבצים ששמורים בה יימחקו. אי אפשר לבטל את הפעולה.",
+  "studio.deleteTemplateTitle": "למחוק את התבנית?",
   "studio.detachAlready": "השמע של הקליפ הזה כבר מנותק.",
   "studio.detachAudio": "ניתוק השמע",
   "studio.detachNoSound": "לקליפ הזה אין שמע לנתק.",
@@ -1183,6 +1187,11 @@
   "sysinfo.processor": "מעבד",
   "sysinfo.renderer": "מרנדר",
   "sysinfo.toolchain": "שרשרת כלים",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+  "textPanel.acrossLines": "לאורך כל השורות",
+  "textPanel.applyToAllCaptions": "החלה על כל הכתוביות",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.background": "רקע",
   "textPanel.backgroundColor": "צבע רקע",
   "textPanel.backgroundOpacity": "אטימות רקע",
@@ -1207,9 +1216,17 @@
   "textPanel.newTitlesUseThisStyle": "כותרות וכתוביות חדשות ישתמשו בסגנון הזה",
   "textPanel.noFontsMatch": "אין גופנים תואמים",
   "textPanel.padding": "ריפוד",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.position": "מיקום",
   "textPanel.regular": "רגיל",
   "textPanel.resetWords": "איפוס",
+=======
+  "textPanel.perLine": "לכל שורה",
+  "textPanel.regular": "רגיל",
+  "textPanel.resetWords": "איפוס",
+  "textPanel.saveAsDefault": "שמירה כסגנון ברירת המחדל",
+  "textPanel.saveStyle": "שמירת הסגנון הזה",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.searchFonts": "חיפוש גופנים",
   "textPanel.semibold": "מודגש למחצה",
   "textPanel.sentenceCase": "רישיות משפט",
@@ -1218,17 +1235,27 @@
   "textPanel.strikethrough": "קו חוצה",
   "textPanel.stroke": "קו מתאר",
   "textPanel.style": "סגנון",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.stylingTitle": "מעצב את כל הכותרת. בחרו מילים למעלה כדי לעצב רק אותן.",
   "textPanel.stylingWords": "מעצב את המילים שנבחרו",
+=======
+  "textPanel.styleNotSaved": "לא ניתן לשמור את הסגנון: {0}",
+  "textPanel.styleNumber": "סגנון {0}",
+  "textPanel.styleSaved": "נשמר בסגנונות שלי, בדף הטקסט",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.textAlign": "יישור טקסט",
   "textPanel.tracking": "ריווח אותיות",
   "textPanel.typography": "טיפוגרפיה",
   "textPanel.underline": "קו תחתון",
   "textPanel.unlockThePaddings": "ביטול נעילת הריפודים",
   "textPanel.uppercase": "אותיות גדולות",
-  "textPanel.useForNewTitles": "שימוש לכותרות חדשות",
   "textPanel.vertical": "אנכי",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.wholeTitle": "כל הכותרת",
+=======
+  "textPanel.wholeStyle": "הסגנון כולו",
+  "textPanel.wordByWord": "מילה אחר מילה",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "timeline.deleteTrackClips": "הערוץ הזה ו-{0} הקליפים שבו יימחקו. אפשר לבטל את הפעולה.",
   "timeline.deleteTrackEmpty": "הערוץ הריק הזה יימחק. אפשר לבטל את הפעולה.",
   "timeline.deleteTrackOneClip": "הערוץ הזה והקליפ שבו יימחקו. אפשר לבטל את הפעולה.",
@@ -1301,6 +1328,11 @@
   "tray.turnOnPreviewAxis": "הפעלת ציר התצוגה המקדימה ({0})",
   "tray.undo": "ביטול פעולה ({0})",
   "tray.zoomToFit": "זום להתאמה",
+  "update.closes": "הפרויקט נשמר תחילה, ואז Nexos Estudio Edit נסגר כדי לסיים.",
+  "update.notes": "הערות הגרסה",
+  "update.now": "עדכון עכשיו",
+  "update.title": "יש עדכון זמין",
+  "update.youHave": "יש לך Nexos Estudio Edit {0}.",
   "voice.backgroundLevel": "רקע",
   "voice.downloading": "מוריד את מודל השירה… {0}%",
   "voice.isolating": "מפריד את הקול… {0}%",

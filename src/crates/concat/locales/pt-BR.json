@@ -846,6 +846,8 @@
   "settings.unpacking": "Descompactando…",
   "settings.upToDate": "O Nexos Estudio Edit {0} é a versão mais recente.",
   "settings.updateAvailable": "O Nexos Estudio Edit {0} já saiu. Esta é a {1}.",
+  "settings.updateCheck": "Procurar atualizações ao iniciar",
+  "settings.updateCheckHint": "Quando ativado, o Nexos Estudio Edit pergunta ao GitHub por versões mais novas ao abrir.",
   "settings.version": "Versão",
   "settings.versionInstalled": "O Nexos Estudio Edit {0} está instalado. O Nexos Estudio Edit reinicia agora.",
   "settings.violet": "Violeta",
@@ -1072,6 +1074,8 @@
   "studio.customPackagesDidNot": "{0} pacotes personalizados não carregaram; o primeiro: {1}",
   "studio.deleteClip": "Excluir clipe",
   "studio.deleteClips": "Excluir {0} clipes",
+  "studio.deleteTemplateMessage": "“{0}” e os arquivos salvos nele serão excluídos. Você não pode desfazer isso.",
+  "studio.deleteTemplateTitle": "Excluir o modelo?",
   "studio.detachAlready": "O áudio deste clipe já está separado.",
   "studio.detachAudio": "Separar áudio",
   "studio.detachNoSound": "Este clipe não tem áudio para separar.",
@@ -1183,6 +1187,11 @@
   "sysinfo.processor": "Processador",
   "sysinfo.renderer": "Renderizador",
   "sysinfo.toolchain": "Toolchain",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+  "textPanel.acrossLines": "Em todas as linhas",
+  "textPanel.applyToAllCaptions": "Aplicar a todas as legendas",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.background": "Fundo",
   "textPanel.backgroundColor": "Cor do fundo",
   "textPanel.backgroundOpacity": "Opacidade do fundo",
@@ -1207,9 +1216,17 @@
   "textPanel.newTitlesUseThisStyle": "Novos títulos e legendas usarão este estilo",
   "textPanel.noFontsMatch": "Nenhuma fonte encontrada",
   "textPanel.padding": "Preenchimento",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.position": "Posição",
   "textPanel.regular": "Regular",
   "textPanel.resetWords": "Redefinir",
+=======
+  "textPanel.perLine": "Por linha",
+  "textPanel.regular": "Regular",
+  "textPanel.resetWords": "Redefinir",
+  "textPanel.saveAsDefault": "Salvar como estilo padrão",
+  "textPanel.saveStyle": "Salvar este estilo",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.searchFonts": "Buscar fontes",
   "textPanel.semibold": "Seminegrito",
   "textPanel.sentenceCase": "Tipo frase",
@@ -1218,17 +1235,27 @@
   "textPanel.strikethrough": "Tachado",
   "textPanel.stroke": "Traço",
   "textPanel.style": "Estilo",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.stylingTitle": "Estilizando o título inteiro. Selecione palavras acima para estilizar só elas.",
   "textPanel.stylingWords": "Estilizando as palavras selecionadas",
+=======
+  "textPanel.styleNotSaved": "Não foi possível salvar o estilo: {0}",
+  "textPanel.styleNumber": "Estilo {0}",
+  "textPanel.styleSaved": "Salvo em Meus estilos, na página Texto",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.textAlign": "Alinhamento do texto",
   "textPanel.tracking": "Espaçamento",
   "textPanel.typography": "Tipografia",
   "textPanel.underline": "Sublinhado",
   "textPanel.unlockThePaddings": "Desvincular os preenchimentos",
   "textPanel.uppercase": "Maiúsculas",
-  "textPanel.useForNewTitles": "Usar em novos títulos",
   "textPanel.vertical": "Vertical",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.wholeTitle": "Título inteiro",
+=======
+  "textPanel.wholeStyle": "Estilo inteiro",
+  "textPanel.wordByWord": "Palavra por palavra",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "timeline.deleteTrackClips": "Esta faixa e os {0} clipes nela serão excluídos. Você pode desfazer isso.",
   "timeline.deleteTrackEmpty": "Esta faixa vazia será excluída. Você pode desfazer isso.",
   "timeline.deleteTrackOneClip": "Esta faixa e o clipe nela serão excluídos. Você pode desfazer isso.",
@@ -1301,6 +1328,11 @@
   "tray.turnOnPreviewAxis": "Ativar eixo de prévia ({0})",
   "tray.undo": "Desfazer ({0})",
   "tray.zoomToFit": "Ajustar à janela",
+  "update.closes": "Seu projeto é salvo primeiro, e o Nexos Estudio Edit fecha para concluir.",
+  "update.notes": "Notas da versão",
+  "update.now": "Atualizar agora",
+  "update.title": "Atualização disponível",
+  "update.youHave": "Você tem o Nexos Estudio Edit {0}.",
   "voice.backgroundLevel": "Fundo",
   "voice.downloading": "Baixando o modelo de voz… {0}%",
   "voice.isolating": "Separando a voz… {0}%",

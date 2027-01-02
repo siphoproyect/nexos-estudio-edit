@@ -846,6 +846,8 @@
   "settings.unpacking": "Desempaquetando…",
   "settings.upToDate": "Nexos Estudio Edit {0} es la última versión.",
   "settings.updateAvailable": "Nexos Estudio Edit {0} ya está disponible. Esta es la {1}.",
+  "settings.updateCheck": "Buscar actualizaciones al iniciar",
+  "settings.updateCheckHint": "Si está activado, Nexos Estudio Edit pregunta a GitHub por versiones más nuevas al abrirse.",
   "settings.version": "Versión",
   "settings.versionInstalled": "Nexos Estudio Edit {0} está instalado. Nexos Estudio Edit se reinicia ahora.",
   "settings.violet": "Violeta",
@@ -1072,6 +1074,8 @@
   "studio.customPackagesDidNot": "{0} paquetes personalizados no se cargaron; el primero: {1}",
   "studio.deleteClip": "Eliminar clip",
   "studio.deleteClips": "Eliminar {0} clips",
+  "studio.deleteTemplateMessage": "Se eliminarán «{0}» y los archivos guardados en ella. No puedes deshacerlo.",
+  "studio.deleteTemplateTitle": "¿Eliminar la plantilla?",
   "studio.detachAlready": "El audio de este clip ya está separado.",
   "studio.detachAudio": "Separar audio",
   "studio.detachNoSound": "Este clip no tiene audio que separar.",
@@ -1183,6 +1187,11 @@
   "sysinfo.processor": "Procesador",
   "sysinfo.renderer": "Renderizador",
   "sysinfo.toolchain": "Herramientas de compilación",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+  "textPanel.acrossLines": "A lo largo de todas las líneas",
+  "textPanel.applyToAllCaptions": "Aplicar a todos los subtítulos",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.background": "Fondo",
   "textPanel.backgroundColor": "Color de fondo",
   "textPanel.backgroundOpacity": "Opacidad del fondo",
@@ -1207,9 +1216,17 @@
   "textPanel.newTitlesUseThisStyle": "Los títulos y subtítulos nuevos usarán este estilo",
   "textPanel.noFontsMatch": "Ninguna fuente coincide",
   "textPanel.padding": "Relleno",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.position": "Posición",
   "textPanel.regular": "Regular",
   "textPanel.resetWords": "Restablecer",
+=======
+  "textPanel.perLine": "Por línea",
+  "textPanel.regular": "Regular",
+  "textPanel.resetWords": "Restablecer",
+  "textPanel.saveAsDefault": "Guardar como estilo predeterminado",
+  "textPanel.saveStyle": "Guardar este estilo",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.searchFonts": "Buscar fuentes",
   "textPanel.semibold": "Seminegrita",
   "textPanel.sentenceCase": "Tipo oración",
@@ -1218,17 +1235,27 @@
   "textPanel.strikethrough": "Tachado",
   "textPanel.stroke": "Trazo",
   "textPanel.style": "Estilo",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.stylingTitle": "Estilo para todo el título. Selecciona palabras arriba para dar estilo solo a esas.",
   "textPanel.stylingWords": "Estilo para las palabras seleccionadas",
+=======
+  "textPanel.styleNotSaved": "No se pudo guardar el estilo: {0}",
+  "textPanel.styleNumber": "Estilo {0}",
+  "textPanel.styleSaved": "Guardado en Mis estilos, en la página Texto",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "textPanel.textAlign": "Alineación del texto",
   "textPanel.tracking": "Espaciado",
   "textPanel.typography": "Tipografía",
   "textPanel.underline": "Subrayado",
   "textPanel.unlockThePaddings": "Desvincular los rellenos",
   "textPanel.uppercase": "Mayúsculas",
-  "textPanel.useForNewTitles": "Usar para títulos nuevos",
   "textPanel.vertical": "Vertical",
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
   "textPanel.wholeTitle": "Todo el título",
+=======
+  "textPanel.wholeStyle": "Estilo completo",
+  "textPanel.wordByWord": "Palabra por palabra",
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
   "timeline.deleteTrackClips": "Se eliminarán esta pista y los {0} clips que contiene. Puedes deshacerlo.",
   "timeline.deleteTrackEmpty": "Se eliminará esta pista vacía. Puedes deshacerlo.",
   "timeline.deleteTrackOneClip": "Se eliminarán esta pista y el clip que contiene. Puedes deshacerlo.",
@@ -1301,6 +1328,11 @@
   "tray.turnOnPreviewAxis": "Activar eje de vista previa ({0})",
   "tray.undo": "Deshacer ({0})",
   "tray.zoomToFit": "Ajustar a la vista",
+  "update.closes": "Primero se guarda tu proyecto y Nexos Estudio Edit se cierra para terminar.",
+  "update.notes": "Notas de la versión",
+  "update.now": "Actualizar ahora",
+  "update.title": "Actualización disponible",
+  "update.youHave": "Tienes Nexos Estudio Edit {0}.",
   "voice.backgroundLevel": "Fondo",
   "voice.downloading": "Descargando el modelo de voz… {0} %",
   "voice.isolating": "Separando la voz… {0} %",

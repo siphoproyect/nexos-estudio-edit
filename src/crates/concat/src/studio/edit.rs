@@ -130,6 +130,15 @@ impl Studio {
                     crate::panes::settings::SettingsMsg::ServerApply { stop_jobs: true },
                 ));
             }
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+            Some(Confirm::SignOut) => {
+                self.handle(crate::panes::Msg::Account(
+                    crate::panes::account::AccountMsg::SignOutConfirmed,
+                ));
+            }
+            Some(Confirm::DeleteTemplate { path, .. }) => self.delete_template(&path),
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
             Some(Confirm::QuitWithoutSaving { .. }) => {
                 crate::closing("by Quit without saving");
                 log::warn!(
@@ -191,6 +200,24 @@ impl Studio {
                 calm: true,
                 glyph: crate::ui::Glyph::Reset,
             },
+<<<<<<< 67e2ddeccdb3f3efb35730c192042c00e13ee55f
+=======
+            Confirm::SignOut => crate::ui::ConfirmData {
+                open: true,
+                title: t("account.signOutTitle").into(),
+                message: t("account.signOutMessage").into(),
+                action: t("account.signOut").into(),
+                glyph: crate::ui::Glyph::LogOut,
+                ..Default::default()
+            },
+            Confirm::DeleteTemplate { name, .. } => crate::ui::ConfirmData {
+                open: true,
+                title: t("studio.deleteTemplateTitle").into(),
+                message: tf("studio.deleteTemplateMessage", &[name]).into(),
+                action: t("common.delete").into(),
+                ..Default::default()
+            },
+>>>>>>> 4c798a72cfbfb2c68b2781de74d8f860ac58183b
             Confirm::StopServerJobs { jobs } => crate::ui::ConfirmData {
                 open: true,
                 title: t("settings.stopJobsTitle").into(),
@@ -610,6 +637,7 @@ impl Studio {
         self.flush_commit();
         self.echo = None;
         self.words = None;
+        self.drop_typing();
         let selection = self.selected_ids();
         let change = self.session.as_mut().and_then(|session| {
             session.set_selection(selection);
